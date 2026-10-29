@@ -1,0 +1,11 @@
+{
+  "runic_block_count": 89,
+  "elder_present": 24,
+  "younger_present": 16,
+  "gsub_features": [
+    "ccmp",
+    "locl",
+    "ordn"
+  ],
+  "total_glyphs": 431
+}

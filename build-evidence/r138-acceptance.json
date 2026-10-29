@@ -1,0 +1,56 @@
+{
+ "new_pages": {
+  "celtic": {
+   "http": "200",
+   "title": "Celtic Tattoo Lettering Generator – Free Preview",
+   "title_verbatim": true,
+   "h1": "Celtic Tattoo Lettering Generator",
+   "h1_verbatim": true,
+   "meta_verbatim": true,
+   "gtag_G-KCZ3SLM5Q3_present": true
+  },
+  "numbers": {
+   "http": "200",
+   "title": "Tattoo Numbers Generator – Fonts for Dates & Numerals",
+   "title_verbatim": true,
+   "h1": "Tattoo Numbers Generator",
+   "h1_verbatim": true,
+   "meta_verbatim": true,
+   "gtag_G-KCZ3SLM5Q3_present": true
+  }
+ },
+ "fail": [],
+ "sitemap_count": 13,
+ "sitemap_urls": [
+  "https://tattooletter.site/",
+  "https://tattooletter.site/cursive-tattoo-lettering/",
+  "https://tattooletter.site/calligraphy-tattoo-lettering/",
+  "https://tattooletter.site/old-english-tattoo-lettering/",
+  "https://tattooletter.site/fine-line-tattoo-lettering/",
+  "https://tattooletter.site/chicano-tattoo-lettering/",
+  "https://tattooletter.site/celtic-tattoo-lettering/",
+  "https://tattooletter.site/numbers-tattoo-lettering/",
+  "https://tattooletter.site/tattoo-font-generator-copy-and-paste/",
+  "https://tattooletter.site/about/",
+  "https://tattooletter.site/contact/",
+  "https://tattooletter.site/privacy/",
+  "https://tattooletter.site/terms/"
+ ],
+ "home_links_celtic": 1,
+ "home_links_numbers": 1,
+ "regression": {
+  "/": "200",
+  "/cursive-tattoo-lettering/": "200",
+  "/calligraphy-tattoo-lettering/": "200",
+  "/old-english-tattoo-lettering/": "200",
+  "/fine-line-tattoo-lettering/": "200",
+  "/chicano-tattoo-lettering/": "200",
+  "/tattoo-font-generator-copy-and-paste/": "200",
+  "/about/": "200",
+  "/contact/": "200",
+  "/privacy/": "200",
+  "/terms/": "200"
+ },
+ "workers_dev_noindex_header": false,
+ "RESULT": "FAIL"
+}

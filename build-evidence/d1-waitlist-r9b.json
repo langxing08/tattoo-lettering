@@ -1,0 +1,66 @@
+[
+  {
+    "results": [
+      {
+        "email": "test@example.com",
+        "source_page": "other"
+      },
+      {
+        "email": "alice@example.com",
+        "source_page": "other"
+      },
+      {
+        "email": "bob@example.com",
+        "source_page": "other"
+      },
+      {
+        "email": "carol@example.com",
+        "source_page": "/"
+      },
+      {
+        "email": "dave@example.com",
+        "source_page": "/chicano-tattoo-lettering/"
+      },
+      {
+        "email": "erin@example.com",
+        "source_page": "ladder"
+      },
+      {
+        "email": "qa-r9-a@example.com",
+        "source_page": "other"
+      },
+      {
+        "email": "qa-r9b-01@example.com",
+        "source_page": "/cursive-tattoo-lettering/"
+      },
+      {
+        "email": "qa-r9b-05@example.com",
+        "source_page": "other"
+      },
+      {
+        "email": "rl-r9b-1@example.com",
+        "source_page": "other"
+      },
+      {
+        "email": "rl-r9b-2@example.com",
+        "source_page": "other"
+      },
+      {
+        "email": "rl-r9b-3@example.com",
+        "source_page": "other"
+      },
+      {
+        "email": "rl-r9b-4@example.com",
+        "source_page": "other"
+      },
+      {
+        "email": "rl-r9b-5@example.com",
+        "source_page": "other"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "duration": 3
+    }
+  }
+]

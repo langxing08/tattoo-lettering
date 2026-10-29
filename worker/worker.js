@@ -1,0 +1,138 @@
+// worker.js — P0: serve static assets + POST /api/waitlist (唯一服务端写入点, moshu-backend-architecture-v0 §6.1)
+// D1 waitlist 表 SQL 见 schema.sql；KV ratelimit 用于 IP 限速。
+
+const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8' };
+const SOURCE_WHITELIST = new Set([
+  '/', '/cursive-tattoo-lettering/', '/calligraphy-tattoo-lettering/', '/old-english-tattoo-lettering/',
+  '/fine-line-tattoo-lettering/', '/chicano-tattoo-lettering/', '/celtic-tattoo-lettering/',
+  '/numbers-tattoo-lettering/', '/tattoo-font-generator-copy-and-paste/',
+  // R15 culture cluster
+  '/chinese-tattoo-generator/', '/kanji-tattoo-generator/', '/arabic-tattoo-generator/',
+  '/viking-tattoo-generator/', '/ambigram-tattoo-generator/', '/tribal-tattoo-lettering/',
+  // R27 (t_74caf335): korean + greek generator routes join the whitelist at launch
+  '/korean-tattoo-generator/', '/greek-tattoo-generator/',
+  '/about/', '/privacy/', '/terms/', '/contact/',
+  // R17.2: R16.2 batch-2 routes had never joined the whitelist — any waitlist
+  // submitted on those pages was silently funneled to 'other'. (Sub-routes kept
+  // literal so verify.mjs can assert whitelist/sitemap parity by string match.)
+  '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/',
+  '/tattoo-size-chart/wrist/', '/tattoo-size-chart/arm/', '/tattoo-size-chart/chest/',
+  '/tattoo-size-chart/neck/', '/tattoo-size-chart/back/', '/tattoo-size-chart/leg/',
+  '/tattoo-size-chart/hand/', '/tattoo-size-chart/ankle/',
+  // R20.1 (t_8eaa43ff): random placement generator route joins the whitelist
+  // (same parity contract as above — literal so verify.mjs string-matches it).
+  '/random-tattoo-placement-generator/',
+  // R23a (t_2ac9f100): 3 style pages + A–Z aggregate + morse generator join the
+  // whitelist (same literal parity contract).
+  '/typewriter-tattoo-lettering/', '/graffiti-tattoo-lettering/', '/handwriting-tattoo-lettering/',
+  '/tattoo-lettering-alphabet/', '/morse-code-tattoo-generator/',
+  // R25c (t_933178ec): meaning-cluster pages (same literal parity contract).
+  '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/',
+  'ladder',
+]);
+// R18 (t_44b1dba5): waitlist 需求信号按功能落库（feature 列，schema.sql）。
+// 枚举白名单（统计脚本 waitlist-stats.mjs 的 FEATURES 必须与这里逐字对齐）：
+const FEATURE_WHITELIST = new Set([
+  'true_size_svg', 'stencil_outline', 'mirror_transfer', 'hi_res',
+  'photo_mockup',   // B2 SHELVED 信号机制（PRD v1.3.1 §B2）
+  'b2_ai_image',    // 预留：B2 重启评估的 AI 路线意向位
+  'generic',        // 无功能上下文的入口（ladder / 页面级 CTA / footer）
+]);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+async function sha256Hex(s) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+
+    // preview/staging noindex (墨引 §8.6)
+    const isWorkersDev = url.hostname.endsWith('.workers.dev');
+    const headers = new Headers();
+    if (isWorkersDev) headers.set('X-Robots-Tag', 'noindex');
+
+    if (url.pathname === '/api/waitlist' && request.method === 'POST') {
+      return handleWaitlist(request, env, headers);
+    }
+
+    // /api/* never gets trailing-slash redirects or static fallback (R9.5 P1-2)
+    if (url.pathname.startsWith('/api/')) {
+      return new Response(JSON.stringify({ error: 'not_found' }), { status: 404, headers: JSON_HEADERS });
+    }
+
+    // trailing slash 301 (D9: 带尾斜杠为规范形态；不带 → 301)
+    if (url.pathname !== '/' && !url.pathname.endsWith('/') && !url.pathname.includes('.')) {
+      return Response.redirect(url.origin + url.pathname + '/' + url.search, 301);
+    }
+    // www → 裸域 301
+    if (url.hostname.startsWith('www.')) {
+      return Response.redirect('https://' + url.hostname.slice(4) + url.pathname + url.search, 301);
+    }
+
+    // Propagate response headers (e.g. workers.dev X-Robots-Tag set above) onto
+    // static hits — env.ASSETS.fetch does not forward request headers we pass in
+    // as response headers. (R9.6 P1-3; previously dead code.)
+    const res = await env.ASSETS.fetch(new Request(request));
+    if (res && headers.has('X-Robots-Tag')) {
+      const out = new Response(res.body, res);
+      out.headers.set('X-Robots-Tag', headers.get('X-Robots-Tag'));
+      return out;
+    }
+    return res;
+  },
+};
+
+async function handleWaitlist(request, env, outHeaders) {
+  outHeaders.set('Content-Type', 'application/json; charset=utf-8');
+
+  let body;
+  try { body = await request.json(); } catch { return new Response(JSON.stringify({ error: 'invalid_request' }), { status: 400, headers: outHeaders }); }
+
+  const email = String(body.email || '').trim().toLowerCase();
+  // R17.2: accept both `source` and `source_page` body keys (first non-empty wins).
+  // A mismatch between the deployed client (`source`) and this reader (`source_page`)
+  // previously funneled every production sign-up into 'other'.
+  let source = String(body.source_page || body.source || '');
+  if (!source) source = 'other';
+  if (!SOURCE_WHITELIST.has(source)) source = 'other';
+  // R18: feature 参数同样白名单化；非法/缺省统一 generic（需求信号缺上下文，
+  // 不能因为参数错而丢一次有效提交——email 本身已通过校验）。
+  let feature = String(body.feature || '').trim();
+  if (!FEATURE_WHITELIST.has(feature)) feature = 'generic';
+  const honeypot = String(body.website || '');
+
+  const ok = () => new Response(JSON.stringify({ ok: true }), { status: 200, headers: outHeaders });
+
+  // honeypot: silent drop, same response as success
+  if (honeypot) return ok();
+  if (!EMAIL_RE.test(email) || email.length > 254) {
+    return new Response(JSON.stringify({ error: 'invalid_email' }), { status: 400, headers: outHeaders });
+  }
+
+  // rate limit AFTER validation so users get useful feedback first; 5/h per IP hash (KV TTL 1h)
+  const ip = request.headers.get('CF-Connecting-IP') || '0.0.0.0';
+  const day = new Date().toISOString().slice(0, 10);
+  const ipHash = await sha256Hex(ip + ':' + day);
+  const rlKey = 'wl:' + ipHash;
+  let count = 0;
+  const prev = await env.RATELIMIT.get(rlKey);
+  if (prev) count = parseInt(prev, 10) || 0;
+  if (count >= 5) {
+    outHeaders.set('Retry-After', '3600');
+    return new Response(JSON.stringify({ error: 'rate_limited', retryAfterSec: 3600 }), { status: 429, headers: outHeaders });
+  }
+  await env.RATELIMIT.put(rlKey, String(count + 1), { expirationTtl: 3600 });
+
+  try {
+    // R18: feature 列（可空，存量迁移回填 legacy_unknown）。ON CONFLICT DO
+    // NOTHING 维持防枚举语义：重复邮箱同一成功响应，不更新任何列。
+    await env.DB.prepare('INSERT INTO waitlist (email, source_page, created_at, feature) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO NOTHING')
+      .bind(email, source, new Date().toISOString(), feature).run();
+  } catch (e) {
+    return new Response(JSON.stringify({ error: 'server_error' }), { status: 500, headers: outHeaders });
+  }
+  return ok(); // 重复邮箱同一成功响应（防枚举）
+}

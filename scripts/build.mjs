@@ -1,0 +1,2350 @@
+// build.mjs — pure-Node SSG: renders 10 approved URLs to dist/, verbatim design-mockup CSS,
+// SSR'd first-screen text / style list / FAQ / JSON-LD, trailing-slash canonical URLs.
+import { mkdirSync, writeFileSync, copyFileSync, readdirSync, readFileSync, existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const DIST = join(ROOT, 'dist');
+const { SITE, absUrl } = await import(join(ROOT, 'src', 'site.config.js'));
+import { FONTS, CATEGORIES, LICENSE_MANIFEST } from '../src/fonts.js';
+import { legalInner } from '../src/legal-md.mjs';
+// R15: culture cluster (6 pages) + rune mapping + chips grouping
+const { CULTURE } = await import(join(ROOT, 'src', 'culture.js'));
+const { ELDER_TABLE, RUNE_MAPS, toRunes } = await import(join(ROOT, 'src', 'runic-map.js'));
+// R25c (t_933178ec): meaning-cluster content (2 new pages + rune data)
+const { RUNES, RUNE_PAGE, CELTIC_PAGE } = await import(join(ROOT, 'src', 'r25.js'));
+const R25_RUNE_BY_GLYPH = new Map(RUNES.map(r => [r.glyph, r]));
+// build-time guard: every viking mapping-table row must link a meanings anchor
+for (const [latin, glyph] of ELDER_TABLE) {
+  if (!R25_RUNE_BY_GLYPH.has(glyph)) throw new Error(`R25: ELDER_TABLE row ${latin} (${glyph}) has no r25.js RUNES entry`);
+}
+if (new Set(RUNES.map(r => r.anchor)).size !== 24) throw new Error('R25: rune anchors not unique');
+const C = await import(join(ROOT, 'src', 'content.js'));
+const { unicodeStyle } = await import(join(ROOT, 'src', 'unicode-map.js'));
+const GA_ID = process.env.GA_MEASUREMENT_ID || SITE.gaMeasurementId;
+
+mkdirSync(DIST, { recursive: true });
+
+// ---------- CSS (verbatim from design-mockups — 墨影真源) ----------
+const MOCK = join(ROOT, '..', 'design-mockups');
+const homeHtml = readFileSync(join(MOCK, 'mockup-home.html'), 'utf8');
+const css = homeHtml.match(/<style>([\s\S]*?)<\/style>/)[1]
+  // R13.10: hide the reserved ad slot placeholder (empty div, no dev copy) — remove this override when ads ship.
+  // R13.11: empty-state style for the 0-results filter safety net (copy via hidden attr, JS unhides).
+  + '\n/* R13.10 adslot hidden: reserved placeholder, no visible box */\n.adslot{display:none}'
+  + '\n/* R13.11 grid empty state (unhidden by tool.js when filter yields 0 cards) */\n.empty[hidden]{display:none}\n.empty{grid-column:1/-1;border:var(--border);background:var(--paper);border-radius:var(--radius);padding:var(--sp-4) var(--sp-3);text-align:center;font-size:14px;color:var(--ink-70,#444)}\n.empty a{color:inherit;text-underline-offset:3px}'
+  // R13.13: 'All styles →' link appended to the chip row on style pages only.
+  // Styled from the same 墨影 tokens as .chip (mono/12px/border/radius/paper) so it
+  // reads as part of the family, but underlined + hover-invert so it is clearly a
+  // link, not a filter button. Deliberately NOT class="chip" — tool.js binds filter
+  // click handlers to .chip and manage aria-pressed there.
+  + '\n/* R13.13 all-styles link in chip row (style pages): chip-family styling, link affordance */\n.chip-link{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;line-height:normal;padding:5px 12px;border:var(--border);border-radius:var(--radius);background:var(--paper);color:var(--ink);text-decoration:underline;text-underline-offset:3px;display:inline-block}\n.chip-link:hover{background:var(--ink);color:var(--paper)}\n/* R13.13: follow the R11.3 site-wide touch-target rule so the link is not 16px shorter than the chips beside it on phones */\n@media(max-width:860px){.chip-link{font-size:12px;padding:14px 16px}}'
+  // R17 (t_58e67ca1, truth design-mockups/mockup-r17-nav.html "R17 — THE ONLY NEW CSS"
+  // block, extracted verbatim via scripts/r17-extract-css.mjs): deep-ink nav shell
+  // #1a1713, .ngrp/.grpbtn/.grpmenu dropdowns (desktop) + hamburger drawer (≤640px),
+  // .crumb.r17 (full/back), .fdisc footer disclosure, .notice hero line.
+  // Two documented deltas vs the raw mockup block (owner mock nav-mock-mobile.html):
+  //   1. .navgbtn .btxt::after 'close' text rule REMOVED — owner mock shows an
+  //      icon-only burger (☰→✕); the .btxt span itself is not shipped either.
+  //   2. .demo-strip rules REMOVED — mockup-only state banner, not production UI.
+  // The R15.6 navgrp block that lived here is deleted (verify guards zero residue).
+  + `
+/* Nav bar carries its own deep-ink skin (#1a1713) per owner mock; the page
+   below stays paper. Aesthetic language (1.5px ink borders, hard offset
+   shadow, 2px radius, mono labels) is the R5 flash-sheet system unchanged. */
+
+/* 1. deep-ink sticky nav shell */
+header.site.r17{background:#1a1713;border-bottom:0;z-index:60}
+header.site.r17 .site-inner{align-items:center;padding:0 var(--sp-4);min-height:56px}
+header.site.r17 .wordmark{color:var(--paper);display:flex;align-items:center}
+header.site.r17 .wordmark em{color:var(--flash-red)}
+
+/* 2. desktop dropdown groups (replaces the R15.6 native-summary groups) */
+nav.main .ngrp{position:relative}
+nav.main .ngrp>.grpbtn{display:inline-flex;align-items:center;gap:6px;background:none;
+  border:0;color:var(--paper);font:inherit;font-size:13.5px;cursor:pointer;
+  padding:19px 2px;border-bottom:2px solid transparent}
+nav.main .ngrp>.grpbtn .caret{width:0;height:0;border-left:4px solid transparent;
+  border-right:4px solid transparent;border-top:5px solid rgba(243,238,228,.8);
+  transition:transform .18s ease}
+nav.main .ngrp.is-open>.grpbtn{border-bottom-color:var(--flash-red)}
+nav.main .ngrp.is-open>.grpbtn .caret{transform:rotate(180deg)}
+nav.main .ngrp .grpmenu{position:absolute;top:calc(100% + 7px);left:0;z-index:50;
+  background:var(--paper);border:var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);min-width:198px;padding:7px 0;
+  opacity:0;transform:translateY(-6px);visibility:hidden;
+  transition:opacity .18s ease,transform .18s ease,visibility .18s}
+nav.main .ngrp.is-open .grpmenu{opacity:1;transform:translateY(0);visibility:visible}
+nav.main .ngrp .grpmenu a{display:block;padding:10px 16px;font-size:13.5px;
+  border-bottom:0;white-space:nowrap}
+nav.main .ngrp .grpmenu a:hover{background:var(--ink);color:var(--paper);border-bottom-color:transparent}
+nav.main>a{color:var(--paper);display:inline-flex;align-items:center;
+  padding:0 2px;min-height:61px;border-bottom:2px solid transparent}
+/* R17.3 (t_16459aa9, moshuai CDP evidence): Size Chart / Copy & Paste used the
+   base nav.main a (inline, padding 2px 0) → text baseline y=3 while .grpbtn's
+   19px vertical padding centers its label at y=20. Give top-level links the
+   same box as .grpbtn (19px padding ≈ 61px tall incl. 2px underline border;
+   expressed as min-height 61px + align-items:center so text baseline matches
+   the buttons within 1px). Border mirrors .grpbtn's transparent underline so
+   the hover red underline replaces a same-size block (no height shift). */
+nav.main>a:hover{border-bottom-color:var(--flash-red)}
+header.site.r17 nav.main{align-items:stretch}
+
+/* 3. breadcrumb — one line directly under the nav, nothing between them */
+.crumb.r17{font-size:12.5px;color:var(--ink-45);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;padding:8px 0 0}
+.crumb.r17 a{text-decoration:none;color:var(--ink-45)}
+.crumb.r17 a:hover{color:var(--flash-red);text-decoration:underline}
+
+/* 4. hero one-line notice (12px, NOT a banner) */
+.notice{font-size:12px;color:var(--ink-45);margin-top:14px}
+
+/* 5. footer disclaimer block (disclose banner full text relocated here) */
+.fdisc{margin-top:var(--sp-4);border:1px solid rgba(243,238,228,.35);border-radius:var(--radius);
+  padding:12px 16px;font-family:var(--font-mono);font-size:12px;line-height:1.6;
+  color:rgba(243,238,228,.85)}
+.fdisc .vk{color:var(--flash-red);letter-spacing:.12em;text-transform:uppercase;
+  font-size:10.5px;display:block;margin-bottom:4px}
+.fdisc a{color:var(--paper);text-decoration:underline}
+
+/* 6. hamburger (mobile only) */
+.navgbtn{display:none;margin-left:auto;background:none;border:0;cursor:pointer;
+  padding:10px 2px;color:var(--paper);font:inherit;font-size:13.5px;
+  font-family:var(--font-mono);letter-spacing:.08em;text-transform:uppercase;
+  align-items:center;gap:8px}
+.navgbtn .bars{display:inline-flex;flex-direction:column;gap:4px}
+.navgbtn .bars i{display:block;width:18px;height:2px;background:var(--paper);transition:transform .18s ease,opacity .18s ease}
+.navgbtn[aria-expanded="true"] .bars i:first-child{transform:translateY(6px) rotate(45deg)}
+.navgbtn[aria-expanded="true"] .bars i:nth-child(2){opacity:0}
+.navgbtn[aria-expanded="true"] .bars i:last-child{transform:translateY(-6px) rotate(-45deg)}
+
+/* ---- mobile ≤640px ---- */
+@media(max-width:640px){
+  header.site.r17 .site-inner{flex-wrap:wrap;padding:0 var(--sp-3);min-height:48px}
+  .wordmark{padding:12px 0}
+  /* back-link breadcrumb replaces the full string */
+  .crumb.r17{font-size:13px;padding:10px 0 0}
+  .crumb.r17 .full{display:none}
+  .crumb.r17 .back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink-70)}
+  .crumb.r17 .back:hover{color:var(--flash-red)}
+  .crumb.r17 .back .arr{font:700 15px/1 var(--font-mono)}
+  /* hamburger replaces the inline menu */
+  .navgbtn{display:inline-flex}
+  header.site.r17 nav.main{display:none;order:3;flex:1 1 100%;flex-direction:column;
+    align-items:flex-start;gap:0;padding:0 0 12px;margin-left:0}
+  header.site.r17 nav.main.open{display:flex}
+  nav.main .ngrp{width:100%}
+  nav.main .ngrp>.grpbtn{width:100%;justify-content:space-between;padding:12px 0;
+    border-bottom:var(--border);color:var(--paper)}
+  nav.main .ngrp.is-open>.grpbtn{border-bottom-color:var(--border)}
+  nav.main .ngrp .grpmenu{position:static;opacity:1;transform:none;visibility:visible;
+    background:transparent;border:0;box-shadow:none;border-radius:0;min-width:0;
+    padding:0 0 4px 14px;display:none}
+  nav.main .ngrp.is-open .grpmenu{display:block}
+  nav.main .ngrp .grpmenu a{color:var(--paper);padding:9px 0}
+  nav.main .ngrp .grpmenu a:hover{background:transparent;color:var(--flash-red)}
+  nav.main>a{width:100%;padding:12px 0;min-height:0;border-bottom:var(--border)}
+  .hero{padding-top:var(--sp-4)}
+}
+.crumb.r17 .back{display:none}
+@media(max-width:640px){
+  .crumb.r17 .back{display:inline-flex}
+}`
+  // R15 culture cluster + chips grouping (墨影 moying-chips-groups-culture-v0 §1/§2, verbatim from mockup truth source)
+  + '\n/* R15 chips grouping: group label is text, not a control — .glabel carries no chip semantics, tool.js binds nothing to it */\n.chips-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}\n.chips-row .glabel{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-45);flex:none;margin-right:2px}\n.chips-row .chip{margin:0}.chips-row .chips{margin:0}\n/* R15.6: anchors live on the chips groups (breadcrumb middle-layer closure); standalone hub sections below carry no id */\n.chips + .chips-row{margin-top:10px}\n@media(max-width:860px){.chips-row{align-items:flex-start;flex-direction:column;gap:6px}.chips-row .chips{margin-top:0}}'
+  + '\n/* R15 B4 verified-text bar: first-screen structural element (red-line constraint gets red-line visual weight) */\n.verified{border:var(--border);background:#FBF8F0;padding:10px 14px;margin-top:var(--sp-3);display:flex;align-items:center;gap:10px;font-size:14px}\n.verified .vk{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:3px 8px;flex:none}\n.verified strong{font-weight:600}\n.verified .hint{display:block;font-size:12.5px;color:var(--ink-45);margin-top:2px}'
+  + '\n/* R15 RTL card sample (arabic) */\n.card .samp.rtl{direction:rtl;unicode-bidi:isolate}'
+  + '\n/* R15 rune card sample: single glyphs read as letterforms */\n.card .samp.rune{letter-spacing:.08em}'
+  + '\n/* R15 CJK samples carry more glyph density — 40px per mockup truth */\n.card .samp.big{font-size:40px}'
+  + '\n/* R15 ambigram dual inputs + dual view (PRD B3 / mockup-culture-ambigram) */\n.amb-inputs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:4px}\n.amb-inputs .field label{display:block;font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-45);margin-bottom:6px}\n.amb-inputs input{width:100%;font-family:var(--font-display);font-size:22px;padding:10px 14px;border:var(--border);border-radius:var(--radius);background:#fff}\n.amb-inputs input:focus{box-shadow:3px 3px 0 var(--flash-red);outline:none}\n@media(max-width:860px){.amb-inputs{grid-template-columns:minmax(0,1fr)}}\n.amb-view{display:grid;place-items:center;border:var(--border);background:#fff;border-radius:var(--radius);padding:34px 20px;margin-top:var(--sp-3);text-align:center}\n.amb-view .flipwrap{transition:transform .6s ease;transform-origin:50% 50%}\n.amb-view .flipwrap.flipped{transform:rotate(180deg)}\n.amb-view .wA,.amb-view .wB{font-size:56px;line-height:1.1;text-align:center;overflow-wrap:anywhere}\n.amb-view .wA{margin-bottom:34px}\n.amb-view .caption{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-45);margin-top:18px}\n.amb-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:var(--sp-3)}\n@media(max-width:860px){.amb-view .wA,.amb-view .wB{font-size:44px}.amb-controls .btn,.amb-controls .mini{font-size:12px;padding:14px 16px}}'
+  + '\n/* R18 (t_44b1dba5): waitlist modal 功能行 — "You are waiting for: <功能名>"。\n   复用 .wl .fine 的排版语言（12px ink-45），加虚线分隔与 pitch 区分开。 */\n.wl .wlfeat{margin:0 18px;padding:10px 0 14px;border-top:1px dashed rgba(20,18,14,.3);font-size:13px;color:var(--ink-70,#444)}\n.wl .wlfeat b{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-45);font-weight:400;margin-right:6px}'
+  + '\n/* R15 Elder Futhark mapping table (GEO table, moyin §4.2) */\n.rune-table{width:100%;border-collapse:collapse;font-size:14px}\n.rune-table th,.rune-table td{border:var(--border);padding:6px 10px;text-align:left}\n.rune-table th{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;background:var(--paper)}\n.rune-table td.r{font-family:\'Noto Sans Runic\',serif;font-size:22px;line-height:1}'
+  // R16.2 (t_c023665a, mojie-r161-breadcrumb-mobile-v0): breadcrumb mobile normalization.
+  // Truth-source .crumb is 11.5px and unconstrained — folds to 2 lines at 390px with the
+  // › separator dangling at line edges. Override appended per established pattern:
+  // single line at all viewports, 12px floor (touch readability), separator kept with
+  // both neighbors (spacing via spans, never a wrapping opportunity). Information
+  // architecture untouched — middle layer still links /#anchor. Ellipsis eats the
+  // current-page tail only (links keep flex:none, truncation targets the last item).
+  + '\n/* R16.2 breadcrumb: one line everywhere — nowrap + ellipsis, 12px floor, separator never dangles */\n'
+  + '.crumb{font-size:12px;display:flex;align-items:baseline;white-space:nowrap;overflow:hidden;text-overflow:clip}\n'
+  + '.crumb>*{flex:none}\n'
+  + '.crumb .c-trunc{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n'
+  + '.crumb .c-sep{padding:0 4px;color:var(--ink-45);user-select:none}'
+  // R16.2 (mojie): batch-2 additive components — moying-batch2-visual-v0 §1 R161_CSS
+  // verbatim (hubcards / sechead+viewall / sizebar / safety block / table.r161
+  // mobile card degradation). Note: moying truth also styles a .crumbs class at
+  // 11.5px; the site instead ships the R15.6-normalized .crumb (12px single-line
+  // truncation, owner-approved mojie-r161-breadcrumb-mobile-v0), so batch-2 pages
+  // reuse .crumb and the .crumbs rules are intentionally NOT ported.
+  + '\n/* ===== R16.2 (mojie) — batch-2: moying R161_CSS verbatim ===== */'
+  + '\n.hubgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:var(--sp-4)}'
+  + '\n.hubgrid.wide{grid-template-columns:repeat(3,minmax(0,1fr))}'
+  + '\n.hubcard{border:var(--border);background:#FBF8F0;padding:var(--sp-3);text-decoration:none;display:flex;flex-direction:column;min-width:0;transition:transform .1s}'
+  + '\n.hubcard:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow)}'
+  + '\n.hubcard .hc-top{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--flash-red)}'
+  + '\n.hubcard .hc-name{font-family:var(--font-display);font-size:24px;font-weight:600;margin:4px 0 6px}'
+  + '\n.hubcard p{font-size:13px;color:var(--ink-70);margin-bottom:8px}'
+  + '\n.hubcard .hc-range{font-family:var(--font-mono);font-size:12px;letter-spacing:.04em;border-top:1px dashed rgba(20,18,14,.35);padding-top:8px;margin-top:auto}'
+  + '\n.sechead{display:flex;align-items:baseline;gap:var(--sp-3);flex-wrap:wrap}'
+  + '\n.sechead .viewall{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--flash-red);text-decoration:none;white-space:nowrap}'
+  + '\n.sechead .viewall:hover{text-decoration:underline}'
+  + '\n.sizebar{position:relative;height:14px;background:var(--paper-deep);border:1.5px solid var(--ink);border-radius:var(--radius)}'
+  + '\n.sizebar i{position:absolute;top:0;left:0;bottom:0;background:var(--ink)}'
+  + '\ntd .ref{font-family:var(--font-mono);font-size:11px;color:var(--ink-45);letter-spacing:.06em}'
+  + '\ntd .sub{display:block;font-size:12.5px;color:var(--ink-45);margin-top:2px}'
+  + '\ntd b.cm{font-family:var(--font-mono);font-weight:400;font-size:12.5px;color:var(--ink-70)}'
+  + '\n.safety{border:var(--border);background:#FBF8F0;padding:var(--sp-4);margin-top:var(--sp-4)}'
+  + '\n.safety h3{font-family:var(--font-display);font-size:22px;font-weight:600;margin-bottom:8px}'
+  + '\n.safety .vk{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--flash-red);display:block;margin-bottom:4px}'
+  + '\n.safety p{font-size:14.5px;color:var(--ink-70);max-width:760px}'
+  + '\n.safety ul{margin:10px 0 0 20px;font-size:14.5px;color:var(--ink-70)}'
+  + '\n.safety li{margin-bottom:6px}'
+  + '\ntable.r161{min-width:0}'
+  + '\n@media(max-width:640px){table.r161 thead{display:none}table.r161 tr{display:block;border:1.5px solid var(--ink);border-radius:var(--radius);background:#FBF8F0;margin-bottom:10px;padding:4px 12px}table.r161 td{display:block;border:none;padding:7px 0;font-size:14px}table.r161 td::before{content:attr(data-label);display:block;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-45);margin-bottom:2px}table.r161 .sizebar{max-width:220px}}'
+  + '\n@media(max-width:900px){.hubgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.hubgrid.wide{grid-template-columns:repeat(2,minmax(0,1fr))}}'
+  + '\n@media(max-width:480px){.hubgrid{grid-template-columns:1fr}.hubgrid.wide{grid-template-columns:1fr}}'
+  // R20.1 (t_8eaa43ff): random placement generator components — truth source
+  // design-mockups/mockup-r201-placement.html "R20.1 (moying)" block, verbatim
+  // mapping (mockup-only burger-glyph comment dropped: production ships the real
+  // r17.js hamburger shell). Zero new tokens: R5 flash-sheet system throughout.
+  + `
+/* ===== R20.1 (t_8eaa43ff) — random tattoo placement generator components ===== */
+
+/* spin button = the .cta.red pattern (tier ladder) as a real button */
+.pl-spin{display:block;width:100%;padding:14px 16px;text-align:center;
+  font-family:var(--font-mono);font-size:14px;letter-spacing:.12em;text-transform:uppercase;
+  background:var(--flash-red);color:var(--paper);border:1.5px solid var(--flash-red);
+  border-radius:var(--radius);cursor:pointer}
+.pl-spin:hover{background:var(--flash-red-deep)}
+
+/* RNG one-liner under the spin button (risk-table P1: trust line, no marketing) */
+.pl-rngline{font-family:var(--font-mono);font-size:11px;letter-spacing:.03em;
+  color:var(--ink-45);margin-top:8px;text-align:center}
+
+/* result card = flash-sheet ticket: paper card, hard shadow, mono slot number */
+.pl-result{border:var(--border);background:var(--paper);box-shadow:var(--shadow);
+  margin-top:var(--sp-3);padding:var(--sp-4)}
+.pl-result .pl-no{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-45)}
+.pl-result h3{font-family:var(--font-display);font-size:34px;font-weight:600;
+  line-height:1.05;margin:6px 0 2px}
+.pl-result .pl-range{font-family:var(--font-mono);font-size:12.5px;letter-spacing:.04em;
+  color:var(--ink-70);border-bottom:1px dashed rgba(20,18,14,.35);padding-bottom:10px;margin-bottom:10px}
+.pl-result .pl-row{font-size:14.5px;color:var(--ink-70);margin-top:4px}
+.pl-result .pl-row .k{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-45);display:inline-block;width:64px}
+.pl-result .pl-row a{color:var(--flash-red)}
+
+/* empty state before first spin = the .empty pattern, plain prompt */
+.pl-empty{border:var(--border);background:#FBF8F0;border-radius:var(--radius);
+  margin-top:var(--sp-3);padding:var(--sp-5) var(--sp-3);text-align:center;font-size:14px;
+  color:var(--ink-45)}
+
+/* result card actions row (Copy + Regenerate) */
+.pl-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;
+  border-top:1px dashed rgba(20,18,14,.35);padding-top:12px}
+.pl-acts .mini{padding:8px 14px;font-size:12px}
+
+/* text-tattoo toggle = chip-family styling on a real checkbox control */
+.pl-toggle{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);
+  font-size:12px;letter-spacing:.06em;padding:5px 12px;border:var(--border);
+  border-radius:var(--radius);background:var(--paper);cursor:pointer;user-select:none}
+.pl-toggle:hover{background:var(--ink);color:var(--paper)}
+.pl-toggle[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.pl-toggle input{position:absolute;opacity:0;pointer-events:none}
+
+@media(max-width:640px){
+  .pl-result h3{font-size:28px}
+  .chips-row{align-items:flex-start;flex-direction:column;gap:6px}
+}`
+  // R23a (t_2ac9f100): roman date converter / preset chips / A–Z specimen grid /
+  // morse tool. Zero new design tokens — 墨影 mockup vars only. Components are
+  // card-family (border+radius+paper) like .card/.hubcard; mono micro-labels
+  // like .glabel. No design-mockup truth source exists for these (R23 组件归墨杰,
+  // moyin-r22-outlines §5/§3/§6) — flag for the R24 design pass.
+  + `
+/* ===== R23a — preset chips, roman converter, A–Z specimens, morse tool ===== */
+
+/* preset chips (typewriter/graffiti/handwriting): sample-text shortcuts, not
+   filters — dashed border separates them from the cat-filter chip row above */
+.preset-chips{margin-top:10px}
+.preset-chip{border-style:dashed}
+/* R27 (t_74caf335): greek 24-letter panel + korean romanization suggestion row */
+.gpanel{margin-top:10px}
+.gpanel .chips{margin-top:6px}
+.chip.gk{min-width:34px;padding-left:8px;padding-right:8px;text-align:center;font-size:15px}
+.r27-sug{margin-top:8px}
+.r27-sug .chip{border-style:dashed}
+
+/* roman numeral date converter — grid-slot entry card (numbers page tool grid) */
+.rn-card{border:var(--border);border-radius:var(--radius);background:var(--paper);
+  padding:14px;display:flex;flex-direction:column;gap:8px}
+.rn-label,.rn-lbl2,.morse-lbl{font-family:var(--font-mono);font-size:10.5px;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--ink-45)}
+.rn-card input,.rn-conv input{border:var(--border);border-radius:var(--radius);
+  background:var(--paper);padding:10px 12px;font-size:15px;width:100%}
+.rn-out{font-size:22px;text-align:center;overflow-wrap:anywhere;min-height:30px}
+.rn-card .meta,.rn-card .acts{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rn-card .name,.rn-row .rn-lbl{font-size:12.5px;color:var(--ink-70)}
+.mini,.rn-rowcopy{font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;
+  padding:5px 10px;border:var(--border);border-radius:6px;background:var(--paper);
+  color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.mini:hover,.rn-rowcopy:hover{background:var(--ink);color:var(--paper)}
+
+/* roman converter widget (in-section, spans the prose columns) */
+.rn-conv{column-span:all;break-inside:avoid;border:var(--border);border-radius:var(--radius);
+  background:var(--paper);padding:16px;margin:14px 0}
+.rn-conv .rn-input{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.rn-conv .rn-input label{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-45)}
+.rn-conv .rn-input input{flex:1 1 220px;width:auto}
+.rn-row{display:grid;grid-template-columns:minmax(120px,1fr) auto auto auto;
+  gap:10px;align-items:baseline;border-top:1px solid var(--line,#e5ded2);padding:8px 0}
+.rn-val{font-size:20px;overflow-wrap:anywhere}
+.rn-n{font-family:var(--font-mono);font-size:11px;color:var(--ink-45);white-space:nowrap}
+
+/* A–Z specimen grid (tattoo-lettering-alphabet) */
+.az-group{margin-top:30px}
+.az-group h3{font-size:19px}
+.spec{border:var(--border);border-radius:var(--radius);background:var(--paper);
+  padding:16px;margin-top:10px;overflow-x:auto}
+.spec-row{font-size:30px;line-height:1.5;white-space:nowrap}
+.spec-row[data-az=lo]{font-size:26px}
+.spec-row[data-az=dg]{font-size:24px;color:var(--ink-70)}
+.spec-you{font-size:34px;color:var(--flash-red)}
+.spec-name{font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;
+  color:var(--ink-45);margin-top:8px}
+.az-pairs{break-inside:avoid;border:var(--border);border-radius:var(--radius);
+  background:var(--paper);padding:12px 16px;margin:10px 0}
+.az-pairrow{display:grid;grid-template-columns:64px 1fr 1fr 1fr;gap:12px;
+  align-items:baseline;border-top:1px solid var(--line,#e5ded2);padding:7px 0}
+.az-pairhead{border-top:none;font-family:var(--font-mono);font-size:10.5px;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--ink-45)}
+.az-pairrow span{font-size:24px;overflow-wrap:anywhere}
+.az-pairrow .az-pl{font-family:var(--font-mono);font-size:13px;color:var(--ink-70)}
+@media(max-width:640px){.az-pairrow{grid-template-columns:56px 1fr 1fr}.az-pairrow span:nth-child(4){display:none}}
+
+/* morse code tool + mapping table */
+.morse-layouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(max-width:860px){.morse-layouts{grid-template-columns:1fr}}
+.morse-lay{border:var(--border);border-radius:var(--radius);background:var(--paper);padding:14px}
+.morse-lbl{margin-bottom:8px}
+.morse-out{font-family:var(--font-mono);font-size:26px;letter-spacing:.08em;
+  overflow-wrap:anywhere;line-height:1.5}
+.morse-count{margin-top:12px}
+.morsetable{break-inside:avoid;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));
+  gap:6px;border:var(--border);border-radius:var(--radius);background:var(--paper);
+  padding:12px;margin:10px 0}
+.morsecell{display:flex;justify-content:space-between;align-items:baseline;
+  border:1px solid var(--line,#e5ded2);border-radius:6px;padding:4px 8px}
+.morsecell b{font-family:var(--font-mono);font-size:13px}
+.morsecell span{font-family:var(--font-mono);font-size:13px;letter-spacing:.1em}
+
+/* ===== R25c (t_933178ec) — meaning-cluster content pages ===== */
+/* No design-mockup truth source (组件归墨杰, R23a precedent): components are
+   built from the flash-sheet token system only — ink border, paper bg, radius,
+   mono micro-labels. CTA card mirrors .tier .cta.red affordance. */
+.r25-cta{border:var(--border);border-radius:var(--radius);background:var(--paper);
+  padding:16px 18px;max-width:560px;margin:16px 0 4px}
+.r25-cta h3{margin:0 0 6px;font-size:17px}
+.r25-cta p{margin:0 0 12px;color:var(--ink-70);font-size:14px}
+.r25-cta a.cta{display:block;padding:11px 16px;text-align:center;font-size:14px;
+  border:1.5px solid var(--flash-red);border-radius:var(--radius);
+  background:var(--flash-red);color:var(--paper);text-decoration:none}
+.r25-cta a.cta:hover{background:var(--flash-red-deep)}
+/* rune / symbol dictionary entries (24 rune entries + 8 celtic entries) */
+.r25-entry{border:var(--border);border-radius:var(--radius);background:var(--paper);
+  padding:14px 16px;margin-top:12px;break-inside:avoid}
+.r25-entry h3{margin:0;font-size:16.5px}
+.r25-entry h3 .rg{font-family:'Noto Sans Runic',serif;font-size:24px;line-height:1;
+  margin-right:8px;vertical-align:-2px}
+.r25-entry h3 .rl{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;
+  color:var(--ink-45);margin-left:6px}
+/* R25g (t_3b0a2d6b): min-width:0 explicit reset — .rune-mean is a narrow two-column
+   key/value table inside .r25-entry (~342px), the global table{min-width:640px}
+   rule forced every one of the 24 tables to 640px → mobile overflow (R25e item 6,
+   320: +353px / 390: +292px). Fix option 1 of the QA-approved three. */
+.rune-mean{width:100%;min-width:0;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+.rune-mean th,.rune-mean td{border:var(--border);padding:6px 10px;text-align:left;vertical-align:top}
+.rune-mean th{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;
+  text-transform:uppercase;white-space:nowrap;width:1%}
+.r25-entry p{margin:8px 0 0;font-size:14px}
+/* context note (Sowilo/Tiwaz/Othala rows) — mono micro-label link to #rune-context */
+.r25-ctx{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.05em;
+  color:var(--ink-45);margin:8px 0 0}
+.r25-ctx a{color:var(--flash-red)}
+/* viking mapping-table Meaning column stays quiet (link only, no prose) */
+.rune-table td.m a{font-family:var(--font-mono);font-size:12px;white-space:nowrap}`;
+
+// ---------- helpers ----------
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// R12.2: prose paragraphs (sections[].p) may carry internal links.
+// Escape-then-allowlist: escape the whole string first, then re-enable ONLY
+// well-formed markup from a fixed allowlist — anything else (broken markup,
+// external or relative hrefs, extra attributes) stays escaped as inert text.
+// R23a additions: (a) internal hrefs may carry a #fragment (in-page anchors like
+//   #roman-numeral-dates — still site-internal, no scheme/query), (b) plain
+//   <b>…</b> emphasis (no attributes) for the vs-style contrast paragraphs.
+// R25c addition: exactly ONE external href is allowlisted — the ADL hate-symbols
+//   database (r25.js ADL_URL), the single sanctioned external link on meaning
+//   pages. Anything else external stays escaped as inert text. XSS-safe: exact
+//   literal match, no wildcard.
+function escProse(s) {
+  return esc(s).replace(
+    /&lt;a href=&quot;(\/(?!\/)[^&#? ]*\/(?:#[a-z0-9-]+)?|#[a-z0-9-]+|https:\/\/www\.adl\.org(?:\/(?:hate-symbols)?)?)&quot;( rel=&quot;noopener&quot;)?&gt;(.*?)&lt;\/a&gt;/g,
+    (_, href, _rel, text) => `<a href="${href}"${_rel ? ' rel="noopener"' : ''}>${text}</a>`,
+  ).replace(
+    /&lt;b&gt;(.*?)&lt;\/b&gt;/g,
+    (_, text) => `<b>${text}</b>`,
+  );
+}
+const EXAMPLE = 'Maria';
+// R13.6: per-page SSR example text (numbers page previews a year, not a name)
+const exampleFor = (slug) => slug === 'numbers-tattoo-lettering' ? '1996' : EXAMPLE;
+
+function baseHead({ title, meta, path, noindex = false, ogTitle }) {
+  const canonical = absUrl(path.replace(/index\.html$/, '').replace(/[^\/]$/, '$&/')); // trailing-slash canonical
+  return `<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(meta)}">
+<link rel="canonical" href="${canonical}">
+${noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="robots" content="index, follow">'}
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(ogTitle || title)}">
+<meta property="og:description" content="${esc(meta)}">
+<meta property="og:image" content="${absUrl('/og-image.png')}">
+<meta property="og:url" content="${canonical}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/favicon.ico" sizes="16x16 32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<script>if(!/\\.workers\\.dev$/.test(location.hostname)){var d=document,s=d.createElement('script');s.defer=true;s.setAttribute('data-domain','${SITE.domain}');s.src='https://plausible.shipsolo.io/js/script.js';d.head.appendChild(s);}</script>`;
+}
+
+function gtag() {
+  if (!GA_ID) return '';
+  // Preview hosts (workers.dev) must not pollute GA4 data; only production origins report.
+  return `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());if(!/\\.workers\\.dev$/.test(location.hostname)){gtag('config','${GA_ID}',{anonymize_ip:true});}</script>`;
+}
+
+// R17 (t_58e67ca1): breadcrumb, one line directly under the nav, nothing between.
+// .full = complete 3-layer string (desktop); .back = `‹ group` return link (≤640px).
+// parts = [[label, href|null], ...] — null marks the trailing current page (plain
+// text). Two-layer pages pass [Home, current]; the current tail is always the
+// last entry. JSON-LD BreadcrumbList is generated independently (C1: untouched).
+function crumbR17(parts) {
+  const full = parts.map(([label, href], i) =>
+    i === parts.length - 1 || !href ? esc(label) : `<a href="${href}">${esc(label)}</a>`).join(' › ');
+  const back = parts[parts.length - 2]; // direct parent
+  return `<div class="wrap"><nav class="crumb r17" aria-label="Breadcrumb">
+  <span class="full">${full}</span>
+  <a class="back" href="${back[1]}"><span class="arr" aria-hidden="true">‹</span> ${esc(back[0])}</a>
+</nav></div>`;
+}
+// hero one-line notice (12px, NOT a banner) — short form of the disclosure,
+// moying §1.5 O5; owner mock nav-mock.html shows it under the h1 line.
+const heroNotice = faqHref => `<p class="notice">Font preview only — not a tattoo stencil. <a href="${faqHref}">See FAQ</a> for what to bring your artist.</p>`;
+
+function header() {
+  // R17: deep-ink shell (#1a1713) + two .ngrp button dropdowns (8/5 items, links
+  // identical to R15.6 — zero href changes) + Size Chart / Copy &amp; Paste top-level
+  // + icon-only hamburger (owner mock nav-mock-mobile.html: ☰→✕, no text label).
+  const lettering = [
+    ['cursive-tattoo-lettering', 'Cursive'], ['calligraphy-tattoo-lettering', 'Calligraphy'],
+    ['old-english-tattoo-lettering', 'Old&nbsp;English'], ['fine-line-tattoo-lettering', 'Fine&nbsp;Line'],
+    ['chicano-tattoo-lettering', 'Chicano'], ['celtic-tattoo-lettering', 'Celtic'],
+    ['numbers-tattoo-lettering', 'Numbers'], ['tribal-tattoo-lettering', 'Tribal'],
+  ];
+  const systems = [ // R27 N1 (t_74caf335): +Korean, +Greek (7 links, order per 内链合同)
+    ['chinese-tattoo-generator', 'Chinese'], ['kanji-tattoo-generator', 'Kanji'],
+    ['korean-tattoo-generator', 'Korean'], ['greek-tattoo-generator', 'Greek'],
+    ['arabic-tattoo-generator', 'Arabic'], ['viking-tattoo-generator', 'Viking'],
+    ['ambigram-tattoo-generator', 'Ambigram'],
+  ];
+  const menu = items => `<div class="grpmenu">\n${items.map(([s, l]) => `        <a href="/${s}/">${l}</a>`).join('\n')}\n      </div>`;
+  return `<header class="site r17">
+  <div class="site-inner">
+    <a class="wordmark" href="/" style="text-decoration:none">Tattoo&nbsp;Lettering&nbsp;<em>${esc(SITE.brandEm)}</em></a>
+    <button class="navgbtn" type="button" aria-expanded="false" aria-controls="navmain" aria-label="Open menu">
+      <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+    <nav class="main" id="navmain" aria-label="Styles">
+      <div class="ngrp">
+        <button class="grpbtn" type="button" aria-expanded="false" aria-haspopup="true">Lettering&nbsp;Styles <span class="caret" aria-hidden="true"></span></button>
+    ${menu(lettering)}
+      </div>
+      <div class="ngrp">
+        <button class="grpbtn" type="button" aria-expanded="false" aria-haspopup="true">Writing&nbsp;Systems <span class="caret" aria-hidden="true"></span></button>
+    ${menu(systems)}
+      </div>
+      <a href="/tattoo-size-chart/">Size&nbsp;Chart</a>
+      <a href="/tattoo-font-generator-copy-and-paste/">Copy&nbsp;&amp;&nbsp;Paste</a>
+    </nav>
+  </div>
+</header>`;
+}
+
+function footer() {
+  // R17: 'See FAQ' link target — home page points at its own #faq (single-page
+  // anchor), subpages point at their local #faq section (same rule as the old
+  // top banner). Home's footer is also emitted from this function.
+  const faqHref = footer._isHome ? '/#faq' : '#faq';
+  // R18 (t_44b1dba5): waitlist 需求信号入口 —— 与 tool 弹层同一套 feature ID
+  // （data-feature 透传 → /api/waitlist feature 字段），B2 photo_mockup 意向
+  // 按钮在此上线（PRD v1.3.1 §B2 信号机制，零价格/零时间承诺）。
+  const wlSignals = `<div class="footcols" style="margin-top:var(--sp-3)">
+    <div><h4>Coming Soon — Tell Us What You Need</h4><ul>
+      <li><a href="#" data-cta="waitlist" data-feature="true_size_svg">True-size SVG (print scale)</a></li>
+      <li><a href="#" data-cta="waitlist" data-feature="stencil_outline">Stencil outline</a></li>
+      <li><a href="#" data-cta="waitlist" data-feature="mirror_transfer">Mirror-image transfer sheet</a></li>
+      <li><a href="#" data-cta="waitlist" data-feature="hi_res">High-res, no watermark</a></li>
+      <li><a href="#" data-cta="waitlist" data-feature="photo_mockup">On-skin photo preview</a></li></ul></div>
+  </div>`;
+  return `<footer class="site">
+  <div class="footcols">
+    <div><h4>Support</h4><ul>
+      <li><a href="/contact/">Contact</a></li>
+      <li><a href="/about/">About</a></li></ul></div>
+    <div><h4>Guides</h4><ul>
+      <li><a href="/cursive-tattoo-lettering/">Cursive Tattoo Lettering</a></li>
+      <li><a href="/calligraphy-tattoo-lettering/">Calligraphy Tattoo Lettering</a></li>
+      <li><a href="/old-english-tattoo-lettering/">Old English Tattoo Lettering</a></li>
+      <li><a href="/fine-line-tattoo-lettering/">Fine Line Tattoo Lettering</a></li>
+      <li><a href="/chicano-tattoo-lettering/">Chicano Tattoo Lettering</a></li></ul></div>
+    <!-- R16.2 (moying mockup footer, owner-approved batch-2 nav change): the two
+         decision-layer hubs join the footer Guides column so every surface (nav /
+         crumbs / footer / sitemap / home anchors) points at the real URLs. -->
+    <div><h4>Guides</h4><ul>
+      <li><a href="/tattoo-size-chart/">Tattoo Size Chart</a></li>
+      <li><a href="/lettering-styles/">Lettering Styles</a></li>
+      <li><a href="/writing-systems/">Writing Systems</a></li></ul></div>
+    <div><h4>Legal</h4><ul>
+      <li><a href="/privacy/">Privacy Policy</a></li>
+      <li><a href="/terms/">Terms of Service</a></li></ul></div>
+  </div>
+  <!-- R17: full disclose banner text relocated here (banner removed from top, t_58e67ca1) -->
+  <div class="wrap"><div class="fdisc">
+    <span class="vk">Disclosure</span>
+    What you see here is a font preview — not a tattoo stencil. <a href="${faqHref}">See FAQ</a> for what to bring your artist.
+  </div></div>
+  <div class="footnote">${C.FOOTNOTE}</div>
+  ${wlSignals}
+</footer>`;
+}
+
+// SSR'd preview card grid (server output; hydrated by tool.js)
+// R23a: opts.license → per-card data-license attr (Special Elite / Homemade Apple
+// are Apache-2.0 — the tool.js style modal must never label them OFL).
+// opts.inject = { at, html } splices a non-card block (numbers-page roman
+// converter entry) into the grid at the romanyear card's old position.
+function cardGrid(fonts, example = EXAMPLE, opts = {}) {
+  // R15: per-cat example text for culture cats on the home grid (first paint shows
+  // 勇气 / 武士道 / سلام / runes, not Maria — matches what tool.js renders after load).
+  const CAT_EXAMPLES = { chinese: '勇气', kanji: '武士道', arabic: 'سلام', viking: 'rune', ambigram: 'MASON', tribal: 'Maria' };
+  const cards = fonts.map(f => {
+    // R15: culture cards render per-cat samples (CJK big / RTL / runes), and rune
+    // cards SSR the real transliteration — same logic as the culture pages.
+    const base = (f.cat && CAT_EXAMPLES[f.cat]) || example;
+    const sample = f.runeMap && RUNE_MAPS[f.runeMap] ? toRunes(base, RUNE_MAPS[f.runeMap]) : base;
+    const cls = f.sampleClass ? ` ${f.sampleClass}` : '';
+    const weight = f.weight ? `font-weight:${f.weight};` : '';
+    const dir = f.sampleClass === 'rtl' ? 'direction:rtl;unicode-bidi:isolate;' : '';
+    const lic = opts.license && f.license ? ` data-license="${f.license}"` : '';
+    return `<div class="card" data-cat="${f.cat}" data-font-id="${f.id}" data-family="${esc(f.family)}" data-name="${esc(f.name)}"${lic}${f.runeMap ? ` data-rune-map="${f.runeMap}"` : ''}>
+  <div class="samp${cls}" style="font-family:${esc(f.family)};${weight}${dir}font-size:${f.sampleClass ? '40px' : ''}">${esc(sample)}</div>
+  <div class="meta"><span class="name">${esc(f.name)}</span>
+    <span class="acts"><button class="mini copy" type="button">Copy</button>
+    <button class="mini zoom" type="button" aria-label="Zoom in to preview">⤢ Zoom</button></span></div>
+</div>`;
+  });
+  if (opts.inject) cards.splice(Math.max(0, Math.min(opts.inject.at, cards.length)), 0, opts.inject.html);
+  return `<div class="grid">${cards.join('\n')}</div>`;
+}
+
+// R13.11: chips only render categories that exist on THIS page (style pages ship
+// a single cat, so a full chip row there = guaranteed empty grid + blank page).
+// Home/all-fonts pages pass cats=null → full CATEGORIES set (unchanged).
+function chips(preset = 'All', cats = null) {
+  const list = cats
+    ? CATEGORIES.filter(c => c === 'All' || cats.includes(c.toLowerCase()))
+    : CATEGORIES;
+  // R13.13: on style pages (preset != 'All' → not the home/all-fonts view) append the
+  // 'All styles →' link to the chip row as a full-site escape hatch (href '/').
+  // Class chip-link, not chip — it must not join the filter/aria-pressed behavior
+  // tool.js binds to .chip buttons. Home renders toolBlock with preset='All' and
+  // copy-paste has no chips, so both stay untouched.
+  const allStyles = preset !== 'All' && cats
+    ? '\n<a class="chip-link" href="/">All styles →</a>'
+    : '';
+  return `<div class="chips" role="group" aria-label="Filter styles">
+${list.map(c => `<button class="chip" aria-pressed="${c === preset ? 'true' : 'false'}" type="button" data-cat="${c.toLowerCase()}">${c}</button>`).join('\n')}${allStyles}
+</div>`;
+}
+
+// R15.6 (moshuai t_8c455f9d scope update, owner-approved): two titled groups with
+// breadcrumb-closing anchors — 'Lettering Styles' (id=lettering-styles, All first,
+// incl. Tribal per owner-approved regroup) + 'Writing Systems' (id=writing-systems,
+// 5 entries, no Tribal). Group titles are text (.glabel), never controls; tool.js
+// binds nothing to them. Tribal stays a filterable cat everywhere — only its group
+// assignment changed (filter behavior is cat-based, unaffected by grouping).
+const WRITING_CATS = ['chinese', 'kanji', 'korean', 'arabic', 'greek', 'viking', 'ambigram'];
+function chipsGrouped() {
+  const btn = (c, pressed = false) => `<button class="chip" aria-pressed="${pressed}" type="button" data-cat="${c.toLowerCase()}">${c}</button>`;
+  const lettering = [...new Set([...CATEGORIES.filter(c => c !== 'All' && !WRITING_CATS.includes(c.toLowerCase())), 'Tribal'])];
+  return `<div class="chips-row" id="lettering-styles"><span class="glabel">Lettering Styles</span>
+<div class="chips" role="group" aria-label="Lettering styles">
+${btn('All', true)}
+${lettering.map(c => btn(c)).join('\n')}
+</div></div>
+<div class="chips-row" id="writing-systems"><span class="glabel">Writing Systems</span>
+<div class="chips" role="group" aria-label="Writing systems">
+${['Chinese', 'Kanji', 'Arabic', 'Viking', 'Ambigram'].map(c => btn(c)).join('\n')}
+</div></div>`;
+}
+
+// R15: culture-page chips (mockup labels, not CATEGORIES).
+// Each chip is {label, cat} — cat MUST match a card cat (dead filters forbidden).
+// Arabic: mockup chips Diwani/Thuluth dropped (no OFL Diwani/Thuluth fonts shipped);
+// the traditions stay in the prose/FAQ, chips cover only renderable styles.
+function cultureChips(page) {
+  const toCat = c => (typeof c === 'string' ? c.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : c.cat);
+  const toLabel = c => (typeof c === 'string' ? c : c.label);
+  return `<div class="chips" role="group" aria-label="Filter styles">
+${page.chips.map((c, i) => `<button class="chip" aria-pressed="${i === 0 ? 'true' : 'false'}" type="button" data-cat="${toCat(c)}">${toLabel(c)}</button>`).join('\n')}
+<a class="chip-link" href="/">All styles →</a>
+</div>`;
+}
+
+// R13.11: empty-state safety net — hidden by default, unhidden by tool.js when a
+// filter leaves 0 visible cards. Copy per 墨帅 spec: friendly, non-blank, links home.
+function emptyState() {
+  return `<div class="empty" id="grid-empty" hidden>No fonts in this style on this page — <a href="/">browse all styles</a></div>`;
+}
+
+function toolBlock({ fonts, preset, adslot = true, example = EXAMPLE, inject = null, license = false, presetChips = null, azLink = false }) {
+  // R13.11: pass the cats present in `fonts` so chips render only this page's cats
+  const cats = [...new Set(fonts.map(f => f.cat))];
+  // R23a: preset chips (typewriter/graffiti/handwriting pages) — sample-text
+  // shortcuts, NOT category filters. Rendered as plain buttons outside .chips so
+  // tool.js's cat-filter binding ignores them; src/r23.js fills #txt and re-renders.
+  const tryRow = presetChips ? `\n  <div class="chips preset-chips" role="group" aria-label="Try sample text">\n${presetChips.map(([label, sample]) => `  <button class="chip preset-chip" type="button" data-preset="${esc(sample)}">${esc(label)}</button>`).join('\n')}\n  </div>` : '';
+  // R23a: 'View the full A–Z alphabet' escape link on the 7 original style pages
+  // (moyin-r22-outlines §3 入链清单). chip-link family styling, not a filter chip.
+  const az = azLink ? `\n  <a class="chip-link" href="/tattoo-lettering-alphabet/">View the full A–Z alphabet</a>` : '';
+  return `<div class="tool">
+  <div class="inputrow">
+    <input type="text" id="txt" placeholder="Your name or phrase…" maxlength="30" aria-label="Your text" autocomplete="off">
+    <span class="helper" style="margin:0;align-self:center">Try your name, a date, or a short quote.</span>
+  </div>
+  ${chips(preset, cats)}${tryRow}
+  ${cardGrid(fonts, example, { inject, license })}
+  ${emptyState()}${az}
+  ${adslot ? '<div class="adslot" aria-hidden="true"></div>' : '' }
+</div>`;
+}
+// R13.10: ad slot placeholder div kept in DOM for future ad units (R4.5 decision 7 — reserved, NOT implemented).
+// Dev copy 'Ad slot — reserved · not implemented (P0)' removed from user-facing HTML (boss 2026-10-10).
+// Visually hidden via .adslot{display:none} appended to css below.
+// RESTORE when ads ship: remove the display:none override, put the ad unit markup inside this div.
+
+function faqBlock(faq, withSchema = false) {
+  // R25c: answers go through escProse (escape-then-allowlist) instead of esc —
+  // internal links in authored answers must render (fixes a latent R23a bug where
+  // FAQ links on style pages showed as literal markup; also enables viking R6).
+  const items = faq.map((f, i) => `<details><summary><span class="q">Q${i + 1}</span>${esc(f.q)}</summary><div class="a">${escProse(f.a)}</div></details>`).join('\n');
+  const schema = withSchema ? `<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  })}</script>` : '';
+  return `<section id="faq"><div class="wrap"><div class="faq">
+<h2>Frequently asked questions</h2>
+${items}
+</div></div>${schema}</section>`;
+}
+
+function ladderBlock() {
+  return `<section>
+  <div class="wrap">
+    <h2>Free files now. Print-ready files for your artist.</h2>
+    <div class="ladder">
+      <div class="tier free">
+        <h3>Free, no sign-up</h3>
+        <ul>
+          <li>Copy the styled text <span class="badge free">Free</span></li>
+          <li>Transparent PNG download <span class="badge free">Free</span></li>
+          <li>Screen-size SVG, no watermark <span class="badge free">Free</span></li>
+        </ul>
+        <a class="cta ghost" href="#tool">Copy or download now</a>
+      </div>
+      <div class="tier pro">
+        <h3>Print-ready for your artist</h3>
+        <ul>
+          <li>True-size SVG (real print scale) <span class="badge soon">Coming soon</span></li>
+          <li>Stencil outline <span class="badge soon">Coming soon</span></li>
+          <li>Mirror-image transfer sheet <span class="badge soon">Coming soon</span></li>
+          <li>High-res, no watermark <span class="badge soon">Coming soon</span></li>
+        </ul>
+        <a class="cta red" href="#" data-cta="waitlist" data-source="ladder">Get print-ready files — join the waitlist</a>
+        <p class="note">Be first when it launches. Launch offer: one free export with a free account. Email only, no spam.<br>
+        Files are for personal use with your tattoo artist. Font licensing varies by style — see FAQ.</p>
+      </div>
+    </div>
+  </div>
+</section>`;
+}
+
+function finalCta() {
+  return `<div class="finalcta">
+  <div class="wrap">
+    <h2>Try your name in 20+ tattoo lettering styles</h2>
+    <a href="#tool">Start with your name</a>
+  </div>
+</div>`;
+}
+
+function page(html) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+${html.head}
+<style>${css}</style>
+</head>
+<body>
+${html.body}
+</body>
+</html>`;
+}
+
+// ---------- schemas ----------
+function faqSchemaJson(faq) {
+  return {
+    '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  };
+}
+function webAppSchema(h1, path) {
+  return {
+    '@context': 'https://schema.org', '@type': 'WebApplication',
+    name: h1, url: absUrl(path), applicationCategory: 'DesignApplication', operatingSystem: 'Any',
+    offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+  };
+}
+function breadcrumbSchema(label, slug, group, anchor) {
+  // R15.5: middle group layer is optional — style/culture pages pass it
+  // (Home › Lettering/Writing systems › ×, matching home chips groups);
+  // pages outside the group taxonomy (copy-and-paste) keep the flat 2-item list.
+  // R16.2: the middle layer now points at the REAL aggregate hub URL
+  // (/lettering-styles/, /writing-systems/) instead of the home /#anchor —
+  // moyin §6.1 26-point retarget, HTML crumb and JSON-LD changed in lockstep.
+  const items = [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: absUrl('/') },
+  ];
+  if (group) items.push({ '@type': 'ListItem', position: 2, name: group, item: absUrl('/' + anchor + '/') });
+  // R13.6: use the page's real slug (numbers page is /numbers-tattoo-lettering/, not the label-derived path)
+  items.push({ '@type': 'ListItem', position: items.length + 1, name: label, item: absUrl('/' + (slug || (label.toLowerCase().replace(/ /g, '-') + '-tattoo-lettering')) + '/') });
+  return {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: items,
+  };
+}
+const schemaTag = obj => `<script type="application/ld+json">${JSON.stringify(obj)}</script>`;
+
+// ---------- pages ----------
+const written = [];
+
+function write(path, content) {
+  const fp = join(DIST, path);
+  mkdirSync(dirname(fp), { recursive: true });
+  writeFileSync(fp, content);
+  written.push(path);
+}
+
+// ===== 1. home =====
+{
+  const path = '/index.html';
+  footer._isHome = true; // R17: home footer fdisc links /#faq (own-page anchor)
+  const schemas = [
+    webAppSchema('Tattoo Lettering Generator', '/'),
+    faqSchemaJson(C.FAQ_FULL),
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.brand, url: absUrl('/') },
+  ].map(schemaTag).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Lettering Styles', null]])}
+
+<section class="hero" id="tool">
+  <div class="wrap">
+    <h1>Tattoo Lettering Generator</h1>
+    <p class="sub">Type your name or phrase. Preview it in 20+ tattoo lettering styles. Free to copy and download.</p>
+    ${heroNotice('/#faq')}
+    <div class="tool">
+  <div class="inputrow">
+    <input type="text" id="txt" placeholder="Your name or phrase…" maxlength="30" aria-label="Your text" autocomplete="off">
+    <span class="helper" style="margin:0;align-self:center">Try your name, a date, or a short quote.</span>
+  </div>
+  ${chipsGrouped()}
+  <!-- R27 (t_74caf335) moyin-r27 §0.5: korean/greek 不进首页风格矩阵 — chips 与卡片都不加 -->
+  ${cardGrid(FONTS.filter(f => f.cat !== 'korean' && f.cat !== 'greek'))}
+  ${emptyState()}
+  <div class="adslot" aria-hidden="true"></div>
+</div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Also a tattoo font generator, text generator, and lettering maker</h2>
+    <p class="lede">One tool, several names — people search for a tattoo font generator, a tattoo text generator, or a lettering tattoo fonts maker. Same tool, same 20+ styles, all free to preview.</p>
+    <div class="adslot" aria-hidden="true"></div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Pick a lettering family</h2>
+    <p class="lede">Every style page runs the same tool, preset to that family.</p>
+    <div class="styles">
+      <a class="stylecard" href="/cursive-tattoo-lettering/" title="Cursive tattoo lettering">
+        <div class="swash">Cursive</div><div class="nm">Cursive</div>
+        <p>Flowing, personal, the most-asked-for name script.</p></a>
+      <a class="stylecard" href="/calligraphy-tattoo-lettering/" title="Calligraphy tattoo lettering">
+        <div class="swash">Calligraphy</div><div class="nm">Calligraphy</div>
+        <p>Formal strokes for quotes and memorials.</p></a>
+      <a class="stylecard" href="/old-english-tattoo-lettering/" title="Old English tattoo lettering">
+        <div class="swash">Old English</div><div class="nm">Old English</div>
+        <p>Heavy blackletter for bold statements.</p></a>
+      <a class="stylecard" href="/fine-line-tattoo-lettering/" title="Fine line tattoo lettering">
+        <div class="swash">Fine Line</div><div class="nm">Fine Line</div>
+        <p>Thin, minimal single-needle look.</p></a>
+      <a class="stylecard" href="/chicano-tattoo-lettering/" title="Chicano tattoo lettering">
+        <div class="swash">Chicano</div><div class="nm">Chicano</div>
+        <p>Bold script with West Coast roots.</p></a>
+      <a class="stylecard" href="/celtic-tattoo-lettering/" title="Celtic tattoo lettering">
+        <div class="swash">Celtic</div><div class="nm">Celtic</div>
+        <p>Uncial letterforms with Irish roots.</p></a>
+      <a class="stylecard" href="/numbers-tattoo-lettering/" title="Tattoo numbers">
+        <div class="swash">Numbers</div><div class="nm">Numbers</div>
+        <p>Fonts for dates, years and numerals.</p></a>
+      <a class="stylecard" href="/typewriter-tattoo-lettering/" title="Typewriter tattoo lettering">
+        <div class="swash">Typewriter</div><div class="nm">Typewriter</div>
+        <p>Monospaced, vintage, literary — dates that line up.</p></a>
+      <a class="stylecard" href="/graffiti-tattoo-lettering/" title="Graffiti tattoo lettering">
+        <div class="swash">Graffiti</div><div class="nm">Graffiti</div>
+        <p>Tag, bubble and wildstyle energy, built big.</p></a>
+      <a class="stylecard" href="/handwriting-tattoo-lettering/" title="Handwriting tattoo lettering">
+        <div class="swash">Handwriting</div><div class="nm">Handwriting</div>
+        <p>Everyday personal writing — or a loved one's real hand.</p></a>
+      <a class="stylecard" href="/tribal-tattoo-lettering/" title="Tribal tattoo lettering">
+        <div class="swash">Tribal</div><div class="nm">Tribal</div>
+        <p>Bold Polynesian-inspired lettering for names.</p></a>
+      <a class="stylecard" href="/tattoo-lettering-alphabet/" title="Tattoo lettering alphabet">
+        <div class="swash">A–Z</div><div class="nm">Alphabet</div>
+        <p>Every letter A to Z in 20+ styles, side by side.</p></a>
+    </div>
+    <!-- R16.2 (moyin §6.1): home matrix sections get the "All … →" link to the
+         real aggregate hubs (moying sechead+viewall component). -->
+    <p style="margin-top:14px"><a class="viewall" href="/lettering-styles/">All lettering styles →</a></p>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Writing systems and traditions</h2>
+    <p class="lede">Chinese, kanji, Arabic, runes, ambigrams, Morse code, tribal — each with its own dedicated generator.</p>
+    <div class="styles">
+      <a class="stylecard" href="/chinese-tattoo-generator/" title="Chinese tattoo generator">
+        <div class="swash">勇</div><div class="nm">Chinese</div>
+        <p>Hanzi font styles — verified text in, beautiful render out.</p></a>
+      <a class="stylecard" href="/kanji-tattoo-generator/" title="Kanji tattoo generator">
+        <div class="swash">武士道</div><div class="nm">Kanji</div>
+        <p>Japanese calligraphy forms for verified kanji.</p></a>
+      <a class="stylecard" href="/arabic-tattoo-generator/" title="Arabic tattoo generator">
+        <div class="swash rtl" style="direction:rtl">سلام</div><div class="nm">Arabic</div>
+        <p>Right-to-left calligraphy — naskh, kufi and more.</p></a>
+      <a class="stylecard" href="/viking-tattoo-generator/" title="Viking tattoo generator">
+        <div class="swash" style="font-family:'Noto Sans Runic',serif">ᚱᚢᚾᛖ</div><div class="nm">Viking</div>
+        <p>Your name in Elder Futhark runes — mapping, not translation.</p></a>
+      <a class="stylecard" href="/ambigram-tattoo-generator/" title="Ambigram tattoo generator">
+        <div class="swash" style="transform:rotate(180deg)">MASON</div><div class="nm">Ambigram</div>
+        <p>Two names, one design — reads both ways.</p></a>
+      <a class="stylecard" href="/morse-code-tattoo-generator/" title="Morse code tattoo generator">
+        <div class="swash" style="font-family:var(--font-mono);letter-spacing:.12em">•–•</div><div class="nm">Morse Code</div>
+        <p>Names and dates as dots and dashes — quiet, coded ink.</p></a>
+    </div>
+    <p style="margin-top:14px"><a class="viewall" href="/writing-systems/">All writing systems →</a></p>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Which lettering style fits your tattoo?</h2>
+    <p class="lede">The five classic families, side by side.</p>
+    <div class="tablewrap">
+    <table>
+      <tr><th>Style</th><th>Strokes</th><th>Works best for</th><th>Common uses</th></tr>
+      <tr><td><span class="ex">Cursive</span></td><td>Flowing, connected, rounded</td><td>Names, dates, short phrases</td><td>Forearm &amp; ribcage scripts</td></tr>
+      <tr><td><span class="ex">Calligraphy</span></td><td>Formal, weighted strokes, flourishes</td><td>Quotes, memorials</td><td>Chest pieces, longer text</td></tr>
+      <tr><td><span class="ex">Old English</span></td><td>Heavy blackletter, dense</td><td>Bold single words</td><td>Neck, stomach, back lettering</td></tr>
+      <tr><td><span class="ex">Fine Line</span></td><td>Thin, minimal, single-needle</td><td>Small names &amp; dates</td><td>Wrist, finger, behind-ear</td></tr>
+      <tr><td><span class="ex">Chicano</span></td><td>Bold script, strong shadows</td><td>Names, homage phrases</td><td>Script across chest &amp; arm</td></tr>
+    </table>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><strong>Type your text</strong> — your name, a word, a date.</li>
+      <li><strong>Browse 20+ styles</strong> — live preview updates as you type.</li>
+      <li><strong>Copy or download</strong> — free text copy and transparent PNG; print-ready files for your artist.</li>
+    </ol>
+  </div>
+</section>
+${ladderBlock()}
+${faqBlock(C.FAQ_FULL)}
+${finalCta()}
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write(path, page({
+    head: baseHead({
+      title: 'Tattoo Lettering Generator – Free Font Styles for Names',
+      meta: 'Type your name or phrase and preview it in 20+ tattoo lettering styles — cursive, Old English, Chicano and more. Free to copy and download, no sign-up.',
+      path: '/',
+    }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// ===== 2-6. style pages =====
+// R23a (moyin-r22-outlines §1/§2/§5): typewriter + graffiti ride the same
+// template; handwriting is a hybrid page custom-built further down (s.custom).
+// The 7 ORIGINAL style pages get the 'View the full A–Z alphabet' link (§3 入链
+// 清单); the 3 new R23 pages do not — they anchor the new cluster instead.
+const R23_AZ_STYLES = ['cursive-tattoo-lettering', 'calligraphy-tattoo-lettering', 'old-english-tattoo-lettering', 'fine-line-tattoo-lettering', 'chicano-tattoo-lettering', 'celtic-tattoo-lettering', 'numbers-tattoo-lettering'];
+
+// R23a: roman numeral date converter (numbers page, anchor #roman-numeral-dates).
+// Pure functions shared by this SSR pass; src/r23.js re-implements the same
+// mapping client-side for live input (single source of truth = the standard
+// Roman set — converter maps, user verifies; copy §5.1 口径).
+const ROMAN_DEFAULT_DATE = { m: 6, d: 21, y: 1998 };
+function toRoman(n) {
+  if (!Number.isInteger(n) || n <= 0 || n > 3999) return '';
+  const table = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let out = '';
+  for (const [v, s] of table) while (n >= v) { out += s; n -= v; }
+  return out;
+}
+function romanLayouts({ m, d, y }) {
+  const M = toRoman(m), D = toRoman(d), Y = toRoman(y);
+  const full = [M, D, Y].filter(Boolean);
+  const count = s => (s.match(/[MDCLXVI]/gi) || []).length;
+  return [
+    ['Full date with separators', full.join(' · ')],
+    ['Year only', Y],
+    ['Stacked lines', full.join('\n')],
+    ['Compact single line', full.join('')],
+    ['Dotted numerals', full.join('.')],
+    ['Day · month · year (EU order)', [D, M, Y].filter(Boolean).join(' · ')],
+  ].map(([label, val]) => ({ label, val, count: count(val) }));
+}
+// grid-slot replacement for the old romanyear preset card (same position, not a 7th card)
+function romanCardEntry() {
+  const year = toRoman(ROMAN_DEFAULT_DATE.y);
+  return `<div class="rn-card" id="rnCard">
+  <div class="rn-label">Roman — date converter</div>
+  <input type="text" id="rnDate" placeholder="e.g. 6/21/1998" maxlength="24" aria-label="Date to convert to Roman numerals" autocomplete="off">
+  <div class="samp rn-out" id="rnOut" style="font-family:'Cinzel Decorative',serif">${esc(year)}</div>
+  <div class="meta"><span class="name">Roman date</span>
+    <span class="acts"><button class="mini" id="rnCopy" type="button">Copy</button>
+    <a class="mini rn-more" href="#roman-numeral-dates">6 layouts ↓</a></span></div>
+</div>`;
+}
+// the in-section converter widget (6 layouts, SSR'd for the default date)
+function romanWidget() {
+  const rows = romanLayouts(ROMAN_DEFAULT_DATE).map(l => `      <div class="rn-row"><span class="rn-lbl">${esc(l.label)}</span><span class="rn-val" style="font-family:'Cinzel Decorative',serif">${esc(l.val)}</span><span class="rn-n">${l.count} letters</span><button class="mini rn-rowcopy" type="button" data-copy="${esc(l.val)}">Copy</button></div>`).join('\n');
+  return `<div class="rn-conv" id="rnConv">
+    <div class="rn-input"><label class="rn-lbl2" for="rnDate2">Enter a date</label><input type="text" id="rnDate2" placeholder="e.g. 6/21/1998" maxlength="24" aria-label="Date to convert to Roman numerals" autocomplete="off"><span class="helper">Month/day/year — the converter does the mapping; you confirm it.</span></div>
+    <div class="rn-rows">
+${rows}
+    </div>
+  </div>`;
+}
+// R23a section renderer: optional anchor id, multi-paragraph p (\n\n split),
+// component injection after the first paragraph (roman converter / A–Z pair
+// grid / morse mapping table), visible ol steps (handwriting HowTo — schema is
+// emitted separately in lockstep; empty h = no H3, closing paragraph only).
+function renderSections(sections) {
+  return sections.map(sec => {
+    const id = sec.anchor ? ` id="${sec.anchor}"` : '';
+    const h = sec.h ? `      <h3${id}>${esc(sec.h)}</h3>\n` : (id ? `      <div${id}></div>\n` : '');
+    const paras = escProse(sec.p).split(/\n\n+/);
+    const mid = sec.roman ? '\n      ' + romanWidget() : sec.pairs ? '\n      ' + azPairsGrid() : sec.morseTable ? '\n      ' + morseTableGrid() : '';
+    const rest = paras.slice(1).map(t => `      <p>${t}</p>`).join('\n');
+    const steps = sec.steps ? `\n      <ol class="steps">${sec.steps.map(([t, d]) => `<li>${t ? `<strong>${esc(t)}</strong> ` : ''}${esc(d)}</li>`).join('')}` + '</ol>' : '';
+    return h + `      <p>${paras[0]}</p>${mid}${rest ? '\n' + rest : ''}${steps}`;
+  }).join('\n');
+}
+// R23a: easily-confused letter pairs — real rendered glyphs in three engines
+// (mobi §3.3). Grid, not prose: what you compare is what the artist starts from.
+function azPairsGrid() {
+  const PAIRS = ['I J', 'n u', 'u v'];
+  const ENGINES = [['Script', "'Great Vibes',cursive"], ['Blackletter', "'UnifrakturMaguntia',serif"], ['Handwriting', "'Caveat',cursive"]];
+  const head = `      <div class="az-pairrow az-pairhead"><span class="az-pl">Pair</span>${ENGINES.map(([n]) => `<span>${n}</span>`).join('')}</div>`;
+  const rows = PAIRS.map(p => `      <div class="az-pairrow"><span class="az-pl">${p}</span>${ENGINES.map(([, f]) => `<span style="font-family:${f}">${p}</span>`).join('')}</div>`).join('\n');
+  return `<div class="az-pairs">\n${head}\n${rows}\n      </div>`;
+}
+// R23a: morse mapping table (A–Z + 0–9) — same MORSE table the SSR encoder and
+// src/r23.js use; the visible table IS the verification surface (mobi §6.4).
+const MORSE = { A: '•–', B: '–•••', C: '–•–•', D: '–••', E: '•', F: '••–•', G: '––•', H: '••••', I: '••', J: '•–––', K: '–•–', L: '•–••', M: '––', N: '–•', O: '–––', P: '•––•', Q: '––•–', R: '•–•', S: '•••', T: '–', U: '••–', V: '•••–', W: '•––', X: '–••–', Y: '–•––', Z: '––••', 0: '–––––', 1: '•––––', 2: '••–––', 3: '•••––', 4: '•••–', 5: '•••••', 6: '–••••', 7: '––•••', 8: '–––••', 9: '––––•' };
+function morseTableGrid() {
+  return `<div class="morsetable">\n${Object.entries(MORSE).map(([ch, code]) => `      <div class="morsecell"><b>${ch}</b><span>${code}</span></div>`).join('\n')}\n      </div>`;
+}
+for (const s of C.STYLES) {
+  if (s.custom) continue; // R23a: hybrid pages built bespoke below
+  const faq = C.FAQ_BY_STYLE[s.slug];
+  let fonts = FONTS.filter(f => f.cat === s.preset);
+  let inject = null;
+  // R23a numbers page: romanyear preset card upgrades into the date-converter
+  // entry at the SAME grid slot (no 7th card — outline §5 工具区口径).
+  if (s.roman) {
+    const at = fonts.findIndex(f => f.id === 'romanyear');
+    fonts = fonts.filter(f => f.id !== 'romanyear');
+    inject = { at: at < 0 ? fonts.length : at, html: romanCardEntry() };
+  }
+  // R15.5: style pages get the 3-level crumb (Home › Lettering Styles › ×); schema
+  // middle layer uses the group name 'Lettering Styles' (R15.6 unified wording).
+  const schemas = [webAppSchema(s.h1, '/' + s.slug + '/'), faqSchemaJson(faq), breadcrumbSchema(s.label, s.slug, 'Lettering Styles', 'lettering-styles')].map(schemaTag).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Lettering Styles', '/lettering-styles/'], [s.label + ' Tattoo Lettering', null]])}
+
+<section class="hero" id="tool">
+  <div class="wrap">
+    <h1>${esc(s.h1)}</h1>
+    <p class="sub">${esc(s.sub)}</p>
+    ${heroNotice('#faq')}
+    ${toolBlock({ fonts, preset: s.label, example: exampleFor(s.slug), inject, license: true, presetChips: s.presets || null, azLink: R23_AZ_STYLES.includes(s.slug) })}
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>What is ${esc(s.label.toLowerCase())} tattoo lettering?</h2>
+    <p class="answer">${esc(s.answer)}</p>
+    <div class="prose cols">
+${renderSections(s.sections)}
+    </div>
+    <div class="divert">Just want fancy text for your bio?
+      <a href="/tattoo-font-generator-copy-and-paste/">Use the copy-and-paste Unicode tool →</a></div>
+  </div>
+</section>
+${ladderBlock()}
+${faqBlock(faq)}
+${finalCta()}
+${footer()}
+<script src="/tool.js" defer></script>
+${(s.roman || s.presets) ? '<script src="/r23.js" defer></script>' : ''}
+<script src="/r17.js" defer></script>
+`;
+  write(s.slug + '/index.html', page({
+    head: baseHead({ title: s.title, meta: s.meta, path: '/' + s.slug + '/' }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// ===== R23a: three bespoke pages (handwriting hybrid / A–Z aggregate / morse) =====
+
+// --- R23a-1. handwriting (hybrid: font tool + real-script guide, moyin §2/§4.3) ---
+{
+  const s = C.STYLES.find(x => x.slug === 'handwriting-tattoo-lettering');
+  const faq = C.FAQ_BY_STYLE[s.slug];
+  const fonts = FONTS.filter(f => f.cat === s.preset);
+  const howto = s.sections.find(sec => sec.steps);
+  // HowTo schema mirrors the visible ol exactly (redline: schema == visible content)
+  const howtoSchema = {
+    '@context': 'https://schema.org', '@type': 'HowTo',
+    name: howto.h,
+    step: howto.steps.map(([t, d], i) => ({ '@type': 'HowToStep', position: i + 1, name: t, text: t + ' ' + d })),
+  };
+  const schemas = [webAppSchema(s.h1, '/' + s.slug + '/'), faqSchemaJson(faq), howtoSchema, breadcrumbSchema(s.label, s.slug, 'Lettering Styles', 'lettering-styles')].map(schemaTag).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Lettering Styles', '/lettering-styles/'], [s.label + ' Tattoo Lettering', null]])}
+
+<section class="hero" id="tool">
+  <div class="wrap">
+    <h1>${esc(s.h1)}</h1>
+    <p class="sub">${esc(s.sub)}</p>
+    ${heroNotice('#faq')}
+    ${toolBlock({ fonts, preset: s.label, example: exampleFor(s.slug), license: true, presetChips: s.presets || null })}
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>What is handwriting tattoo lettering?</h2>
+    <p class="answer">${esc(s.answer)}</p>
+    <div class="prose cols">
+${renderSections(s.sections)}
+    </div>
+    <div class="divert">Just want fancy text for your bio?
+      <a href="/tattoo-font-generator-copy-and-paste/">Use the copy-and-paste Unicode tool →</a></div>
+  </div>
+</section>
+${ladderBlock()}
+${faqBlock(faq)}
+${finalCta()}
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r23.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write(s.slug + '/index.html', page({
+    head: baseHead({ title: s.title, meta: s.meta, path: '/' + s.slug + '/' }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// --- R23a-2. /tattoo-lettering-alphabet/ (A–Z specimen aggregate, moyin §3) ---
+{
+  const slug = 'tattoo-lettering-alphabet';
+  const s = C.STYLES.find(x => x.slug === slug);
+  const faq = C.FAQ_ALPHABET;
+  // 10 specimen groups × 2 engines (families come from the FONTS catalog —
+  // local woff2 exist for all of them; license shown per specimen footer)
+  const AZ_GROUPS = [
+    ['Cursive', 'cursive-tattoo-lettering', [['Great Vibes', "'Great Vibes',cursive"], ['Dancing Script', "'Dancing Script',cursive"]]],
+    ['Calligraphy', 'calligraphy-tattoo-lettering', [['Pinyon Script', "'Pinyon Script',cursive"], ['Italianno', "'Italianno',cursive"]]],
+    ['Old English', 'old-english-tattoo-lettering', [['UnifrakturMaguntia', "'UnifrakturMaguntia',serif"], ['Pirata One', "'Pirata One',system-ui"]]],
+    ['Fine Line', 'fine-line-tattoo-lettering', [['Sacramento', "'Sacramento',cursive"], ['EB Garamond', "'EB Garamond',serif"]]],
+    ['Chicano', 'chicano-tattoo-lettering', [['Yellowtail', "'Yellowtail',cursive"], ['Kaushan Script', "'Kaushan Script',cursive"]]],
+    ['Celtic', 'celtic-tattoo-lettering', [['MedievalSharp', "'MedievalSharp',cursive"], ['Grenze Gotisch', "'Grenze Gotisch',serif"]]],
+    ['Numbers', 'numbers-tattoo-lettering', [['Cinzel Decorative', "'Cinzel Decorative',serif"], ['UnifrakturCook', "'UnifrakturCook',bold"]]],
+    ['Typewriter', 'typewriter-tattoo-lettering', [['Courier Prime', "'Courier Prime',monospace"], ['Special Elite', "'Special Elite',monospace"]]],
+    ['Graffiti', 'graffiti-tattoo-lettering', [['Sedgwick Ave', "'Sedgwick Ave',system-ui"], ['Bungee', "'Bungee',system-ui"]]],
+    ['Handwriting', 'handwriting-tattoo-lettering', [['Caveat', "'Caveat',cursive"], ['Kalam', "'Kalam',cursive"]]],
+  ];
+  const AZ_UP = 'A B C D E F G H I J K L M N O P Q R S T U V W X Y Z';
+  const AZ_LO = 'a b c d e f g h i j k l m n o p q r s t u v w x y z';
+  const AZ_DG = '0 1 2 3 4 5 6 7 8 9';
+  const groups = AZ_GROUPS.map(([label, styleSlug, engines]) => {
+    const specs = engines.map(([fam, family]) => {
+      const lic = LICENSE_MANIFEST[fam] === 'Apache-2.0' ? ' · Apache-2.0' : '';
+      return `    <div class="spec" style="font-family:${family}" data-spec-fam="${esc(family)}">
+      <div class="spec-row" data-az="up">${AZ_UP}</div>
+      <div class="spec-row" data-az="lo">${AZ_LO}</div>
+      <div class="spec-row" data-az="dg">${AZ_DG}</div>
+      <div class="spec-row spec-you">${esc(EXAMPLE)}</div>
+      <div class="spec-name">${esc(fam)} · <a href="/${styleSlug}/">try ${label} lettering →</a>${lic}</div>
+    </div>`;
+    }).join('\n');
+    return `  <section class="az-group" data-az-style="${label.toLowerCase()}">
+    <h3><b>${label}</b> — view the full <a href="/${styleSlug}/">${label} tattoo lettering generator</a></h3>
+${specs}
+  </section>`;
+  }).join('\n');
+  // Easily-confused pairs grid is emitted by renderSections (sec.pairs)
+  const azChips = ['All styles', ...AZ_GROUPS.map(g => g[0])].map((c, i) => `    <button class="chip" type="button" aria-pressed="${i === 0}" data-az="${i === 0 ? 'all' : c.toLowerCase()}">${esc(c)}</button>`).join('\n');
+  const itemList = {
+    '@context': 'https://schema.org', '@type': 'ItemList',
+    name: 'Tattoo lettering styles A–Z',
+    itemListElement: AZ_GROUPS.map(([label, styleSlug], i) => ({ '@type': 'ListItem', position: i + 1, name: label + ' tattoo lettering', url: absUrl('/' + styleSlug + '/') })),
+  };
+  const schemas = [itemList, faqSchemaJson(faq), breadcrumbSchema('Tattoo Lettering Alphabet', slug, 'Lettering Styles', 'lettering-styles')].map(schemaTag).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Lettering Styles', '/lettering-styles/'], ['Tattoo Lettering Alphabet', null]])}
+
+<section class="hero" id="tool">
+  <div class="wrap">
+    <h1>${esc(s.h1)}</h1>
+    <p class="sub">${esc(s.sub)}</p>
+    ${heroNotice('#faq')}
+    <div class="tool az-tool">
+      <div class="inputrow">
+        <input type="text" id="azText" value="${esc(EXAMPLE)}" maxlength="30" aria-label="Your text" autocomplete="off">
+        <span class="helper">Type your word — every alphabet below re-renders.</span>
+      </div>
+      <div class="chips" role="group" aria-label="Filter by style">
+${azChips}
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>What is a tattoo lettering alphabet?</h2>
+    <p class="answer">${esc(s.answer)}</p>
+  </div>
+</section>
+<section class="az-groups">
+  <div class="wrap">
+${groups}
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <div class="prose cols">
+${renderSections(s.sections)}
+    </div>
+  </div>
+</section>
+${faqBlock(faq)}
+${finalCta()}
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r23.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write(slug + '/index.html', page({
+    head: baseHead({ title: s.title, meta: s.meta, path: '/' + slug + '/' }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// --- R23a-3. /morse-code-tattoo-generator/ (moyin §6, mobi §6) ---
+{
+  const slug = 'morse-code-tattoo-generator';
+  const s = C.STYLES.find(x => x.slug === slug);
+  const faq = C.FAQ_MORSE;
+  const morseOf = t => t.toUpperCase().split('').filter(ch => MORSE[ch]).map(ch => MORSE[ch]);
+  const marks = codes => codes.join('').replace(/[^•–]/g, '').length;
+  const DEFAULT_TEXT = 'Maria';
+  const codes = morseOf(DEFAULT_TEXT);
+  const row = codes.join('   ');
+  const half = Math.ceil(codes.length / 2);
+  // 3 placement layouts (copy §6.0): wrist row / spine column / collarbone split
+  const layouts = `<div class="morse-layouts">
+    <div class="morse-lay"><div class="morse-lbl">Wrist row</div><div class="morse-out">${esc(row)}</div></div>
+    <div class="morse-lay"><div class="morse-lbl">Spine column</div><div class="morse-out morse-col">${codes.map(c => esc(c)).join('<br>')}</div></div>
+    <div class="morse-lay"><div class="morse-lbl">Collarbone split</div><div class="morse-out">${esc(codes.slice(0, half).join('   '))}<br>${esc(codes.slice(half).join('   '))}</div></div>
+  </div>`;
+  // A–Z + 0–9 mapping table is emitted by renderSections (sec.morseTable)
+  const schemas = [webAppSchema(s.h1, '/' + slug + '/'), faqSchemaJson(faq), breadcrumbSchema('Morse Code Tattoo Generator', slug, 'Writing Systems', 'writing-systems')].map(schemaTag).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Writing Systems', '/writing-systems/'], ['Morse Code Tattoo Generator', null]])}
+
+<section class="hero" id="tool">
+  <div class="wrap">
+    <h1>${esc(s.h1)}</h1>
+    <p class="sub">${esc(s.sub)}</p>
+    ${heroNotice('#faq')}
+    <div class="tool morse-tool">
+      <div class="inputrow">
+        <input type="text" id="morseText" value="${esc(DEFAULT_TEXT)}" maxlength="30" aria-label="Your text" autocomplete="off">
+        <span class="helper">Dots and dashes render as you type — free, no sign-up.</span>
+      </div>
+${layouts}
+      <p class="helper morse-count" id="morseCount">This text is ${marks(codes)} dots and dashes — check it against the <a href="/tattoo-size-chart/">size chart</a> before you ink.</p>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>What is a morse code tattoo?</h2>
+    <p class="answer">${esc(s.answer)}</p>
+    <div class="prose cols">
+${renderSections(s.sections)}
+    </div>
+  </div>
+</section>
+${faqBlock(faq)}
+${finalCta()}
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r23.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write(slug + '/index.html', page({
+    head: baseHead({ title: s.title, meta: s.meta, path: '/' + slug + '/' }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// ===== 7. culture cluster (R15: chinese/kanji/arabic/viking/ambigram/tribal) =====
+// R15: culture tool block — mockup-verbatim with 3 deltas (documented):
+//   1. .verified sits AFTER .chips (mockup nests it inside — role=group would wrap a
+//      non-button; visually identical: chips wrap, verified gets its own row)
+//   2. chips carry data-cat (tool.js filters on it; mockup has none)
+//   3. cards carry data-font-id/data-family/data-name (tool.js export hooks need them)
+function cultureCard(f, sample, extra = '', cls = '') {
+  const weight = f.weight ? `font-weight:${f.weight};` : '';
+  // R15: rune cards SSR the real transliteration (rune↔Latin is deterministic,
+  // moyin §4.1) — first paint shows runes, not the placeholder Latin word.
+  const shown = f.runeMap && RUNE_MAPS[f.runeMap] ? toRunes(sample, RUNE_MAPS[f.runeMap]) : sample;
+  const sampCls = ['samp', f.sampleClass || cls].filter(Boolean).join(' ');
+  return `<div class="card" data-cat="${f.cat}" data-font-id="${f.id}" data-family="${esc(f.family)}" data-name="${esc(f.name)}"${f.license ? ` data-license="${f.license}"` : ''}${f.runeMap ? ` data-rune-map="${f.runeMap}"` : ''}>
+  <div class="${sampCls}" style="font-family:${esc(f.family)};${weight}${extra}">${esc(shown)}</div>
+  <div class="meta"><span class="name">${esc(f.name)}</span>
+    <span class="acts"><button class="mini copy" type="button">Copy</button>
+    <button class="mini zoom" type="button" aria-label="Zoom in to preview">⤢ Zoom</button></span></div>
+</div>`;
+}
+
+function verifiedBar(v) {
+  return `<div class="verified">
+  <span class="vk">${esc(v.vk)}</span>
+  <div><strong>${esc(v.strong)}</strong><span class="hint">${esc(v.hint)}</span></div>
+</div>`;
+}
+
+function cultureTool(p) {
+  const dual = p.ambigram;
+  const input = dual
+    ? `<div class="amb-inputs">
+        <div class="field"><label for="wA">Word 1 — reads upright</label>
+          <input type="text" id="wA" placeholder="Mia" maxlength="30" autocomplete="off"></div>
+        <div class="field"><label for="wB">Word 2 — reads upside down</label>
+          <input type="text" id="wB" placeholder="Mason" maxlength="30" autocomplete="off"></div>
+      </div>`
+    : `<div class="inputrow">
+        <input type="text" id="txt" placeholder="${esc(p.placeholder)}" maxlength="30" aria-label="Your text" autocomplete="off"${p.dir === 'rtl' ? ' dir="rtl"' : ''}>
+        <span class="helper" style="margin:0;align-self:center">${esc(p.helper)}</span>
+      </div>`;
+  const ambView = dual ? `
+      <div class="amb-view" aria-label="Ambigram dual view">
+        <div class="flipwrap" id="ambflip">
+          <div class="wA" style="font-family:${esc(p.cards[0].family)}">MIA</div>
+          <div class="wB" style="font-family:${esc(p.cards[0].family)}">MASON</div>
+        </div>
+        <div class="caption">Word 1 upright · rotate 180° for word 2</div>
+      </div>
+      <div class="amb-controls">
+        <button class="btn" type="button" id="ambrot">↻ Rotate 180°</button>
+        <span class="helper" style="margin:0">Watch both names take their turn — then flip your wrist the same way.</span>
+      </div>` : '';
+  const extra = p.sampleClass === 'big' || p.sampleClass === 'rune' ? 'font-size:40px;' : '';
+  // R27 (t_74caf335): korean/greek tool-area extras — preset word chips (r23.js
+  // binds .preset-chip), romanization suggestion host (r27.js fills it from
+  // latin input), and the greek 24-letter input panel (r27.js inserts at cursor).
+  const tryRow = p.presets ? `\n  <div class="chips preset-chips" role="group" aria-label="Try sample text">\n${p.presets.map(([label, sample]) => `  <button class="chip preset-chip" type="button" data-preset="${esc(sample)}">${esc(label)}</button>`).join('\n')}\n  </div>${p.presetNote ? `\n  <p class="helper" style="margin:6px 0 0">${esc(p.presetNote)}</p>` : ''}` : '';
+  // R27 (t_74caf335): romanization block — frozen copy mobi-r27-batch1-copy-v1 §1.0
+  // (label + example row + one-way note); r27.js fills the live #r27sug host.
+  const sugHost = p.rom ? `\n  <div class="romrow" id="romrow">\n    <p class="helper" style="margin:8px 0 2px"><strong>${esc(p.rom.label)}</strong></p>\n    <p class="helper" style="margin:0 0 2px">${esc(p.rom.example)}</p>\n    <div class="chips r27-sug" id="r27sug" hidden aria-live="polite"></div>\n    <p class="helper" style="margin:2px 0 0">${esc(p.rom.note)}</p>\n  </div>` : (p.romanize ? `\n  <div class="chips r27-sug" id="r27sug" hidden aria-live="polite"></div>` : '');
+  const panel = p.panel === 'greek' ? `\n  <div class="gpanel" role="group" aria-label="Greek letter panel">\n    <p class="helper" style="margin:0 0 4px">Enter your own organization&rsquo;s letter combination — we preset no organization&rsquo;s letters.</p>\n    <div class="chips">${[...'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ'].map(ch => `<button class="chip gk" type="button" data-g="${ch}">${ch}</button>`).join('')}</div>\n    <div class="chips">${[...'αβγδεζηθικλμνξοπρσςτυφχψω'].map(ch => `<button class="chip gk" type="button" data-g="${ch}">${ch}</button>`).join('')}</div>\n    <div class="chips">${[...'άέήίόύώ'].map(ch => `<button class="chip gk" type="button" data-g="${ch}">${ch}</button>`).join('')}</div>\n  </div>` : '';
+  return `<div class="tool">
+      ${input}${sugHost}
+      ${cultureChips(p)}${tryRow}${panel}
+      ${p.verified ? verifiedBar(p.verified) : ''}
+      ${ambView}
+      <div class="grid">
+${p.cards.map(f => cultureCard(f, p.sample, extra, p.sampleClass)).join('\n')}
+</div>
+      ${emptyState()}
+      <div class="adslot" aria-hidden="true"></div>
+    </div>`;
+}
+
+// R15: Elder Futhark GEO mapping table (moyin §4.2) — viking only.
+// ELDER_TABLE rows are [latin, rune, name]; runes render in Noto Sans Runic.
+// R25c (内链合同 R4): new "Meaning" column — header links the meanings page's
+// #futhark-meanings section, each row links its #<rune> anchor. Links only,
+// zero meaning prose in this table (蚕食闸口: 渲染 vs 含义分工).
+function runeTableBlock() {
+  const rows = ELDER_TABLE.map(r => {
+    const m = R25_RUNE_BY_GLYPH.get(r[1]);
+    return `      <tr><td class="r">${r[1]}</td><td>${esc(r[0])}</td><td>${esc(r[2])}</td><td class="m"><a href="/rune-tattoo-meanings/#${m.anchor}">meaning →</a></td></tr>`;
+  }).join('\n');
+  return `<section id="futhark-table">
+  <div class="wrap">
+    <h2>The Elder Futhark, rune by rune</h2>
+    <p class="lede">Every rune with its Latin letter sound and traditional name — what a rune tattoo actually says.</p>
+    <div class="tablewrap">
+    <table class="rune-table">
+      <tr><th>Rune</th><th>Sound</th><th>Name</th><th><a href="/rune-tattoo-meanings/#futhark-meanings">Meaning</a></th></tr>
+${rows}
+    </table>
+    </div>
+  </div>
+</section>`;
+}
+
+// R25c (t_933178ec): culture sections may carry an anchor id (bind-runes,
+// mistakes checklists), a checklist list (ol default / ul for the kanji
+// checklist, per mobi §3.1 bullet structure) and a closing tail — same
+// shape as the R23a renderSections precedent.
+function cultureSections(p) {
+  return p.sections.map(sec => {
+    const id = sec.anchor ? ` id="${sec.anchor}"` : '';
+    // R27 (t_74caf335): p may be one paragraph or an array (frozen copy §1.5/§2.4/§2.5)
+    const paras = (Array.isArray(sec.p) ? sec.p : [sec.p]).map(t => `\n      <p>${escProse(t)}</p>`).join('');
+    // R27 (t_74caf335): tiered font groups (frozen copy §1.3/§2.3) — each tier
+    // renders as a bold label line followed by a steps list of [family, blurb].
+    const groups = (sec.groups || []).map(([label, items]) =>
+      `\n      <p style="margin-bottom:2px"><strong>${esc(label)}</strong></p>\n      <ul class="steps">${items.map(([t, d]) => `<li><strong>${esc(t)}</strong> ${esc(d)}</li>`).join('')}</ul>`
+    ).join('');
+    const list = sec.list
+      ? `\n      <${sec.listType === 'ul' ? 'ul class="steps"' : 'ol class="steps"'}>${sec.list.map(([t, d]) => `<li><strong>${esc(t)}</strong> ${escProse(d)}</li>`).join('')}</${sec.listType === 'ul' ? 'ul' : 'ol'}>`
+      : '';
+    // R27 (t_74caf335): tail may be one paragraph or an array (greek #letters-vs-words
+    // carries two contract tails: G2 viking + S1 size chart).
+    const tails = (Array.isArray(sec.tail) ? sec.tail : sec.tail ? [sec.tail] : [])
+      .map(t => `\n      <p>${escProse(t)}</p>`).join('');
+    return `      <h3${id}>${esc(sec.h)}</h3>${paras}${list}${groups}${tails}`;
+  }).join('\n');
+}
+
+for (const p of CULTURE) {
+  // R15.5: culture pages get the 3-level crumb (Home › group › ×).
+  // R15.6 regroup (owner-approved): Tribal now lives in Lettering Styles — crumb,
+  // chips group, nav group and home hub matrix all follow WRITING_CATS as the
+  // single source of truth for group membership.
+  const isWriting = WRITING_CATS.includes((p.cats && p.cats[0]) || p.slug.replace(/-tattoo-(lettering|generator)$/, ''));
+  const groupName = isWriting ? 'Writing Systems' : 'Lettering Styles';
+  const anchor = isWriting ? 'writing-systems' : 'lettering-styles';
+  const schemas = [webAppSchema(p.h1, '/' + p.slug + '/'), faqSchemaJson(p.faq), breadcrumbSchema(p.label, p.slug, groupName, anchor)].map(schemaTag).join('\n');
+  const runeTable = p.runeMode ? runeTableBlock() : '';
+  const scripts = p.runeMode
+    ? '<script src="/tool.js" defer></script>\n<script src="/runes.js" defer></script>\n<script src="/r17.js" defer></script>'
+    : p.ambigram
+      ? '<script src="/tool.js" defer></script>\n<script src="/ambigram.js" defer></script>\n<script src="/r17.js" defer></script>'
+      // R27 (t_74caf335): korean/greek pages — r23.js binds preset chips, r27.js
+      // adds romanization suggestions + greek panel insertion (after tool.js).
+      : (p.presets || p.romanize || p.panel)
+        ? '<script src="/tool.js" defer></script>\n<script src="/r23.js" defer></script>\n<script src="/r27.js" defer></script>\n<script src="/r17.js" defer></script>'
+        : '<script src="/tool.js" defer></script>\n<script src="/r17.js" defer></script>';
+  const crumbTail = p.label + (p.runeMode || p.ambigram || p.slug === 'tribal-tattoo-lettering' ? ' Tattoo Generator' : ' Tattoo Lettering');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], [groupName, '/' + anchor + '/'], [crumbTail, null]])}
+
+<section class="hero" id="tool">
+  <div class="wrap">
+    <h1>${esc(p.h1)}</h1>
+    <p class="sub">${esc(p.sub)}</p>
+    ${heroNotice('#faq')}
+    ${cultureTool(p)}
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2${p.proseAnchor ? ` id="${p.proseAnchor}"` : ''}>${esc(p.proseH2)}</h2>
+    <p class="answer">${esc(p.answer)}</p>
+    <div class="prose cols">
+${(p.lead || []).map(t => `      <p>${escProse(t)}</p>\n`).join('')}${cultureSections(p)}
+    </div>
+    ${p.divert
+      ? `<div class="divert">${escProse(p.divert)}</div>`
+      : `<div class="divert">Just want fancy text for your bio?
+      <a href="/tattoo-font-generator-copy-and-paste/">Use the copy-and-paste Unicode tool →</a></div>`}
+  </div>
+</section>
+${runeTable}
+${ladderBlock()}
+${faqBlock(p.faq)}
+${finalCta()}
+${footer()}
+${scripts}
+`;
+  write(p.slug + '/index.html', page({
+    head: baseHead({ title: p.title, meta: p.meta, path: '/' + p.slug + '/' }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// ===== 8. copy-and-paste =====
+{
+  const faq = C.FAQ_CP;
+  const schemas = [webAppSchema('Tattoo Font Generator — Copy and Paste', '/tattoo-font-generator-copy-and-paste/'), faqSchemaJson(faq), breadcrumbSchema('Tattoo Font Generator — Copy and Paste')].map(schemaTag).join('\n');
+  const rows = C.CP_LIST.map(r => {
+    // SSR the Unicode transformation itself (not raw EXAMPLE) so the first paint
+    // already shows what the page promises; cp.js re-renders from the same map.
+    const shown = unicodeStyle(r.style, EXAMPLE);
+    return `<div class="cprow" data-family="${esc(r.font)}" data-label="${esc(r.label)}" data-style="${esc(r.style)}"><span class="lbl">${esc(r.label)}</span><span class="txt" style="font-family:${esc(r.font)}">${esc(shown)}</span><button class="mini copy" type="button">Copy</button></div>`;
+  }).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Tattoo Font Generator — Copy and Paste', null]])}
+
+<section class="hero" id="tool">
+  <div class="wrap">
+    <h1>Tattoo Font Generator — Copy and Paste</h1>
+    <p class="sub">Turn your text into tattoo-style Unicode characters. Copy and paste anywhere — bios, captions, messages.</p>
+    ${heroNotice('#faq')}
+    <div class="tool">
+      <div class="inputrow">
+        <input type="text" id="txt" placeholder="Your name or phrase…" maxlength="30" aria-label="Your text" value="Maria" autocomplete="off">
+        <span class="helper" style="margin:0;align-self:center">Try your name, a date, or a short quote.</span>
+      </div>
+      <div class="cplist">
+${rows}
+      </div>
+    </div>
+    <div class="divert">${C.CP_DIVERT}</div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <div class="prose cols">
+      <p>When you're ready for the real thing, pick a style on the
+      <a href="/">tattoo lettering generator</a> and download a free transparent PNG, or browse
+      <a href="/cursive-tattoo-lettering/">cursive</a>,
+      <a href="/old-english-tattoo-lettering/">Old English</a> and
+      <a href="/chicano-tattoo-lettering/">Chicano</a> style pages.</p>
+    </div>
+  </div>
+</section>
+${faqBlock(faq)}
+<div class="finalcta">
+  <div class="wrap">
+    <h2>Try your name in 20+ tattoo lettering styles</h2>
+    <a href="/">Start with your name</a>
+  </div>
+</div>
+${footer()}
+<script type="module" src="/cp.js" defer></script>
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('tattoo-font-generator-copy-and-paste/index.html', page({
+    head: baseHead({
+      title: 'Tattoo Font Generator – Copy and Paste Fancy Text',
+      meta: 'Turn your text into tattoo-style Unicode characters. Copy and paste into Instagram bios, captions, and messages — free, no sign-up.',
+      path: '/tattoo-font-generator-copy-and-paste/',
+    }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// ===== R16.2. batch-2 pages: size chart hub + 8 placement subpages + 2 aggregates =====
+// Truth: moyin-batch2-seo-v1.md (§4/§2/§3 — copy verbatim) + moying-batch2-visual-v0
+// (§2 structure, R161_CSS components). price calculator 6 页已砍 — not built; the
+// hub keeps moying's forward link /tattoo-price-calculator/ as an approved bridge
+// (moyin §6.2), whitelisted in verify as a known future route.
+const R162 = await import(join(ROOT, 'src', 'r162.js'));
+
+// schema FAQ text = visible text with links stripped and entities decoded
+const deent = s => String(s).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&rsquo;/g, '\u2019').replace(/&nbsp;/g, ' ');
+const faqSchemaOf = faq => ({
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: faq.map(f => ({ '@type': 'Question', name: deent(f[0]), acceptedAnswer: { '@type': 'Answer', text: deent(f[1]) } })),
+});
+const bcSchema = items => ({
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it[0], item: absUrl(it[1]) })),
+});
+const collectionSchema = (h1, path, members) => ({
+  '@context': 'https://schema.org', '@type': 'CollectionPage', name: deent(h1), url: absUrl(path),
+  mainEntity: { '@type': 'ItemList', itemListElement: members.map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m[0], url: absUrl(m[1]) })) },
+});
+const articleSchema = (h1, path) => ({
+  '@context': 'https://schema.org', '@type': 'Article', headline: deent(h1), url: absUrl(path),
+  author: { '@type': 'Organization', name: SITE.brand },
+});
+// FAQ block for batch-2: same markup as faqBlock(); answers are authored HTML-safe
+// strings from src/r162.js (may carry entities + whitelisted internal links via
+// FAQ_LINK_MAP) — injected as-is like .lede/.steps content, not esc()'d.
+function faqBlockR162(faq) {
+  const items = faq.map((f, i) => `<details><summary><span class="q">Q${i + 1}</span>${esc(f[0])}</summary><div class="a">${f[1]}</div></details>`).join('\n');
+  return `<section id="faq"><div class="wrap"><div class="faq">\n<h2>Frequently asked questions</h2>\n${items}\n</div></div></section>`;
+}
+// apply FAQ_LINK_MAP: turn a whitelisted phrase into a link (phrase must be plain text)
+const faqLinked = (slug, faq) => {
+  const map = R162.FAQ_LINK_MAP[slug] || {};
+  return faq.map(([q, a], i) => map[i] ? [q, a.replace(map[i][1], `<a href="${map[i][0]}">${map[i][1]}</a>`)] : [q, a]);
+};
+const crumbRow = parts => `<div class="wrap"><div class="crumb">${parts.map((p, i) => {
+  const sep = i ? '<span class="c-sep" aria-hidden="true"> › </span>' : '';
+  return sep + (p[1] ? `<a href="${p[1]}">${p[0]}</a>` : `<span class="c-trunc">${p[0]}</span>`);
+}).join('')}</div></div>`;
+// R17 (t_58e67ca1): crumb now renders OUTSIDE the hero, directly under the nav
+// (was inside contentHero). contentHero keeps h1+sub (+ hero notice line).
+const contentHero = (h1, sub) => `<section class="hero">
+  <div class="wrap">
+    <h1>${h1}</h1>
+    <p class="sub">${sub}</p>
+    ${heroNotice('#faq')}
+  </div>
+</section>`;
+const sizeSplit = s => { const m = s.match(/^([^()]+)\(([^)]+)\)$/); return m ? `${m[1].trim()} <b class="cm">(${m[2].trim()})</b>` : s; };
+
+// ---- /tattoo-size-chart/ hub ----
+{
+  const ladderRows = R162.LADDER.map(([nm, inch, cm, bar, fits, spots, ref]) =>
+    `      <tr><td data-label="Size"><b>${nm}</b><span class="sub">${inch} · ${cm}</span></td>
+        <td data-label="Scale"><span class="sizebar" title="relative scale"><i style="width:${bar}%"></i></span><span class="sub ref">${ref}</span></td>
+        <td data-label="What fits">${fits}</td><td data-label="Common placements">${spots}</td></tr>`).join('\n');
+  const cards = R162.PLACEMENTS.map(p => `      <a class="hubcard" href="/tattoo-size-chart/${p.slug}/">
+        <span class="hc-top">${p.hcRange}</span>
+        <div class="hc-name">${p.name}</div>
+        <p>${p.point}</p>
+        <span class="hc-range">${p.inch} &nbsp;/&nbsp; ${p.cm}</span>
+      </a>`).join('\n');
+  const sessionRows = R162.SESSION.map(([sz, t, note]) =>
+    `      <tr><td data-label="Size">${sz}</td><td data-label="Typical session">${t}</td><td data-label="What that means">${note}</td></tr>`).join('\n');
+  const faq = R162.SIZE_FAQ;
+  const schemas = [
+    collectionSchema(R162.HUB.h1, '/tattoo-size-chart/', R162.PLACEMENTS.map(p => [p.name, '/tattoo-size-chart/' + p.slug + '/'])),
+    faqSchemaOf(faq),
+    bcSchema([['Home', '/'], ['Tattoo Size Chart', '/tattoo-size-chart/']]),
+  ].map(schemaTag).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Tattoo Size Chart', null]])}
+${contentHero(R162.HUB.h1, R162.HUB.sub)}
+<section>
+  <div class="wrap">
+    <h2>How is tattoo size measured?</h2>
+    <p class="lede">Tattoo sizes are measured by the design&rsquo;s longest edge — height or width,
+    whichever is greater. 1 inch equals 2.54&nbsp;cm exactly. US and UK shops quote in inches;
+    most of continental Europe and Australia think in centimetres — this guide lists both.</p>
+    <div class="tablewrap">
+    <table class="r161">
+      <thead><tr><th>Size</th><th>Scale</th><th>What fits</th><th>Common placements</th></tr></thead>
+${ladderRows}
+    </table>
+    </div>
+    <p class="lede" style="margin-top:10px;font-size:12.5px">Ranges compiled 2026-10 from five
+    public guides (tattoosai.com, tattoodrafts.com, tattooengine.com, hyperinkers.com,
+    minhphamtattoo.com) — cross-checked, not one shop&rsquo;s numbers.</p>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <div class="sechead"><h2>Size chart by placement</h2>
+      <a class="viewall" href="/lettering-styles/">All lettering styles →</a></div>
+    <p class="lede">Eight placements, each with its own typical range and quirks.</p>
+    <div class="hubgrid">
+${cards}
+    </div>
+    <!-- R20.1 (t_8eaa43ff): inlink 1/2 (moyin §6) — hub 8-placement card block tail -->
+    <p class="lede" style="margin-top:14px">Can't decide where? Try the <a href="/random-tattoo-placement-generator/"><b>random tattoo placement generator</b></a> →</p>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Size → session time → cost</h2>
+    <p class="lede">Bigger means longer means pricier. Rough session ladder:</p>
+    <div class="tablewrap">
+    <table class="r161">
+      <thead><tr><th>Size</th><th>Typical session</th><th>What that means</th></tr></thead>
+${sessionRows}
+    </table>
+    </div>
+    <p class="lede" style="margin-top:10px">Session times: minhphamtattoo.com / hyperinkers.com (1-in, 6-in and 12-in rows); the 2–3-in row is an interpolation.
+    For what those hours cost where you live, see the
+    <a href="/tattoo-price-calculator/"><b>tattoo price calculator</b></a> guides.</p>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Measure before you fall in love</h2>
+    <ol class="steps">
+      <li><strong>Measure the skin, not the screen</strong> — a soft tape or paper strip along the actual placement. Screen images lie about scale.</li>
+      <li><strong>Hand test</strong> — if one palm covers the design it reads small; several palms means a big piece. (Studio rule of thumb, aifortattoo.com.)</li>
+      <li><strong>Go finer, go bigger</strong> — under 1&nbsp;in, fine detail can blur within a few years. Fine-line styles need more room to stay readable.</li>
+    </ol>
+    <p class="lede" style="margin-top:12px">Then preview the words at that size:
+    <a href="/"><b>type your text in the generator</b></a> and print it real-size for your artist.</p>
+  </div>
+</section>
+${faqBlockR162(faq)}
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('tattoo-size-chart/index.html', page({
+    head: baseHead({ title: R162.HUB.title, meta: R162.HUB.meta, path: '/tattoo-size-chart/' }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// ---- 8 placement subpages (wrist = moying fully-written template, 7 same structure) ----
+for (const pl of R162.PLACEMENTS) {
+  const path = '/tattoo-size-chart/' + pl.slug + '/';
+  const zoneRows = pl.zones.map(([zone, size, what]) => {
+    const [main, sub] = what.split('|');
+    return `      <tr><td data-label="Zone">${zone}</td><td data-label="Typical size">${sizeSplit(size)}</td>
+        <td data-label="What works there">${main}${sub ? `<span class="sub">${sub}</span>` : ''}</td></tr>`;
+  }).join('\n');
+  const related = pl.related.map(([slug, top, name, desc]) => `      <a class="hubcard" href="${slug ? '/tattoo-size-chart/' + slug + '/' : '/tattoo-size-chart/'}"><span class="hc-top">${top}</span>
+        <div class="hc-name">${name}</div><p>${desc}</p></a>`).join('\n');
+  const faq = faqLinked(pl.slug, pl.faq);
+  const schemas = [
+    articleSchema(pl.h1, path),
+    faqSchemaOf(faq),
+    bcSchema([['Home', '/'], ['Tattoo Size Chart', '/tattoo-size-chart/'], [pl.name, path]]),
+  ].map(schemaTag).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Tattoo Size Chart', '/tattoo-size-chart/'], [pl.name, null]])}
+${contentHero(pl.h1, pl.sub)}
+<section>
+  <div class="wrap">
+    <h2>${pl.name} size chart</h2>
+    <p class="lede">${pl.lede}</p>
+    <div class="tablewrap">
+    <table class="r161">
+      <thead><tr><th>Zone</th><th>Typical size</th><th>What works there</th></tr></thead>
+${zoneRows}
+    </table>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Buying decisions for ${/^[aeiou]/.test(pl.name.toLowerCase()) ? 'an' : 'a'} ${pl.name.toLowerCase()} tattoo</h2>
+    <ol class="steps">
+${pl.decisions.map(d => `      <li>${d}</li>`).join('\n')}
+    </ol>
+    <p class="lede" style="margin-top:12px">Preview your text now:
+    <a href="/"><b>type it into the generator</b></a>, print it at real size, tape it to your ${pl.name.toLowerCase()}.</p>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Related placements</h2>
+    <div class="hubgrid wide">
+${related}
+    </div>
+  </div>
+</section>
+${faqBlockR162(faq)}
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('tattoo-size-chart/' + pl.slug + '/index.html', page({
+    head: baseHead({ title: pl.title, meta: pl.meta, path }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// ---- /lettering-styles/ aggregate ----
+{
+  const rows = R162.STYLES8.map(([name, href, pitch, fonts, best, look]) =>
+    `      <tr><td data-label="Style"><span class="ex">${name}</span></td><td data-label="Look">${look}</td><td data-label="Works best for">${best}</td>
+        <td data-label="Try it"><a href="${href}">Try ${name}</a></td></tr>`).join('\n');
+  const cards = R162.STYLES8.map(([name, href, pitch, fonts, best]) => `      <a class="hubcard" href="${href}">
+        <div class="hc-name">${name}</div>
+        <p>${pitch}</p>
+        <span class="hc-range">${best}</span>
+      </a>`).join('\n');
+  const faq = R162.STYLES_FAQ;
+  const schemas = [
+    collectionSchema(R162.STYLES_HUB.h1, '/lettering-styles/', R162.STYLES8.map(([n, h]) => [n, h])),
+    faqSchemaOf(faq),
+    bcSchema([['Home', '/'], ['Lettering Styles', '/lettering-styles/']]),
+  ].map(schemaTag).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Lettering Styles', null]])}
+${contentHero(R162.STYLES_HUB.h1, R162.STYLES_HUB.sub)}
+<section>
+  <div class="wrap">
+    <h2>The 11 lettering styles, compared</h2>
+    <p class="lede">Tattoo lettering styles are families of letterforms chosen by stroke weight,
+    connection and ornament — pick the style before the words.</p>
+    <div class="tablewrap">
+    <table class="r161">
+      <thead><tr><th>Style</th><th>Look</th><th>Works best for</th><th>Try it</th></tr></thead>
+${rows}
+    </table>
+    </div>
+    <!-- R23a (moyin §3 入链): comparison table → A–Z specimen aggregate -->
+    <p class="lede" style="margin-top:12px">Want to see every letter of a style before choosing? <a href="/tattoo-lettering-alphabet/">See A–Z glyphs</a>.</p>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Every style, one card each</h2>
+    <p class="lede">Each page runs the same generator, preset to that family — free, no sign-up.</p>
+    <div class="hubgrid">
+${cards}
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>How to choose your lettering style</h2>
+    <ol class="steps">
+      <li><strong>A name</strong> — cursive or fine line; script forms were made for names.</li>
+      <li><strong>A date or number</strong> — dedicated <a href="/numbers-tattoo-lettering/">number styles</a> keep digits legible at small sizes.</li>
+      <li><strong>A short quote</strong> — calligraphy holds longer text; Old English suits one heavy word.</li>
+      <li><strong>Small placement</strong> — check the <a href="/tattoo-size-chart/"><b>tattoo size chart</b></a>: style and size decide each other.</li>
+    </ol>
+    <!-- R20.1 (t_8eaa43ff): inlink 2/2 (moyin §6) — How-to-choose section tail -->
+    <p class="lede" style="margin-top:12px">Can't decide where it should go? Try the <a href="/random-tattoo-placement-generator/"><b>random tattoo placement generator</b></a>. Unicode-style text you can paste anywhere?
+    See the <a href="/tattoo-font-generator-copy-and-paste/">copy &amp; paste page</a>.</p>
+  </div>
+</section>
+${faqBlockR162(faq)}
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('lettering-styles/index.html', page({
+    head: baseHead({ title: R162.STYLES_HUB.title, meta: R162.STYLES_HUB.meta, path: '/lettering-styles/' }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// ---- /writing-systems/ aggregate ----
+{
+  const cards = R162.SYSTEMS5.map(([name, href, pitch, note]) => `      <a class="hubcard" href="${href}">
+        <div class="hc-name">${name}</div>
+        <p>${pitch}</p>
+        <span class="hc-range">${note}</span>
+      </a>`).join('\n');
+  const rows = R162.SYSTEMS_TABLE.map(([sys, bring, render, verify]) =>
+    `      <tr><td data-label="System"><span class="ex">${sys}</span></td><td data-label="What you bring">${bring}</td><td data-label="What we render">${render}</td><td data-label="Where to verify">${verify}</td></tr>`).join('\n');
+  const faq = R162.SYSTEMS_FAQ;
+  const schemas = [
+    collectionSchema(R162.SYSTEMS_HUB.h1, '/writing-systems/', R162.SYSTEMS5.map(([n, h]) => [n, h])),
+    faqSchemaOf(faq),
+    bcSchema([['Home', '/'], ['Writing Systems', '/writing-systems/']]),
+  ].map(schemaTag).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Writing Systems', null]])}
+${contentHero(R162.SYSTEMS_HUB.h1, R162.SYSTEMS_HUB.sub)}
+<section>
+  <div class="wrap">
+    <h2>Eight systems, eight different contracts</h2>
+    <p class="lede">These pages render non-Latin scripts — they do not translate English into them.</p>
+    <div class="hubgrid wide">
+${cards}
+    </div>
+    <!-- R25c (t_933178ec) W1 (内链合同): one Symbol-guides line under the cards —
+         deliberately NOT a 7th card (moyin: 防聚合页语义稀释). -->
+    <p class="lede" style="margin-top:14px">Symbol guides: <a href="/rune-tattoo-meanings/">Rune meanings</a> · <a href="/celtic-tattoo-meanings/">Celtic meanings</a></p>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <div class="safety">
+      <span class="vk">Verified text only — the site-wide rule</span>
+      <h3>Bring text you verified. We render it; we don&rsquo;t translate it.</h3>
+      <p>Machine-translated tattoos go wrong in permanent ways: a missing stroke turns one
+      Chinese character into another word; a missing dot changes an Arabic word entirely.
+      No generator can check meaning for you.</p>
+      <ul>
+        <li><strong>Get it confirmed</strong> by a native speaker or your artist before you ink it.</li>
+        <li><strong>Viking runes are a mapping, not a translation</strong> — letters become runes with sound-based approximations, stated on the <a href="/viking-tattoo-generator/">Viking page</a>.</li>
+        <li><strong>Arabic runs right-to-left</strong> — the rendering handles the joinery; the words must already be right.</li>
+        <li><strong>Ambigrams are not a writing system</strong> — they are one design that reads as two names, which is why this page lists them separately.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Compared: what you bring vs what we render</h2>
+    <div class="tablewrap">
+    <table class="r161">
+      <thead><tr><th>System</th><th>What you bring</th><th>What we render</th><th>Where to verify</th></tr></thead>
+${rows}
+    </table>
+    </div>
+    <p class="lede" style="margin-top:12px">Latin-letter font families instead?
+    See <a href="/lettering-styles/"><b>tattoo lettering styles</b></a> — eight families you can
+    type directly.</p>
+  </div>
+</section>
+${faqBlockR162(faq)}
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('writing-systems/index.html', page({
+    head: baseHead({ title: R162.SYSTEMS_HUB.title, meta: R162.SYSTEMS_HUB.meta, path: '/writing-systems/' }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// ===== R25c (t_933178ec) — /rune-tattoo-meanings/ =====
+// SEO 真源 moyin-r25-meaning-outlines-v1.md §1（Title/Meta/H1、geo、disclosure、
+// safety/bind/versions/choosing、FAQ 7 问、内链合同 R1–R4/R6）。视觉：无 mockup —
+// R23a 组件先例（flash-sheet token 系统，R24 design pass 复核）。
+// ⚠️ 文案状态: R25b 冻结文案未交付时的墨杰大纲占位稿（src/r25.js 头注）。
+{
+  const P = RUNE_PAGE;
+  // R25g (t_3b0a2d6b) R3: FAQPage schema uses the plain-text form with the URL kept
+  // in the text (mobi-r25f-interlink-sentence-v1 §1 second form + §5) — faqSchemaOf's
+  // deent strips the anchor and would silently lose the link from the JSON-LD.
+  const r3Plain = a => a.replace(
+    '<a href="/celtic-tattoo-meanings/">Celtic tattoo meanings</a> page',
+    'Celtic tattoo meanings page (/celtic-tattoo-meanings/)');
+  const faqSchemaInput = P.faq.map(([q, a]) => [q, r3Plain(a)]);
+  const schemas = [articleSchema(P.h1, '/' + P.slug + '/'), faqSchemaOf(faqSchemaInput), bcSchema([['Home', '/'], ['Writing Systems', '/writing-systems/'], ['Rune Tattoo Meanings', '/' + P.slug + '/']])].map(schemaTag).join('\n');
+  const runeEntries = RUNES.map(r => `      <div class="r25-entry" id="${r.anchor}">
+        <h3><span class="rg">${r.glyph}</span>${esc(r.name)} <span class="rl">${esc(r.latin)}</span></h3>
+        <table class="rune-mean">
+          <tr><th>Rune poem</th><td>${esc(r.poem)}</td></tr>
+          <tr><th>Modern meaning</th><td>${esc(r.modern)}</td></tr>
+        </table>${r.ctx ? `\n        <p class="r25-ctx">↳ ${r.ctxText || 'this form needs context — <a href="#rune-context">which runes need context</a>'}</p>` : ''}
+      </div>`).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Writing Systems', '/writing-systems/'], ['Rune Tattoo Meanings', null]])}
+${contentHero(P.h1, P.sub)}
+<section>
+  <div class="wrap">
+    <div class="prose cols">
+      <p class="answer">${escProse(P.intro)}</p>
+      <p>${escProse(P.geo)}</p>
+      <div class="r25-cta">
+        <h3>${esc(P.cta.h)}</h3>
+        <p>${esc(P.cta.p)} <a href="${P.cta.href}">${esc(P.cta.label)}</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="futhark-meanings">
+  <div class="wrap">
+    <h2>The 24 Elder Futhark runes, rune by rune</h2>
+    <p class="lede">${P.disclosure}</p>
+${runeEntries}
+    <p class="lede" style="margin-top:16px">Back to the <a href="/viking-tattoo-generator/#futhark-table">Elder Futhark mapping table</a> — every row links its rune here.</p>
+  </div>
+</section>
+<section id="rune-context">
+  <div class="wrap">
+    <h2>${esc(P.safety.h)}</h2>
+    <p class="lede">${escProse(P.safety.frame)}</p>
+    <div class="prose cols">
+      <p>${escProse(P.safety.groupsLead)}</p>
+${P.safety.classes.map(c => `      <p>${c}</p>`).join('\n')}
+      <p>${escProse(P.safety.close)}</p>
+    </div>
+  </div>
+</section>
+<section id="bind-runes">
+  <div class="wrap">
+    <div class="prose cols">
+      <h2>${esc(P.bind.h)}</h2>
+      <p>${escProse(P.bind.p)}</p>
+      <ul class="steps">
+${P.bind.items.map(([t, d]) => `      <li><strong>${esc(t)}</strong> — ${escProse(d)}</li>`).join('\n')}
+      </ul>
+      <h2 id="futhark-versions" style="font-size:22px">${esc(P.versions.h)}</h2>
+      <p>${escProse(P.versions.p)}</p>
+    </div>
+  </div>
+</section>
+<section id="choosing-runes">
+  <div class="wrap">
+    <h2>${esc(P.choosing.h)}</h2>
+    <ol class="steps">
+${P.choosing.steps.map(([t, d]) => `      <li><strong>${esc(t)}</strong> ${escProse(d)}</li>`).join('\n')}
+    </ol>
+  </div>
+</section>
+${faqBlockR162(P.faq)}
+<section>
+  <div class="wrap">
+    <div class="r25-cta">
+      <h3>${esc(P.cta.h)}</h3>
+      <p>${esc(P.cta.p)} <a href="${P.cta.href}">${esc(P.cta.label)}</a>.</p>
+    </div>
+  </div>
+</section>
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write(P.slug + '/index.html', page({
+    head: baseHead({ title: P.title, meta: P.meta, path: '/' + P.slug + '/' }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// ===== R25c (t_933178ec) — /celtic-tattoo-meanings/ =====
+// SEO 真源 moyin-r25-meaning-outlines-v1.md §2（Title/Meta/H1、5 主符 + 3 次、
+// respectful 3 问、to-ink CTA、FAQ 7 问、内链合同 C1–C4）。文案状态同上。
+{
+  const P = CELTIC_PAGE;
+  const schemas = [articleSchema(P.h1, '/' + P.slug + '/'), faqSchemaOf(P.faq), bcSchema([['Home', '/'], ['Writing Systems', '/writing-systems/'], ['Celtic Tattoo Meanings', '/' + P.slug + '/']])].map(schemaTag).join('\n');
+  const symbolEntries = P.symbols.map(s => `      <div class="r25-entry" id="${s.anchor}">
+        <h3>${esc(s.h)}</h3>
+        <p>${escProse(s.p)}</p>
+      </div>`).join('\n');
+  const secondaryEntries = P.secondary.map(s => `      <div class="r25-entry" id="${s.anchor}">
+        <h3>${esc(s.h)}</h3>
+        <p>${escProse(s.p)}</p>
+      </div>`).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Writing Systems', '/writing-systems/'], ['Celtic Tattoo Meanings', null]])}
+${contentHero(P.h1, P.sub)}
+<section>
+  <div class="wrap">
+    <div class="prose cols">
+      <p class="answer">${escProse(P.intro)}</p>
+      <p>${escProse(P.geo)}</p>
+      <div class="r25-cta">
+        <h3>${esc(P.cta.h)}</h3>
+        <p>${esc(P.cta.p)} <a href="${P.cta.href}">${esc(P.cta.label)}</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="celtic-symbols">
+  <div class="wrap">
+    <h2>${esc(P.symbolsH2)}</h2>
+${symbolEntries}
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h3 style="font-size:19px">${esc(P.secondaryH3)}</h3>
+${secondaryEntries}
+  </div>
+</section>
+<section id="respectful">
+  <div class="wrap">
+    <h2>${esc(P.respectful.h)}</h2>
+    <p class="lede">${escProse(P.respectful.lead)}</p>
+    <ol class="steps">
+${P.respectful.qs.map(([t, d]) => `      <li><strong>${esc(t)}</strong> ${escProse(d)}</li>`).join('\n')}
+    </ol>
+    <div class="prose cols">
+      <p>${escProse(P.respectful.close)}</p>
+    </div>
+  </div>
+</section>
+<section id="meaning-to-ink">
+  <div class="wrap">
+    <div class="prose cols">
+      <h2 style="font-size:22px">${esc(P.toInk.h)}</h2>
+      <p>${escProse(P.toInk.p)}</p>
+      <div class="r25-cta">
+        <h3>${esc(P.cta.h)}</h3>
+        <p>${esc(P.cta.p)} <a href="${P.cta.href}">${esc(P.cta.label)}</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+${faqBlockR162(P.faq)}
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write(P.slug + '/index.html', page({
+    head: baseHead({ title: P.title, meta: P.meta, path: '/' + P.slug + '/' }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// ===== R20.1 (t_8eaa43ff) — /random-tattoo-placement-generator/ =====
+// SEO 真源 moyin-placement-seo-v1.md（Title/Meta/H1 §2、7 节正文 §4、FAQ 6 问 §5、
+// schema 4 类 §7、内链 §6 — 全部定稿逐字）。视觉真源 mockup-r201-placement.html。
+// D4 硬约束: 无参数页 — 随机状态永不入 URL（r201.js 无 pushState/query 写入），
+// canonical 恒为干净 URL，刷新 = 重摇。
+{
+  const TITLE = 'Random Tattoo Placement Generator – Spin & Decide'; // §2, 49 chars
+  const META = `Can't decide where your next tattoo should go? Spin for a random placement plus a lettering style suggestion, then preview your text free — no sign-up.`; // §2, 151 chars
+  const H1 = 'Random Tattoo Placement Generator';
+  const GEO_ANSWER = `A random tattoo placement generator picks a tattoo spot for you at random — you can exclude placements you won't accept — and pairs it with lettering styles that suit that spot, plus a link to its size chart. It's a decision aid, not the final answer: measure the spot and talk it through with your artist before you commit.`; // §4.1
+  // FAQ 6 问（§5 逐字，答句独立成立）
+  const FAQ = [
+    ['How does this random tattoo placement generator work?', `It draws one placement from a pool of twelve common tattoo areas, minus any you've excluded, using your browser's built-in random generator. Each result shows the typical size range for that spot, lettering styles that suit it, and a link to its detailed size chart.`],
+    [`Where should I get my tattoo if I can't decide?`, `Spin for a random shortlist, then judge what you reject: draw five placements in a row and the ones you dismiss instantly tell you more than the one you land on. Narrow it to two, check both size charts, and take the final call with your artist.`],
+    [`Is a random placement a good idea for a first tattoo?`, `It's a fine way to shortlist, a poor way to commit. Before locking anything in, weigh visibility at work, how the area ages, and whether your style stays readable at that size — the table above covers all three.`],
+    [`Can I see the tattoo on my body before getting it?`, `This tool picks a placement; it doesn't render one on your skin. What it does instead is link you to that placement's size chart and a free lettering preview, so you can gauge size and type your text in the suggested style before talking to an artist.`],
+    [`What lettering styles work on small placements?`, `Fine line and single-line scripts stay legible on wrists, ankles and behind the ear, but they need a size floor — under an inch, detail blurs within a few years. Numbers hold up small; bold styles like tribal read best when you go bigger.`],
+    [`Is the placement generator free?`, `It's free and runs entirely in your browser, like every preview tool on this site — no sign-up, and nothing you spin is stored or sent anywhere.`],
+  ];
+  // HowTo 3 步（§4.3 = §7 HowTo schema 同源）
+  const HOWTO_STEPS = [
+    ['Spin', `Draw one placement from the pool of twelve, minus any you've excluded.`],
+    ['Read the result against your constraints', `Work dress code, aging, how big the style needs to be.`],
+    ['Check the size chart before you commit', `Every result links to its placement's size chart.`],
+  ];
+  // 决策表 8 行（§4.4 — 数据照抄 batch2 §4.1/§4.3，内链闭环主载体）
+  const TABLE = [
+    ['Wrist', '1–3 in (2.5–7.5 cm)', [['Numbers', '/numbers-tattoo-lettering/'], ['Fine line', '/fine-line-tattoo-lettering/']], ['wrist', 'Wrist tattoo size chart']],
+    ['Forearm', '3–7 in (7.5–18 cm)', [['Cursive', '/cursive-tattoo-lettering/'], ['Ambigram', '/ambigram-tattoo-generator/']], ['arm', 'Arm tattoo size chart']],
+    ['Upper arm &amp; shoulder', '4–8 in (10–20 cm)', [['Old English', '/old-english-tattoo-lettering/'], ['Chicano', '/chicano-tattoo-lettering/']], ['arm', 'Arm tattoo size chart']],
+    ['Chest', '3–6 in (7.5–15 cm)', [['Old English', '/old-english-tattoo-lettering/']], ['chest', 'Chest tattoo size chart']],
+    ['Neck', '2–4 in (5–10 cm)', [['Fine line', '/fine-line-tattoo-lettering/']], ['neck', 'Neck tattoo size chart']],
+    ['Back', '8–12 in (20–30 cm)', [['Chicano', '/chicano-tattoo-lettering/'], ['Tribal', '/tribal-tattoo-lettering/']], ['back', 'Back tattoo size chart']],
+    ['Leg', '4–12 in (10–30 cm)', [['Celtic', '/celtic-tattoo-lettering/'], ['Tribal', '/tribal-tattoo-lettering/']], ['leg', 'Leg tattoo size chart']],
+    ['Hand &amp; fingers', '0.5–3 in (1–7.5 cm)', [['Tribal', '/tribal-tattoo-lettering/']], ['hand', 'Hand tattoo size chart']],
+  ];
+  const faqHtml = FAQ.map(([q, a], i) => `<details><summary><span class="q">Q${i + 1}</span>${q}</summary><div class="a">${a}</div></details>`).join('\n');
+  const stepHtml = HOWTO_STEPS.map(([t, d], i) => `      <li><strong>${t}</strong> — ${d}</li>`).join('\n');
+  const tableRows = TABLE.map(([pl, size, styles, chart]) => `      <tr><td data-label="Placement">${pl}</td><td data-label="Typical size">${sizeSplit(size)}</td><td data-label="Lettering styles that work">${styles.map(s => `<a href="${s[1]}">${s[0]}</a>`).join(' · ')}</td><td data-label="Chart"><a href="/tattoo-size-chart/${chart[0]}/">${chart[1]}</a></td></tr>`).join('\n');
+  const howToSchemaObj = {
+    '@context': 'https://schema.org', '@type': 'HowTo', name: 'How to use a random placement generator',
+    step: HOWTO_STEPS.map(([name, text], i) => ({ '@type': 'HowToStep', position: i + 1, name, text })),
+  };
+  const schemas = [
+    webAppSchema(H1, '/random-tattoo-placement-generator/'), // §7 真工具页 — WebApplication 适用
+    faqSchemaJson(FAQ.map(([q, a]) => ({ q, a }))), // FAQPage, schema 与可见文本逐字一致
+    bcSchema([['Home', '/'], ['Random Tattoo Placement Generator', '/random-tattoo-placement-generator/']]),
+    howToSchemaObj,
+  ].map(schemaTag).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Random Tattoo Placement Generator', null]])}
+<section class="hero" id="tool">
+  <div class="wrap">
+    <h1>${H1}</h1>
+    <p class="sub">${esc(META)}</p>
+    ${heroNotice('#faq')}
+    <p class="answer">${esc(GEO_ANSWER)}</p>
+    <div class="tool">
+      <div class="chips-row">
+        <span class="glabel">Exclude</span>
+        <div class="chips" role="group" aria-label="Exclude placements">
+          <button class="chip" aria-pressed="false" type="button">Already tattooed</button>
+          <button class="chip" aria-pressed="false" type="button">Never (visible at work)</button>
+          <button class="chip" aria-pressed="false" type="button">No go</button>
+        </div>
+        <button class="pl-toggle" type="button" aria-pressed="false" id="plText"><input type="checkbox" id="plTextBox" aria-label="Text tattoo only">Text tattoo?</button>
+      </div>
+      <div style="margin-top:var(--sp-4)">
+        <button class="pl-spin" type="button" id="plSpin">Spin for a placement</button>
+        <p class="pl-rngline">Powered by your browser's random generator — nothing is stored.</p>
+      </div>
+      <div class="pl-empty" id="plEmpty">Hit spin — your first placement appears here.</div>
+      <div class="pl-result" id="plResult" hidden>
+        <div class="pl-no">Draw 0 of 12 · —</div>
+        <h3 id="plName">—</h3>
+        <div class="pl-range" id="plRange">—</div>
+        <div class="pl-row"><span class="k">Styles</span><span id="plStyles"></span></div>
+        <div class="pl-row"><span class="k">Chart</span><a href="/tattoo-size-chart/" id="plChart">See the size chart →</a></div>
+        <div class="pl-row"><span class="k">Preview</span><a href="/lettering-styles/" id="plPreview">Preview your text →</a></div>
+        <div class="pl-acts">
+          <button class="mini" type="button" id="plCopy">Copy result</button>
+          <button class="mini" type="button" id="plRegen">Regenerate</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>How to use a random placement generator</h2>
+    <ol class="steps">
+${stepHtml}
+    </ol>
+    <p class="lede" style="margin-top:12px">Random tools are best as an elimination game: spin five times and the placements you dismiss instantly tell you more than the one you land on. Narrow it to two, check both size charts, and take the final call with your artist.</p>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Placement × lettering style decision table</h2>
+    <div class="tablewrap">
+    <table class="r161">
+      <thead><tr><th>Placement</th><th>Typical size</th><th>Lettering styles that work</th><th>Chart</th></tr></thead>
+${tableRows}
+    </table>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>What to weigh before locking a placement</h2>
+    <div class="prose cols">
+      <h3>Visibility and work</h3>
+      <p>Hands, neck and face are visible in every setting, including work — decide whether that matters before you spin past it.</p>
+      <h3>Aging</h3>
+      <p>Sun and friction fade ink faster; fine detail under an inch can blur within a few years.</p>
+      <h3>Size floor</h3>
+      <p>Fine-line styles need more room to stay readable — check the size chart before committing to a small spot.</p>
+      <h3>Symmetry and negative space</h3>
+      <p>Planning more tattoos? Leave room to extend: placement today shapes the whole sleeve or spine line later.</p>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Lettering first or placement first?</h2>
+    <p class="lede">Already have the words? <a href="/lettering-styles/"><b>Pick a lettering style first</b></a>, then come back and spin for a spot that fits it. Already have the spot? Spin here, then open its size chart and preview your text at that scale.</p>
+  </div>
+</section>
+<section id="faq">
+  <div class="wrap"><div class="faq">
+    <h2>Frequently asked questions</h2>
+${faqHtml}
+  </div></div>
+</section>
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r201.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('random-tattoo-placement-generator/index.html', page({
+    head: baseHead({ title: TITLE, meta: META, path: '/random-tattoo-placement-generator/' }) + '\n' + schemas + '\n' + gtag(),
+    body,
+  }));
+}
+
+// ===== legal & trust pages (真实独立路由, plain typography reuse) =====
+const prosePage = ({ path, title, h1, inner, noindex = false, extraHead = '', meta }) => {
+  // R17: legal pages keep their plain layout (no hero, no crumb — status quo per
+  // the 30-page matrix "legal ×2 + about + contact + 404: 现状各自维持"); their
+  // footer .fdisc FAQ link points at the home FAQ (no local #faq section).
+  footer._isHome = true;
+  const body = `
+${header()}
+<div class="wrap"><article class="prose cols" style="padding:40px 24px 64px">
+<h1 style="font-family:var(--font-display);font-weight:600;font-size:42px;line-height:1.1">${esc(h1)}</h1>
+${inner}
+</article></div>
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  footer._isHome = false;
+  write(path, page({
+    head: baseHead({ title, meta: meta || (title.split('–')[0].trim() + ' — ' + SITE.brand), path, noindex }) + extraHead,
+    body,
+  }));
+};
+
+// about / privacy / terms / contact — 墨盾 v0 定稿正文 (R10.2 B1)
+// legal-pages/*.md is the source of truth; build does 排版装配 only (md → .prose markup),
+// 条款文字逐字保留。md H1 → page <h1>; "## X" → <h3>. metaLine (About) is the md first line.
+const md = (name) => readFileSync(join(ROOT, '..', 'legal-pages', name), 'utf8');
+
+// about
+{
+  const m = md('about.md');
+  const inner = legalInner(m);
+  prosePage({
+    path: 'about/index.html',
+    title: 'About ' + SITE.brand,
+    h1: 'About',
+    meta: 'Who runs this tattoo lettering generator, what the tool is (and is not), and how the fonts are licensed.',
+    inner,
+    extraHead: schemaTag({ '@context': 'https://schema.org', '@type': 'Organization', name: SITE.brand, url: absUrl('/'), email: SITE.contactEmail }),
+  });
+}
+
+// privacy
+{
+  const m = md('privacy.md');
+  const inner = legalInner(m);
+  prosePage({
+    path: 'privacy/index.html',
+    title: 'Privacy Policy — ' + SITE.brand,
+    h1: 'Privacy Policy',
+    meta: 'What this tattoo lettering generator collects (and does not): local-only tool input, waitlist email use, abuse prevention, analytics and your privacy rights.',
+    inner,
+  });
+}
+
+// terms
+{
+  const m = md('terms.md');
+  const inner = legalInner(m);
+  prosePage({
+    path: 'terms/index.html',
+    title: 'Terms of Service — ' + SITE.brand,
+    h1: 'Terms of Service',
+    meta: 'Rules for using this tattoo lettering generator: free personal-use exports, acceptable use, age, fonts and licensing, and warranties.',
+    inner,
+  });
+}
+
+// contact — R12: indexable (expert sites keep contact findable: brand-nav searches,
+// E-E-A-T trust signal; noindex here was blocking prod-domain indexing checklist item 3)
+{
+  const m = md('contact.md');
+  const inner = legalInner(m);
+  prosePage({
+    path: 'contact/index.html',
+    title: 'Contact — ' + SITE.brand,
+    h1: 'Contact',
+    meta: 'How to reach us: email for questions, font licensing queries, feedback, and privacy requests.',
+    inner,
+  });
+}
+
+// ===== 404 page (R9.5 P1-2: workerd assets not_found_handling="404-page" serves /404.html) =====
+{
+  footer._isHome = true; // R17: no local #faq on 404 — fdisc links home FAQ
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Page not found', null]])}
+<div class="wrap"><article class="prose" style="max-width:760px;padding:40px 24px 64px;text-align:center">
+<h1 style="font-family:var(--font-display);font-weight:600;font-size:42px;line-height:1.1">404</h1>
+<p class="answer" style="margin:0 auto 20px">Page not found — the link may be old or mistyped.</p>
+<p style="margin-bottom:24px"><a href="/" style="color:var(--flash-red)">← Back to the lettering generator</a></p>
+<p style="font-size:14px;color:var(--ink-45)">Style pages:
+<a href="/cursive-tattoo-lettering/">Cursive</a> ·
+<a href="/calligraphy-tattoo-lettering/">Calligraphy</a> ·
+<a href="/old-english-tattoo-lettering/">Old English</a> ·
+<a href="/fine-line-tattoo-lettering/">Fine Line</a> ·
+<a href="/chicano-tattoo-lettering/">Chicano</a> ·
+<a href="/tattoo-font-generator-copy-and-paste/">Copy &amp; Paste</a></p>
+</article></div>
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('404.html', `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Page Not Found — ${esc(SITE.brand)}</title>
+<meta name="robots" content="noindex, follow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/favicon.ico" sizes="16x16 32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<script>if(!/\\.workers\\.dev$/.test(location.hostname)){var d=document,s=d.createElement('script');s.defer=true;s.setAttribute('data-domain','${SITE.domain}');s.src='https://plausible.shipsolo.io/js/script.js';d.head.appendChild(s);}</script>
+<style>${css}</style>
+</head>
+<body>
+${body}
+</body>
+</html>
+`);
+  footer._isHome = false;
+}
+
+// ===== static assets =====
+// fonts
+mkdirSync(join(DIST, 'fonts'), { recursive: true });
+for (const f of readdirSync(join(ROOT, 'public', 'fonts'))) copyFileSync(join(ROOT, 'public', 'fonts', f), join(DIST, 'fonts', f));
+// C1: publish the font license manifest with dist (per-font license chain, publicly reachable)
+copyFileSync(join(ROOT, 'fonts', 'license-manifest.md'), join(DIST, 'fonts', 'license-manifest.md'));
+copyFileSync(join(ROOT, 'public', 'og-image.png'), join(DIST, 'og-image.png'));
+
+// R12.2: IndexNow key file — served at site root as /{key}.txt (content = key).
+// Picked up from public/ so the key is stable across builds.
+{
+  const kf = readdirSync(join(ROOT, 'public')).find(f => /^[0-9a-f]{32}\.txt$/.test(f));
+  if (kf) copyFileSync(join(ROOT, 'public', kf), join(DIST, kf));
+}
+// favicon (ink square with red dot, matches flash-sheet identity)
+writeFileSync(join(DIST, 'favicon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#14120E"/><text x="16" y="23" font-family="Georgia,serif" font-size="20" font-style="italic" text-anchor="middle" fill="#F3EEE4">T</text><circle cx="26" cy="7" r="3" fill="#C22F2F"/></svg>`);
+copyFileSync(join(ROOT, 'public', 'favicon.ico'), join(DIST, 'favicon.ico'));
+copyFileSync(join(ROOT, 'public', 'apple-touch-icon.png'), join(DIST, 'apple-touch-icon.png'));
+// BWT: Bing Webmaster Tools site verification file (served at /BingSiteAuth.xml)
+copyFileSync(join(ROOT, 'public', 'BingSiteAuth.xml'), join(DIST, 'BingSiteAuth.xml'));
+
+// tool.js + cp.js (client JS) + unicode-map.js (shared by SSG build and cp.js)
+copyFileSync(join(ROOT, 'src', 'tool.js'), join(DIST, 'tool.js'));
+copyFileSync(join(ROOT, 'src', 'cp.js'), join(DIST, 'cp.js'));
+copyFileSync(join(ROOT, 'src', 'unicode-map.js'), join(DIST, 'unicode-map.js'));
+// R15: culture-cluster client scripts
+copyFileSync(join(ROOT, 'src', 'runes.js'), join(DIST, 'runes.js'));
+copyFileSync(join(ROOT, 'src', 'ambigram.js'), join(DIST, 'ambigram.js'));
+// R17: nav dropdown + hamburger drawer interactions (t_58e67ca1)
+copyFileSync(join(ROOT, 'src', 'r17.js'), join(DIST, 'r17.js'));
+// R20.1: placement generator client (crypto RNG, no URL state)
+copyFileSync(join(ROOT, 'src', 'r201.js'), join(DIST, 'r201.js'));
+// R23a: client layer for preset chips / roman converter / A–Z filter / morse encode
+copyFileSync(join(ROOT, 'src', 'r23.js'), join(DIST, 'r23.js'));
+// R27 (t_74caf335): korean romanization suggestions + greek letter panel
+copyFileSync(join(ROOT, 'src', 'r27.js'), join(DIST, 'r27.js'));
+
+// robots.txt
+write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${absUrl('/sitemap.xml')}\n`);
+
+// sitemap.xml (33 URLs — R13.6: 13 → R15: +6 culture = 19 → R16.2: +11 batch-2 =
+// 2 aggregates + size chart hub + 8 placements; price calculator 6 页已砍 not listed;
+// R20.1: +1 random tattoo placement generator = 31; R25c: +2 meaning pages = 33)
+const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/about/', '/contact/', '/privacy/', '/terms/'];
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+  sitemapUrls.map(u => `  <url><loc>${absUrl(u)}</loc></url>`).join('\n') + '\n</urlset>\n');
+
+console.log('Built pages:');
+for (const w of written) console.log(' -', w);
+console.log(`total pages: ${written.length}`);

@@ -1,0 +1,5 @@
+node_modules/
+dist/
+dist.r25g-impl/
+*.log
+.DS_Store

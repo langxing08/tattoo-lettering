@@ -1,0 +1,35 @@
+name = "tattoo-lettering-app"
+main = "worker/worker.js"
+compatibility_date = "2026-09-01"
+
+# 域名已购回填（2026-10-08, tattooletter.site, 注册商 Spaceship; Cloudflare 接入方案 R11 由墨枢定夺）
+# R12 生产发布：zone d265836b4424135dc1b2f9b58f54b291 已建，NS 待老板在 Spaceship 切换后激活
+routes = [
+  { pattern = "tattooletter.site/*", zone_name = "tattooletter.site" },
+  { pattern = "www.tattooletter.site/*", zone_name = "tattooletter.site" }
+]
+# R12: keep workers.dev preview reachable (boss tests there; only live URL until NS switch)
+workers_dev = true
+preview_urls = true
+
+[assets]
+binding = "ASSETS"
+directory = "./dist"
+not_found_handling = "404-page"
+html_handling = "auto-trailing-slash"
+# P1-3 (R9.6): without this, static-asset hits are served directly by the assets
+# layer and the Worker never runs — the workers.dev noindex header below would be
+# dead code and the preview domain would be indexable.
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tattoo-lettering-db"
+database_id = "b944260e-1196-41ea-a496-347b39b17a0d"
+
+[[kv_namespaces]]
+binding = "RATELIMIT"
+id = "92d53ce481644bbea37cf57636f7b0b7"
+
+[vars]
+BASE_URL = "https://tattooletter.site"

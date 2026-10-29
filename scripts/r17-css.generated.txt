@@ -1,0 +1,98 @@
+/* Nav bar carries its own deep-ink skin (#1a1713) per owner mock; the page
+   below stays paper. Aesthetic language (1.5px ink borders, hard offset
+   shadow, 2px radius, mono labels) is the R5 flash-sheet system unchanged. */
+
+/* 1. deep-ink sticky nav shell */
+header.site.r17{background:#1a1713;border-bottom:0;z-index:60}
+header.site.r17 .site-inner{align-items:center;padding:0 var(--sp-4);min-height:56px}
+header.site.r17 .wordmark{color:var(--paper);display:flex;align-items:center}
+header.site.r17 .wordmark em{color:var(--flash-red)}
+
+/* 2. desktop dropdown groups (replaces R15.6 <details>) */
+nav.main .ngrp{position:relative}
+nav.main .ngrp>.grpbtn{display:inline-flex;align-items:center;gap:6px;background:none;
+  border:0;color:var(--paper);font:inherit;font-size:13.5px;cursor:pointer;
+  padding:19px 2px;border-bottom:2px solid transparent}
+nav.main .ngrp>.grpbtn .caret{width:0;height:0;border-left:4px solid transparent;
+  border-right:4px solid transparent;border-top:5px solid rgba(243,238,228,.8);
+  transition:transform .18s ease}
+nav.main .ngrp.is-open>.grpbtn{border-bottom-color:var(--flash-red)}
+nav.main .ngrp.is-open>.grpbtn .caret{transform:rotate(180deg)}
+nav.main .ngrp .grpmenu{position:absolute;top:calc(100% + 7px);left:0;z-index:50;
+  background:var(--paper);border:var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);min-width:198px;padding:7px 0;
+  opacity:0;transform:translateY(-6px);visibility:hidden;
+  transition:opacity .18s ease,transform .18s ease,visibility .18s}
+nav.main .ngrp.is-open .grpmenu{opacity:1;transform:translateY(0);visibility:visible}
+nav.main .ngrp .grpmenu a{display:block;padding:10px 16px;font-size:13.5px;
+  border-bottom:0;white-space:nowrap}
+nav.main .ngrp .grpmenu a:hover{background:var(--ink);color:var(--paper);border-bottom-color:transparent}
+nav.main>a{color:var(--paper)}
+header.site.r17 nav.main{align-items:stretch}
+
+/* 3. breadcrumb — one line directly under the nav, nothing between them */
+.crumb.r17{font-size:12.5px;color:var(--ink-45);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;padding:8px 0 0}
+.crumb.r17 a{text-decoration:none;color:var(--ink-45)}
+.crumb.r17 a:hover{color:var(--flash-red);text-decoration:underline}
+
+/* 4. hero one-line notice (12px, NOT a banner) */
+.notice{font-size:12px;color:var(--ink-45);margin-top:14px}
+
+/* 5. footer disclaimer block (disclose banner full text relocated here) */
+.fdisc{margin-top:var(--sp-4);border:1px solid rgba(243,238,228,.35);border-radius:var(--radius);
+  padding:12px 16px;font-family:var(--font-mono);font-size:12px;line-height:1.6;
+  color:rgba(243,238,228,.85)}
+.fdisc .vk{color:var(--flash-red);letter-spacing:.12em;text-transform:uppercase;
+  font-size:10.5px;display:block;margin-bottom:4px}
+.fdisc a{color:var(--paper);text-decoration:underline}
+
+/* 6. hamburger (mobile only) */
+.navgbtn{display:none;margin-left:auto;background:none;border:0;cursor:pointer;
+  padding:10px 2px;color:var(--paper);font:inherit;font-size:13.5px;
+  font-family:var(--font-mono);letter-spacing:.08em;text-transform:uppercase;
+  align-items:center;gap:8px}
+.navgbtn .bars{display:inline-flex;flex-direction:column;gap:4px}
+.navgbtn .bars i{display:block;width:18px;height:2px;background:var(--paper);transition:transform .18s ease,opacity .18s ease}
+.navgbtn[aria-expanded="true"] .bars i:first-child{transform:translateY(6px) rotate(45deg)}
+.navgbtn[aria-expanded="true"] .bars i:nth-child(2){opacity:0}
+.navgbtn[aria-expanded="true"] .bars i:last-child{transform:translateY(-6px) rotate(-45deg)}
+.navgbtn[aria-expanded="true"] .btxt::after{content:' close'}
+
+/* ---- desktop substate demo ---- */
+.demo-strip{background:var(--paper-deep);border:1px dashed var(--ink-45);
+  padding:10px 14px;font-size:12.5px;color:var(--ink-70);margin:0 0 var(--sp-4)}
+.demo-strip b{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+
+/* ---- mobile ≤640px ---- */
+@media(max-width:640px){
+  header.site.r17 .site-inner{flex-wrap:wrap;padding:0 var(--sp-3);min-height:48px}
+  .wordmark{padding:12px 0}
+  /* back-link breadcrumb replaces the full string */
+  .crumb.r17{font-size:13px;padding:10px 0 0}
+  .crumb.r17 .full{display:none}
+  .crumb.r17 .back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink-70)}
+  .crumb.r17 .back:hover{color:var(--flash-red)}
+  .crumb.r17 .back .arr{font:700 15px/1 var(--font-mono)}
+  /* hamburger replaces the inline menu */
+  .navgbtn{display:inline-flex}
+  header.site.r17 nav.main{display:none;order:3;flex:1 1 100%;flex-direction:column;
+    align-items:flex-start;gap:0;padding:0 0 12px;margin-left:0}
+  header.site.r17 nav.main.open{display:flex}
+  nav.main .ngrp{width:100%}
+  nav.main .ngrp>.grpbtn{width:100%;justify-content:space-between;padding:12px 0;
+    border-bottom:var(--border);color:var(--paper)}
+  nav.main .ngrp.is-open>.grpbtn{border-bottom-color:var(--border)}
+  nav.main .ngrp .grpmenu{position:static;opacity:1;transform:none;visibility:visible;
+    background:transparent;border:0;box-shadow:none;border-radius:0;min-width:0;
+    padding:0 0 4px 14px;display:none}
+  nav.main .ngrp.is-open .grpmenu{display:block}
+  nav.main .ngrp .grpmenu a{color:var(--paper);padding:9px 0}
+  nav.main .ngrp .grpmenu a:hover{background:transparent;color:var(--flash-red)}
+  nav.main>a{width:100%;padding:12px 0;border-bottom:var(--border)}
+  .hero{padding-top:var(--sp-4)}
+}
+.crumb.r17 .back{display:none}
+@media(max-width:640px){
+  .crumb.r17 .back{display:inline-flex}
+}
