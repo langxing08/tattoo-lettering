@@ -1,0 +1,106 @@
+// site-events.ts — 站点事件客户端（t_6f352767 前端埋点）。
+// 契约: POST /api/_site/events，JSON 体 { type, path, ts, style?, format? }
+//   type: 'page_view' | 'copy' | 'download'；path: location.pathname；ts: ISO 8601 时间戳。
+// 验收红线:
+//   - 上报失败完全静默（try/catch + promise catch），永不影响复制/下载主功能；
+//   - 零 DOM 写入、零布局/样式改动——只做只读事件委托，不建任何 UI；
+//   - page_view 页面加载自举一次；window 旗标去重，双入口加载安全。
+// 加载方式无关: 本文件无 import/export——classic script、ES module、bundle 内联
+// 任一方式执行即自举；手动入口暴露在 window.siteEvents（track / pageView）。
+(function () {
+  'use strict';
+
+  type EventType = 'page_view' | 'copy' | 'download';
+  interface EventBody {
+    type: EventType;
+    path: string;
+    ts: string;
+    style?: string;
+    format?: string;
+  }
+  interface TrackDetail {
+    style?: string;
+    format?: string;
+  }
+  interface SiteEventsApi {
+    track: (type: EventType, detail?: TrackDetail) => void;
+    pageView: () => void;
+  }
+  type Win = Window & { __tlgSiteEvents?: 1; siteEvents?: SiteEventsApi };
+
+  var ENDPOINT = '/api/_site/events';
+  var w = (typeof window !== 'undefined' ? window : null) as Win | null;
+  if (!w || typeof document === 'undefined' || typeof fetch !== 'function') return;
+  if (w.__tlgSiteEvents) return; // 双入口去重：instrumentation 入口与直接加载只生效一次
+  w.__tlgSiteEvents = 1;
+
+  function eventBody(type: EventType, detail?: TrackDetail): EventBody {
+    var b: EventBody = { type: type, path: location.pathname, ts: new Date().toISOString() };
+    if (detail && detail.style) b.style = detail.style;
+    if (detail && detail.format) b.format = detail.format;
+    return b;
+  }
+
+  function send(b: EventBody): void {
+    try {
+      var opts: RequestInit = {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(b),
+        keepalive: true,
+        credentials: 'omit',
+      };
+      // 失败静默、不重试：埋点缺失可容忍，主功能受影响不可容忍。
+      void fetch(ENDPOINT, opts).catch(function () { /* ignore */ });
+    } catch (_e) { /* ignore */ }
+  }
+
+  function track(type: EventType, detail?: TrackDetail): void {
+    send(eventBody(type, detail));
+  }
+
+  var pageViewSent = false;
+  function pageView(): void {
+    if (pageViewSent) return;
+    pageViewSent = true;
+    track('page_view');
+  }
+
+  // 动作样式名: 工具卡 data-name / 复制粘贴行 data-label；取不到则省略字段。
+  function styleLabel(el: Element): string | undefined {
+    var card = el.closest('.card');
+    var row = el.closest('.cprow');
+    var name = (card && card.getAttribute('data-name')) || (row && row.getAttribute('data-label')) || '';
+    return name || undefined;
+  }
+
+  // 复制控件全集（首页/风格页 .copy、样式弹层 data-act="copy"、罗马数字页
+  // #rnCopy/.rn-rowcopy、随机放置页 #plCopy）——tool.js/cp.js/r23.js/r201.js 的
+  // clipboard 成功与 execCommand 降级路径都从这些控件发起，委托到这里统一上报，
+  // 不改任何既有脚本一行。
+  var COPY_SELECTOR = '.copy, [data-act="copy"], #rnCopy, #plCopy, .rn-rowcopy';
+
+  document.addEventListener('click', function (ev: MouseEvent) {
+    var target = ev.target;
+    if (!(target instanceof Element)) return;
+    try {
+      // 下载完成事件: tool.js downloadBlob 用程序化 a[download] click 触发，该
+      // click 在 blob 就绪之后才发生——天然对应「下载完成后上报」；渲染失败
+      // （toBlob 为空）不会走到这里，天然不误报。格式取自下载文件名扩展。
+      var anchor = target.closest('a[download]') as HTMLAnchorElement | null;
+      if (anchor) {
+        var filename = anchor.getAttribute('download') || '';
+        var format = /\.svg$/i.test(filename) ? 'svg' : /\.png$/i.test(filename) ? 'png' : 'file';
+        track('download', { format: format });
+        return;
+      }
+      var copyBtn = target.closest(COPY_SELECTOR);
+      if (copyBtn) track('copy', { style: styleLabel(copyBtn) });
+    } catch (_e) { /* 委托钩子自身异常也不得影响页面 */ }
+  });
+
+  w.siteEvents = { track: track, pageView: pageView };
+
+  // 自举: 页面加载即上报一条 page_view（含路径与时间戳，契约见文件头）。
+  pageView();
+})();
