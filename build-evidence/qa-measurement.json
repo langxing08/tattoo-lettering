@@ -1,0 +1,192 @@
+{
+  "task": "task_e394683c60ff47759f8e",
+  "change": "统计装到正式站：clarity、site_events",
+  "baseCommit": "53f849e2c7e7",
+  "verificationMode": "static code review of the 9-file pinned snapshot + derived request/response contracts; live fetch/request records are owned by run_qa_checks data lines and the post-release Shipsite production read",
+  "selfReportedRuns": [],
+  "analyticsTags": {
+    "configSource": "lib/site-config.json",
+    "config": {
+      "ga4": "G-KCZ3SLM5Q3",
+      "clarity": "zm54q263kj",
+      "cloudflare": "fadbdceee84a4c308c80ef20fdd43e0d",
+      "plausible": {
+        "src": "https://plausible.shipsolo.io/js/script.js",
+        "domain": "tattooletter.site"
+      }
+    },
+    "component": "src/components/AnalyticsTags.tsx",
+    "componentIsClient": true,
+    "componentRenders": null,
+    "mountedIn": "src/app/layout.tsx",
+    "productionOnlyGuard": "if (process.env.NEXT_PUBLIC_BUILD_ENV !== \"production\") return;",
+    "injectionTarget": "document.head via useEffect appendChild (DOM after hydration, not in initial HTML source)",
+    "previewInjected": false,
+    "vendors": [
+      {
+        "key": "ga4",
+        "enabledWithCurrentConfig": true,
+        "bootstrap": "window.dataLayer = window.dataLayer || []; window.gtag = fn; gtag('js', new Date()); gtag('config', <analyticsTags.ga4>)",
+        "scriptUrl": "https://www.googletagmanager.com/gtag/js?id=<analyticsTags.ga4>",
+        "load": "async"
+      },
+      {
+        "key": "clarity",
+        "enabledWithCurrentConfig": true,
+        "bootstrap": "window.clarity = window.clarity || function () { (window.clarity.q = window.clarity.q || []).push(args); }",
+        "scriptUrl": "https://www.clarity.ms/tag/<analyticsTags.clarity>",
+        "load": "async"
+      },
+      {
+        "key": "gtm",
+        "enabledWithCurrentConfig": false,
+        "bootstrap": "window.dataLayer = window.dataLayer || []; dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' })",
+        "scriptUrl": "https://www.googletagmanager.com/gtm.js?id=<analyticsTags.gtm>",
+        "load": "async"
+      },
+      {
+        "key": "cloudflare",
+        "enabledWithCurrentConfig": true,
+        "bootstrap": null,
+        "scriptUrl": "https://static.cloudflareinsights.com/beacon.min.js",
+        "attrs": { "data-cf-beacon": "JSON.stringify({ token: <analyticsTags.cloudflare> })" },
+        "load": "defer"
+      },
+      {
+        "key": "plausible",
+        "enabledWithCurrentConfig": true,
+        "bootstrap": null,
+        "scriptUrl": "<analyticsTags.plausible.src>",
+        "attrs": { "data-domain": "<analyticsTags.plausible.domain>" },
+        "load": "defer"
+      }
+    ],
+    "urlsInScriptCreatingFile": [
+      "https://www.googletagmanager.com/gtag/js?id=<config.ga4>",
+      "https://www.clarity.ms/tag/<config.clarity>",
+      "https://www.googletagmanager.com/gtm.js?id=<config.gtm>",
+      "https://static.cloudflareinsights.com/beacon.min.js",
+      "<analyticsTags.plausible.src>"
+    ],
+    "hardcodedIdsFound": [],
+    "envReadIdsFound": [],
+    "extraScriptUrlsFound": []
+  },
+  "csp": {
+    "source": "src/lib/csp.ts::getAnalyticsScriptHosts()",
+    "hosts": [
+      "www.googletagmanager.com",
+      "*.google-analytics.com",
+      "*.clarity.ms",
+      "static.cloudflareinsights.com",
+      "cloudflareinsights.com",
+      "plausible.shipsolo.io"
+    ],
+    "plausibleHostDerivation": "new URL(analyticsTags.plausible.src).host, config-driven, not hardcoded",
+    "consumerVerifiedInSnapshot": false,
+    "note": "the consumer (build-time meta or Worker header) is outside the 9-file readable snapshot; verify on the production response after release"
+  },
+  "events": {
+    "route": "POST /api/_site/events",
+    "dispatch": "worker/worker.js fetch() top-level, before the /api/* 404 fallback",
+    "handler": "worker/worker.js::handleSiteEvent",
+    "writer": "worker/worker.js::recordSiteEvent -> env.DB INSERT INTO shipsite_events (id, name, path, props, occurred_at)",
+    "table": "shipsite_events(id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT, props TEXT, occurred_at TEXT NOT NULL) with occurred_at/name indexes",
+    "migration": "migrations/0001_shipsite_events.sql (idempotent DDL; apply commands documented in file header; apply is executed and recorded by the release pipeline, not by this QA task)",
+    "idFormat": "evt_ + 16 hex; body.id honored only when it matches /^evt_[0-9a-f]{16}$/, otherwise server-generated",
+    "helper": {
+      "servedAs": "GET /_site-events.js (same-origin, no third-party addresses)",
+      "injection": "appended before </head> (fallback </body>) of 200 text/html responses",
+      "pageViewTiming": "fires siteEvent('page_view') at the moment the page is browsed, never batch-replayed on load",
+      "keyEventsTiming": "page code calls window.siteEvent(name, props) at the moment each event happens",
+      "transport": "navigator.sendBeacon with fetch(keepalive) fallback; measurement failures never affect the page"
+    },
+    "serverSideKeyEvent": "waitlist_submit recorded via recordSiteEvent at the moment a waitlist insert succeeds; measurement failure never changes the waitlist response",
+    "limits": {
+      "payloadBytes": 65536,
+      "nameChars": 100,
+      "pathChars": 2048,
+      "propsJsonChars": 4096,
+      "rateLimit": "120 events/hour/IP via KV RATELIMIT -> 429 retryAfterSec 3600"
+    },
+    "requestResponseContract": [
+      {
+        "scenario": "success",
+        "request": { "method": "POST", "path": "/api/_site/events", "body": { "name": "page_view", "path": "/", "props": {} } },
+        "expected": { "status": 200, "body": { "ok": true, "id": "evt_<16hex>" } },
+        "d1Effect": "one shipsite_events row with id/name/path/props/occurred_at"
+      },
+      {
+        "scenario": "client-provided valid id",
+        "request": { "method": "POST", "path": "/api/_site/events", "body": { "id": "evt_0123456789abcdef", "name": "key_action", "path": "/tattoo-font-generator-copy-and-paste/", "props": { "feature": "true_size_svg" }, "occurred_at": "<ISO 8601>" } },
+        "expected": { "status": 200, "body": { "ok": true, "id": "evt_0123456789abcdef" } }
+      },
+      {
+        "scenario": "missing name",
+        "request": { "method": "POST", "path": "/api/_site/events", "body": {} },
+        "expected": { "status": 400, "body": { "error": "invalid_name" } }
+      },
+      {
+        "scenario": "malformed JSON",
+        "request": { "method": "POST", "path": "/api/_site/events", "body": "not-json" },
+        "expected": { "status": 400, "body": { "error": "invalid_request" } }
+      },
+      {
+        "scenario": "non-object props",
+        "request": { "method": "POST", "path": "/api/_site/events", "body": { "name": "x", "props": 42 } },
+        "expected": { "status": 400, "body": { "error": "invalid_props" } }
+      },
+      {
+        "scenario": "props over 4096 chars",
+        "request": { "method": "POST", "path": "/api/_site/events", "body": { "name": "x", "props": "<4097+ char object>" } },
+        "expected": { "status": 400, "body": { "error": "props_too_large" } }
+      },
+      {
+        "scenario": "declared Content-Length over 65536",
+        "request": { "method": "POST", "path": "/api/_site/events", "note": "Content-Length > 65536" },
+        "expected": { "status": 413, "body": { "error": "payload_too_large" } }
+      },
+      {
+        "scenario": "rate limited",
+        "request": { "method": "POST", "path": "/api/_site/events", "note": "121st event within one hour from one IP" },
+        "expected": { "status": 429, "body": { "error": "rate_limited", "retryAfterSec": 3600 }, "headers": { "Retry-After": "3600" } }
+      },
+      {
+        "scenario": "db failure",
+        "request": { "method": "POST", "path": "/api/_site/events", "body": { "name": "page_view" } },
+        "expected": { "status": 500, "body": { "error": "server_error" } }
+      },
+      {
+        "scenario": "wrong method",
+        "request": { "method": "GET", "path": "/api/_site/events" },
+        "expected": { "status": 404, "body": { "error": "not_found" } }
+      }
+    ],
+    "liveProbeStatus": "pending — actual request/response records are produced by run_qa_checks data lines and the post-release Shipsite production read (the change acceptance)"
+  },
+  "requiredChecks": {
+    "repositoryCI": "owned by the runtime/repository CI; never self-reported by this evidence file"
+  },
+  "conclusion": {
+    "codeReadsAnalyticsTagsEverywhere": true,
+    "hardcodedIds": false,
+    "extraScriptUrls": false,
+    "productionOnlyInjection": true,
+    "previewInjection": false,
+    "cspHostsMatchChangeRequirements": true,
+    "eventsRouteReady": true,
+    "blockingFindings": []
+  },
+  "observations": [
+    "GA4/Clarity bootstrap pushes (...args) arrays instead of the official snippets' `arguments` object into dataLayer/q; indexed semantics are equivalent and tag loading is unaffected (non-blocking).",
+    "The consumer of getAnalyticsScriptHosts() and the script that sets NEXT_PUBLIC_BUILD_ENV for the production build are outside the 9-file readable snapshot (root files); verify on the production response/build output after release.",
+    "Page-level window.siteEvent call sites need page sources not present in the snapshot; verified in-snapshot reporting: page_view (helper) and waitlist_submit (server-side)."
+  ],
+  "postReleaseVerification": [
+    "tattooletter.site home DOM/Network shows https://www.clarity.ms/tag/zm54q263kj loaded (gtag/beacon/plausible per config)",
+    "POST /api/_site/events probe returns 200 with {\"ok\":true,\"id\":\"evt_<16hex>\"} and the row appears in D1 shipsite_events",
+    "*.workers.dev preview issues no analytics script requests",
+    "production CSP (header or meta) contains the six hosts listed above",
+    "GET /api/_site/events returns 404 {\"error\":\"not_found\"} (POST only)"
+  ]
+}
