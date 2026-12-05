@@ -58,6 +58,12 @@ export default {
       return handleWaitlist(request, env, headers);
     }
 
+    // events: POST /api/_site/events — 站点事件记录（D1 shipsite_events，
+    // 约定见 docs/owner-accounts.md "Events"：id = 'evt_' + 16 hex）
+    if (url.pathname === '/api/_site/events' && request.method === 'POST') {
+      return handleSiteEvent(request, env, headers);
+    }
+
     // /api/* never gets trailing-slash redirects or static fallback (R9.5 P1-2)
     if (url.pathname.startsWith('/api/')) {
       return new Response(JSON.stringify({ error: 'not_found' }), { status: 404, headers: JSON_HEADERS });
@@ -72,16 +78,33 @@ export default {
       return Response.redirect('https://' + url.hostname.slice(4) + url.pathname + url.search, 301);
     }
 
+    // events: 同源 helper 脚本（不引用任何第三方地址）
+    if (url.pathname === '/_site-events.js' && request.method === 'GET') {
+      return new Response(SITE_EVENTS_JS, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+        },
+      });
+    }
+
     // Propagate response headers (e.g. workers.dev X-Robots-Tag set above) onto
     // static hits — env.ASSETS.fetch does not forward request headers we pass in
     // as response headers. (R9.6 P1-3; previously dead code.)
     const res = await env.ASSETS.fetch(new Request(request));
-    if (res && headers.has('X-Robots-Tag')) {
-      const out = new Response(res.body, res);
-      out.headers.set('X-Robots-Tag', headers.get('X-Robots-Tag'));
-      return out;
+    let out = res;
+    // events: page_view 在页面被浏览的这一刻上报；关键事件由页面代码在发生时刻
+    // 调用 window.siteEvent(name, props)（同一 helper），绝不在加载时批量补发。
+    if (out && out.status === 200 && (out.headers.get('Content-Type') || '').includes('text/html')) {
+      out = await withSiteEventsScript(out);
     }
-    return res;
+    if (out && headers.has('X-Robots-Tag')) {
+      const withNoIndex = new Response(out.body, out);
+      withNoIndex.headers.set('X-Robots-Tag', headers.get('X-Robots-Tag'));
+      return withNoIndex;
+    }
+    return out;
   },
 };
 
@@ -134,5 +157,134 @@ async function handleWaitlist(request, env, outHeaders) {
   } catch (e) {
     return new Response(JSON.stringify({ error: 'server_error' }), { status: 500, headers: outHeaders });
   }
+  // events: 关键动作 waitlist_submit 在发生时刻经同一入口 recordSiteEvent 落库；
+  // 测量失败绝不改变 waitlist 的响应行为。
+  try {
+    await recordSiteEvent(env, { name: 'waitlist_submit', path: source, props: JSON.stringify({ feature }) });
+  } catch (e) { /* ignore */ }
   return ok(); // 重复邮箱同一成功响应（防枚举）
+}
+
+// ===== events: 站点事件记录（shipsite_events）=====
+// 约定（docs/owner-accounts.md "Events"）：id = 'evt_' + 16 hex；name；path；
+// props（JSON 文本）；occurred_at（ISO 8601，事件发生时刻）。
+// 唯一写入入口是 recordSiteEvent：/api/_site/events（page_view、前端关键事件）
+// 与 waitlist_submit（服务端关键动作）都经它落库；绝不在页面加载时批量补发。
+
+const EVENT_ID_RE = /^evt_[0-9a-f]{16}$/;
+const EVENT_NAME_MAX = 100;
+const EVENT_PATH_MAX = 2048;
+const EVENT_PROPS_MAX = 4096;
+
+function randomEventId() {
+  const b = new Uint8Array(8);
+  crypto.getRandomValues(b);
+  return 'evt_' + [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+async function recordSiteEvent(env, { id, name, path, props, occurredAt }) {
+  const eventId = id && EVENT_ID_RE.test(id) ? id : randomEventId();
+  const at = occurredAt || new Date().toISOString();
+  const pagePath = path || '/';
+  await env.DB.prepare('INSERT INTO shipsite_events (id, name, path, props, occurred_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(eventId, name, pagePath, props, at)
+    .run();
+  return eventId;
+}
+
+async function handleSiteEvent(request, env, outHeaders) {
+  outHeaders.set('Content-Type', 'application/json; charset=utf-8');
+
+  const declared = Number(request.headers.get('Content-Length') || '0');
+  if (declared > 65536) {
+    return new Response(JSON.stringify({ error: 'payload_too_large' }), { status: 413, headers: outHeaders });
+  }
+
+  let body;
+  try { body = await request.json(); } catch { return new Response(JSON.stringify({ error: 'invalid_request' }), { status: 400, headers: outHeaders }); }
+
+  const name = String(body.name || '').trim();
+  if (!name || name.length > EVENT_NAME_MAX) {
+    return new Response(JSON.stringify({ error: 'invalid_name' }), { status: 400, headers: outHeaders });
+  }
+
+  let path = String(body.path || '').trim();
+  if (!path.startsWith('/')) path = '/';
+  if (path.length > EVENT_PATH_MAX) path = path.slice(0, EVENT_PATH_MAX);
+
+  let props = body.props;
+  if (props == null || props === '') props = {};
+  if (typeof props !== 'object') {
+    return new Response(JSON.stringify({ error: 'invalid_props' }), { status: 400, headers: outHeaders });
+  }
+  const propsJson = JSON.stringify(props);
+  if (propsJson.length > EVENT_PROPS_MAX) {
+    return new Response(JSON.stringify({ error: 'props_too_large' }), { status: 400, headers: outHeaders });
+  }
+
+  let occurredAt = String(body.occurred_at || '').trim();
+  if (!occurredAt || Number.isNaN(Date.parse(occurredAt))) occurredAt = new Date().toISOString();
+
+  // 轻限速：120 事件/小时/IP（复用 KV RATELIMIT，防公开端点灌库）
+  const ip = request.headers.get('CF-Connecting-IP') || '0.0.0.0';
+  const hour = new Date().toISOString().slice(0, 13);
+  const rlKey = 'ev:' + await sha256Hex(ip + ':' + hour);
+  const prevCount = parseInt((await env.RATELIMIT.get(rlKey)) || '0', 10) || 0;
+  if (prevCount >= 120) {
+    outHeaders.set('Retry-After', '3600');
+    return new Response(JSON.stringify({ error: 'rate_limited', retryAfterSec: 3600 }), { status: 429, headers: outHeaders });
+  }
+  await env.RATELIMIT.put(rlKey, String(prevCount + 1), { expirationTtl: 3600 });
+
+  try {
+    const id = await recordSiteEvent(env, { id: String(body.id || ''), name, path, props: propsJson, occurredAt });
+    return new Response(JSON.stringify({ ok: true, id }), { status: 200, headers: outHeaders });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: 'server_error' }), { status: 500, headers: outHeaders });
+  }
+}
+
+// 客户端唯一 helper（page_view + 关键事件在其发生时刻上报），由 Worker 以同源
+// GET /_site-events.js 提供并注入 200 的 HTML 页面；不创建 script 元素、不引用
+// 任何第三方地址，测量失败永不影响页面。
+const SITE_EVENTS_JS = `(function () {
+  'use strict';
+  var ENDPOINT = '/api/_site/events';
+  function genId() {
+    var b = new Uint8Array(8);
+    crypto.getRandomValues(b);
+    var hex = '';
+    for (var i = 0; i < b.length; i++) hex += ('0' + b[i].toString(16)).slice(-2);
+    return 'evt_' + hex;
+  }
+  function siteEvent(name, props) {
+    try {
+      var body = JSON.stringify({
+        id: genId(),
+        name: String(name).slice(0, 100),
+        path: location.pathname,
+        props: props && typeof props === 'object' ? props : {},
+        occurred_at: new Date().toISOString()
+      });
+      if (navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'application/json' }))) return;
+      fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true, credentials: 'omit' }).catch(function () {});
+    } catch (e) { /* 测量永不影响页面 */ }
+  }
+  window.siteEvent = siteEvent;
+  siteEvent('page_view'); // 页面被浏览的这一刻；关键事件由页面代码在发生处调用 siteEvent(name, props)
+})();
+`;
+
+async function withSiteEventsScript(res) {
+  const html = await res.text();
+  const tag = '<script src="/_site-events.js" defer></script>';
+  let body = html;
+  if (html.includes('</head>')) body = html.replace('</head>', tag + '</head>');
+  else if (html.includes('</body>')) body = html.replace('</body>', tag + '</body>');
+  const h = new Headers(res.headers);
+  if (body !== html) {
+    h.delete('Content-Length');
+    h.delete('ETag');
+  }
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: h });
 }
