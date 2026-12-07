@@ -1,0 +1,49 @@
+{
+  "strategy": "strat-2026-12-07-4bc23dc3",
+  "change": "增长策划 2026-12-07 · gothic font generator tool_variant 页",
+  "page": {
+    "path": "/gothic-font-generator/",
+    "source": "app/gothic-font-generator/page.tsx",
+    "canonical": "/gothic-font-generator/",
+    "robots": "index,follow",
+    "title": "Gothic Font Generator – Free Blackletter Tattoo Lettering",
+    "h1": "Gothic Font Generator",
+    "primary_keyword": "gothic font generator",
+    "monthly_search_volume_est": 8100,
+    "difficulty_est": 38
+  },
+  "production_url": "https://tattooletter.site/gothic-font-generator/",
+  "acceptance_checks": {
+    "http_status_expected": 200,
+    "title_contains": "gothic font generator",
+    "generator_present": {
+      "component": "components/font-generator.tsx (FontGenerator)",
+      "button_label": "Generate Gothic Fonts",
+      "styles_rendered": 5,
+      "copy_button": true,
+      "toast": "Copied! Explore more tattoo font styles below."
+    },
+    "internal_links_outbound_from_page": [
+      "/",
+      "/old-english-font-generator/"
+    ],
+    "internal_links_inbound": {
+      "home_styleTools": "/gothic-font-generator/",
+      "home_lead_paragraph": "/gothic-font-generator/",
+      "layout_header_nav": "/gothic-font-generator/",
+      "layout_footer": "/gothic-font-generator/",
+      "old_english_explore_links": "/gothic-font-generator/"
+    }
+  },
+  "regression_paths": [
+    "/",
+    "/old-english-font-generator/"
+  ],
+  "ci": {
+    "required_check": "repository CI",
+    "note": "required check 由运行时或仓库 CI 执行；本文件不记录其结果"
+  },
+  "notes": [
+    "线上 /gothic-font-generator/ 的实际 HTTP 状态、标题与互链抓取由部署后的确定性验证流程执行并另行记录；本文件仅登记验证目标与基于源码核实的互链清单。"
+  ]
+}
