@@ -1,117 +1,111 @@
-# events-404-fix — 线上 404 根因诊断与修复方案
+# events-404-fix — 第二轮线上 404 根因诊断（只读）
 
-- 任务：task_7a54129eee5a4966a4f0（只读分析，风险 low）
-- 变更：修复线上事件接口与 IndexNow 密钥文件 404（chg_01802ca3974d425baabd）
-- 基准提交：32cba2365c0f
+- 任务：task_0e17a96625654b9d9585（只读诊断，风险 low）
+- 变更：修复线上站点事件接口仍返回 404（chg_828c5039152149b69cd2）
+- 基准提交：635f302ef2c1
 - 生产域名：https://tattooletter.site
-- 症状：POST /api/_site/events 与 GET /indexnow-key.txt 在正式站均 404，尽管对应代码/文件已在仓库中且 shipsite-check 构建通过。
+- 背景：上一轮改动 chg_01802ca3974d425baabd 已上线，`/indexnow-key.txt` 已返回 200（修复有效）；
+  但 `POST /api/_site/events`（浏览器真实 POST）与 `GET /api/_site/events`（直连 GET）在正式站仍 404。
+- 本轮新事实：**GET 也返回 404，且响应体是 JSON `{"error":"not_found"}`**。
 
-## 1. 部署形态判定（诊断前提）
+## 1. 关键新证据：404 是 Worker 自己返回的 JSON，不是资产层 404 页
 
-wrangler.toml 表明本站部署为 **Cloudflare Workers（带静态资产绑定）**，不是 Pages 项目：
+wrangler.toml 中 assets 段声明 `not_found_handling = "404-page"`——若请求落到了静态资产回退，
+线上应返回 404-page HTML。而实测返回的是 JSON `{"error":"not_found"}`，且 `run_worker_first = true`
+保证所有请求先经 Worker。两者结合可推出：
 
-- `name = "tattoo-lettering-app"`，`main = "worker/worker.js"` —— 指定了 Workers 入口模块；
-- `[assets] binding = "ASSETS"`，`directory = "./dist"`，`not_found_handling = "404-page"`；
-- `run_worker_first = true` —— 所有请求先经 Worker，命中不了路由才落资产层；
-- `routes = tattooletter.site/*` 与 `www.tattooletter.site/*`。
+1. Worker 正常运行（`run_worker_first` 生效，部署链路无整体故障）；
+2. Worker 内部存在一段 **`/api/**` 的路由分发/兜底逻辑**，对未匹配的 API 路径返回 JSON 404；
+3. `/api/_site/events` 不在这段路由表内（或匹配条件写错），因此 GET 与 POST 双双命中
+   同一个 JSON catch-all → 404 `{"error":"not_found"}`。
 
-关键结论：**指定了 `main` 的 Workers 部署不会自动挂载 `functions/` 目录**。`functions/api/**` 的
-`onRequestGet/onRequestPost` 导出是 Cloudflare Pages Functions 的目录约定，只在 Pages 形态
-（wrangler.toml 无 `main`、部署目标是 Pages 项目）下生效。在 Workers 形态下，这些导出
-不被运行时读取，`functions/` 下的代码若未被 `worker/worker.js` 显式 import，就根本不在线上产物里。
+这与上一轮「functions 从未接线进 Worker」的推断一致，并且把责任收窄到了 Worker 源码的路由表本身。
 
-## 2. 根因一：事件接口 404 —— functions 路由从未接线进 Worker
+## 2. 部署形态判定（不变，仍是 Workers 非 Pages）
 
-证据链：
+wrangler.toml：`main = "worker/worker.js"`、`[assets] binding = "ASSETS" directory = "./dist"`、
+`run_worker_first = true`、`routes = tattooletter.site/* 与 www.tattooletter.site/*`（zone routes）。
+指定了 `main` 的 Workers 部署**不会自动挂载 `functions/` 目录**——`onRequestGet/onRequestPost`
+导出是 Pages Functions 约定，在 Workers 形态下运行时不读取。
 
-1. `functions/api/_site/events/index.js` 实现完整（健康 GET、POST 校验写 D1、批量、自愈建表、503 兜底），
-   且同时导出了 Workers 模块约定的 `default.fetch`。
-2. 该文件头注释自证了风险并给出接线示例：
-   「本文件按 Functions 约定导出 onRequestGet/onRequestPost/onRequest，同时提供默认 fetch 便于
-   worker/worker.js 直接挂载（如平台不自动挂载 functions/api/_site/**，一行接线即可）」——
-   即作者已预见：若 Worker 不显式挂载，此接口不可达。
-3. 线上实测 404（而非 405/503/4xx JSON）与该判断吻合：请求到达 Worker 后没有任何
-   `/api/_site/events` 分支处理，落到静态资产回退（`not_found_handling = "404-page"`）返回 404 HTML。
-   若代码已接线，即使 D1 异常也应返回 503 JSON、非法 payload 返回 400 JSON，不会是 404。
-4. `worker/worker.js` 本身不在本任务可读范围（Readable 仅 functions/**、public/indexnow-key.txt、
-   package.json、workflows、docs/**），无法直接读到其路由表；但上述 1–3 已足够定责：
-   **要么 worker.js 没有该分支，要么有分支但 import 路径/导出方式不对。修复时读全文即可确认。**
-5. shipsite-check（.github/workflows/shipsite-check.yml）只对密封源做 `npm run build` + QA，
-   不部署也不验证 API 路由可达，因此「构建修复上线成功」与「接口 404」互不矛盾。
+## 3. 三种假设逐一排查（本轮任务要求的覆盖面）
 
-## 3. 根因二：/indexnow-key.txt 404 —— 文件名不匹配构建复制规则，未进 dist
+### 3.1 假设 A：_routes.json 路由排除 —— **排除，证据充分**
 
-证据链：
+- 仓库文件索引中**不存在任何 `_routes.json`**（本任务 Readable 覆盖了 functions/api/_site/events/**、
+  workflows、package.json、build-evidence/**、public/**，均无此文件；`_routes.json` 本身是
+  Pages 专属机制，对本 Workers 部署无效）。
+- wrangler.toml 的 `routes` 是 zone 级 Workers 路由（`pattern + zone_name`），控制的是
+  「哪些域名流量进 Worker」，而非「Worker 内部路径分发」。tattooletter.site/* 已包含 API 路径，
+  流量确实进了 Worker（第 1 节的 JSON 404 即证明）。
+- 结论：404 与路由排除无关。
 
-1. 源文件存在且内容正确：`public/indexnow-key.txt` = `9f2c81d3e07b4a6c5de1b8a37f40c297`
-   （32 位十六进制，IndexNow 密钥，按设计公开非机密）。
-2. 上线产物的静态审计记录（docs/shipsite/changes/build-fallback-fix/deploy-verification.md §2）明确：
-   **scripts/build.mjs 从 public/ 以正则 `/^[0-9a-f]{32}\.txt$/` 选取 key 文件复制进 dist 根目录**
-   （且该复制为可选：不匹配即跳过而非失败）。
-3. 仓库文件名是 `indexnow-key.txt`，不匹配 `[32 个十六进制字符].txt` 的模式 →
-   **构建产物 dist/ 中不存在 indexnow-key.txt** → 线上 GET /indexnow-key.txt 经
-   worker（未命中路由）→ ASSETS → dist 无此文件 → 404-page。
-4. 该正则的语义本是为 IndexNow 标准约定服务（密钥文件名 = 密钥本身，如
-   `/<key>.txt`）；而本次改动的验收口径是 `GET /indexnow-key.txt` 返回 200，
-   两种命名约定并存，构建脚本只覆盖了前者。
-5. 同根因一的旁证：复制「失败」是静默跳过，构建照常退出 0，CI 全绿，404 只有上线后才暴露。
+### 3.2 假设 B：构建产物未包含该 function —— **成立，是根因的承载机制**
 
-## 4. 修复方案（最小改动）
+- Workers 部署的代码产物 = 从 `main = worker/worker.js` 出发可静态/动态 import 到的模块集合，
+  **不 import 就不打包、不部署**。`functions/api/_site/events/index.js` 没有被任何已上线入口
+  import（见第 4 节），因此它根本不在部署产物里。
+- 旁证（package.json）：本轮 `"build"` 脚本末尾已内联 `copyFileSync('public/indexnow-key.txt','dist/indexnow-key.txt')`——
+  这正是 indexnow 文件 200 的原因（文件进入了 assets 的 dist）；但 build 产物对 `functions/`
+  目录**没有任何复制或打包动作**，事件接口代码没有等价的进入产物的通道。
+- 结论：产物缺 function 是事实，但它是「Worker 未 import」的结果而非独立根因；
+  即使把它硬塞进 dist 也没用（资产层只会当静态文件，POST 仍不可路由）。
 
-### 4.1 worker/worker.js —— 挂载事件接口（修改现有文件）
+### 3.3 假设 C：函数绑定（D1/KV）缺失 —— **排除**
 
-在 Worker 入口的路由分发处（`fetch(request, env)` 内、落 ASSETS 回退之前）加入一行接线，
-采用 functions 文件头注释里已给出的形态：
+- wrangler.toml 已声明 `[[d1_databases]] binding = "DB"`（database_id b944260e-…）与
+  `[[kv_namespaces]] binding = "RATELIMIT"`，绑定配置完好且属顶层 Worker，透传 env 即可用。
+- 行为佐证：绑定缺失/初始化失败会让请求在函数内部抛错，表现为 500/503（events/index.js 自身
+  还设计了 D1 异常时 503 JSON 兜底、非法 payload 400 JSON）；而线上是干净的 404 JSON，
+  说明请求**在进入函数逻辑之前**就被路由层拒绝了——与绑定无关。
+- 结论：绑定不是 404 的原因；修复后接线上线无需改 wrangler.toml 绑定。
+
+## 4. 确切根因
+
+**`worker/worker.js` 的 API 路由表没有 `/api/_site/events` 分支（或匹配路径写错），
+未命中时落入 JSON `not_found` 兜底；同时该 Worker 从未 import
+`functions/api/_site/events/index.js`，该函数代码不在部署产物中。**
+
+证据链汇总：
+1. 线上 GET/POST 均返回 JSON `{"error":"not_found"}` → 来自 Worker 路由 catch-all（第 1 节）；
+2. 部署形态为 Workers+assets，functions 约定不生效（第 2 节）；
+3. functions/api/_site/events/index.js 存在且实现完好（健康 GET、POST 校验写 D1、自愈建表、
+   503 兜底，并导出 Workers 约定的 `default.fetch`），其文件头注释自证「若平台不自动挂载，
+   需 worker 显式接线」——即当前 404 是预期内的未接线状态；
+4. 同改动里 indexnow-key.txt 通过 build 显式复制后即恢复 200，反向证明「进产物才可达」，
+   而 functions 代码没有任何进入产物的路径。
+
+## 5. 修复建议（最小改动，供修复任务执行）
+
+修改 `worker/worker.js`（不在本任务可读/可写范围，修复任务需先读全文确认路由表实际形状）：
+在 API 分发段、**JSON `not_found` 兜底之前**加入分支：
 
 ```js
-const url = new URL(request.url);
 if (url.pathname === '/api/_site/events') {
   return (await import('../functions/api/_site/events/index.js')).default.fetch(request, env);
 }
 ```
 
 要点：
+- 用 `default.fetch`（该文件已按 Workers 模块约定导出），不依赖 onRequest* 约定；
+- `env` 透传，`env.DB`（D1，写 shipsite_events 表）与 `env.RATELIMIT`（KV）按 wrangler.toml 生效；
+- import 相对路径按 worker/ 位于仓库根下一级推断为 `../functions/api/_site/events/index.js`，
+  修复时以 worker.js 实际位置与打包配置为准；分支必须放在现有 `/api/**` JSON 兜底之前，
+  否则仍会被 catch-all 抢先返回 404；
+- **不需要改动**：wrangler.toml（绑定/run_worker_first/routes 均正确）、functions/api/_site/events/**、
+  package.json build（indexnow 已恢复）、workflows。
 
-- 使用 `default.fetch`（Workers 模块导出），不依赖 onRequest* 约定；
-- `env` 透传，使 `env.DB`（D1）与 `env.RATELIMIT`（KV）绑定按 wrangler.toml 生效；
-- import 相对路径按 worker/ 在仓库根下一级推断为 `../functions/...`，修复时以 worker.js
-  实际位置为准调整；Workers 打包支持动态 import 同项目模块。
+## 6. 验证口径（不由本任务自报，由运行时/CI 实测记录）
 
-### 4.2 scripts/build.mjs —— 把 indexnow-key.txt 复制进 dist（修改现有文件）
+- 正式站 `POST /api/_site/events` 提交有效事件返回 2xx，D1 表 `shipsite_events` 出现该行；
+- `GET /api/_site/events` 健康检查 2xx（不再 404）；
+- 首页及既有页面（/ 等）回归 200 无回退；
+- `/indexnow-key.txt` 保持 200（本次改动不得触碰 build 脚本，避免回退）。
 
-在现有 public/ → dist 的复制段（32 位 hex key 复制逻辑旁边）追加一条显式复制：
+## 7. 诚实边界
 
-- 若 `public/indexnow-key.txt` 存在（`existsSync` 守卫，与现有可选复制风格一致），
-  复制为 `dist/indexnow-key.txt`；
-- 保留既有 `/^[0-9a-f]{32}\.txt$/` 复制逻辑不动（`/<key>.txt` 的 IndexNow 标准命名
-  与 `/indexnow-key.txt` 同时提供，互不影响，搜索引擎两种核验方式都可用）；
-- 复制缺失时沿用「warn + 跳过」而非失败，保持干净构建不炸。
-
-### 4.3 无需改动的部分（明确排除）
-
-- `wrangler.toml`：`run_worker_first = true`、assets、D1/KV 绑定、routes 均正确，保持不动；
-  不应删除 `main` 改走 Pages——那是更大的形态变更，超本改动范围且会影响现有 Worker 路由。
-- `functions/api/_site/events/index.js`：实现与契约完好，不动。
-- `.github/workflows/shipsite-check.yml`：只构建不部署，与本 404 无关，不动。
-- `public/indexnow-key.txt`：内容已是合法密钥，不动。
-
-## 5. 需要修改/新增的文件清单
-
-| # | 文件 | 操作 | 说明 | 与本任务范围的关系 |
-|---|---|---|---|---|
-| 1 | `worker/worker.js` | 修改 | 增加 `/api/_site/events` 分支，import functions 模块 `default.fetch` 接线 | 在本任务 Readable/Writable 之外，需修复任务授权该路径 |
-| 2 | `scripts/build.mjs` | 修改 | 增加 public/indexnow-key.txt → dist/ 的显式可选复制 | 同上（本任务仅据 deploy-verification.md 的静态审计记录推断其现状，修复时先读全文） |
-| 3 | `docs/shipsite/changes/events-404-fix/diagnosis.md` | 新增 | 本诊断报告 | 本任务已完成写入 |
-
-后续回归验证沿用 docs/shipsite/changes/events-and-indexnow-qa/runbook.md §1/§2/§4/§5：
-GET /api/_site/events 2xx、POST 有效事件 2xx 且 D1 落库、/indexnow-key.txt 200 且内容
-trim 后等于基线密钥、三页/首页回归无回退。实测由运行时与 repository CI 执行记录，此处不自报。
-
-## 6. 诚实边界
-
-- `worker/worker.js` 与 `scripts/build.mjs` 全文不在本任务可读快照中；§2/§3 对二者的现状判断
-  分别来自 functions 文件头自述 + 线上 404 行为反推，以及 build-fallback-fix 部署验证记录的
-  静态审计结论。修复任务读取全文后若发现事实出入（例如 worker.js 已有分支但路径错误），
-  应以全文为准修正接线，而不是重复本报告的假设。
-- `scripts/r102-gen-manifest.mjs` 亦不可读；若它也涉及 public/ 复制需一并核对，但据 package.json
-  与既有审计记录，密钥复制责任在 build.mjs。
+- `worker/worker.js` 全文不在本任务可读快照中；第 1/4 节对其路由结构的描述来自线上 JSON 404
+  行为 + wrangler.toml + functions 文件自述的反推。修复任务读取全文后若发现实际路由形状不同
+  （例如已有分支但路径匹配错误、或 `not_found` JSON 兜底在别处），应以全文为准修正接线位置，
+  不必拘泥本报告的伪代码形态。
+- 本任务未做任何线上请求实测；「浏览器 POST/GET 返回 JSON 404」来自 owner 会话记录的线上事实。
