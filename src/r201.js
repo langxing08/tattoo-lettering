@@ -40,8 +40,17 @@
 
   var draws = 0;
 
+  // Event reporting funnel: the single helper module src/analytics/track.js.
+  // page_view is reported when this route's view happens (deduped in the helper
+  // if the site-wide tool.js already reported this path); placement_spin fires
+  // at the spin button, never on load.
+  var trackReady = import('/analytics/track.js').catch(function () {}).then(function () {
+    return window.tlgTrack;
+  });
+  trackReady.then(function (T) { if (T) T.pageView(); }).catch(function () {});
+
   function track(event) {
-    if (typeof window.gtag === 'function') window.gtag('event', event); // counts only, no result content (no PII)
+    trackReady.then(function (T) { if (T) T.event(event); }).catch(function () {}); // counts only, no result content (no PII)
   }
 
   // crypto RNG (§3): rejection-sampled uniform pick, no modulo bias

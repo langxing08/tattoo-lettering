@@ -1,4 +1,4 @@
-// tool.js — client-side lettering tool (P0). No network requests except /api/waitlist and (optional) GA4.
+// tool.js — client-side lettering tool (P0). No network requests except /api/waitlist and event reporting via src/analytics/track.js (POST /api/_site/events, + optional GA4 pass-through).
 (function () {
   'use strict';
   // R13.6: per-page SSR example (numbers page ships "1996"); read it from the
@@ -36,10 +36,24 @@
   function $(s, el) { return (el || document).querySelector(s); }
   function $all(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
 
-  // --- GA4 (no-op if gtag absent) ---
+  // --- event reporting: ONE funnel, src/analytics/track.js (change: analytics on the live site) ---
+  // The helper owns every report: POST /api/_site/events at the moment each event
+  // happens (key events at their user-action triggers below, page_view when this
+  // route's view actually happens) plus the GA4 pass-through when the tags loaded.
+  // The helper itself never fires on load — this wiring reports page_view.
+  var trackReady = import('/analytics/track.js').catch(function () {}).then(function () {
+    return window.tlgTrack; // undefined if the import failed — track() then reports nothing
+  });
   function track(event, params) {
-    if (typeof window.gtag === 'function') window.gtag('event', event, params || {});
+    trackReady.then(function (T) { if (T) T.event(event, params || {}); }).catch(function () {});
   }
+  // page_view — at route-change time for this MPA: when this page's view happens
+  // (DOMContentLoaded), not merely because a script evaluated.
+  function reportPageView() {
+    trackReady.then(function (T) { if (T) T.pageView(); }).catch(function () {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', reportPageView);
+  else reportPageView();
   function sourcePage() {
     return location.pathname.replace(/\/index\.html$/, '/') || '/';
   }

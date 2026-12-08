@@ -7,6 +7,14 @@ import { unicodeStyle } from '/unicode-map.js';
 
 (function () {
   'use strict';
+  // Event reporting funnel: the single helper module src/analytics/track.js.
+  // page_view is reported when this route's view happens (once the helper module
+  // is ready — never on bare script load; deduped in the helper if the site-wide
+  // tool.js already reported this path); key events fire at their triggers below.
+  var trackReady = import('/analytics/track.js').catch(function () {}).then(function () {
+    return window.tlgTrack;
+  });
+  trackReady.then(function (T) { if (T) T.pageView(); }).catch(function () {});
   var EXAMPLE = 'Maria';
   var input = document.getElementById('txt');
   var rows = Array.prototype.slice.call(document.querySelectorAll('.cprow'));
@@ -37,7 +45,7 @@ import { unicodeStyle } from '/unicode-map.js';
       var v = input.value.replace(/[\u{10000}-\u{10FFFF}]/gu, '').slice(0, 30);
       if (v !== input.value) input.value = v;
       render();
-      if (typeof window.gtag === 'function' && input.value.trim()) window.gtag('event', 'preview_triggered');
+      if (input.value.trim()) trackReady.then(function (T) { if (T) T.event('preview_triggered'); });
     });
   }
   render(); // keep live view identical to SSR markup even before first input
@@ -49,7 +57,7 @@ import { unicodeStyle } from '/unicode-map.js';
       var text = r.querySelector('.txt').textContent;
       var label = r.getAttribute('data-label') || 'style';
       function done(ok) {
-        if (ok) { toast('Copied. Paste it anywhere.'); if (typeof window.gtag === 'function') window.gtag('event', 'copy_text', { style: label }); }
+        if (ok) { toast('Copied. Paste it anywhere.'); trackReady.then(function (T) { if (T) T.event('copy_text', { style: label }); }); }
         else {
           var ta = document.createElement('textarea');
           ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
