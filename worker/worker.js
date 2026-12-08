@@ -40,6 +40,19 @@ const FEATURE_WHITELIST = new Set([
 ]);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+// Content-Security-Policy — production zone only; workers.dev preview responses
+// stay unchanged (no CSP), same surface as the preview noindex header below.
+// Allows the analytics vendors kept current in lib/site-config.json analyticsTags:
+// GA4 + GTM (googletagmanager / google-analytics), Clarity, Cloudflare Web
+// Analytics and Plausible. script-src covers the tag loaders; connect-src covers
+// the beacon/collect endpoints those tags POST to. 'self' + 'unsafe-inline'
+// preserve the site's own bundled scripts and inline JSON-LD exactly as they
+// behaved before any policy existed.
+const PRODUCTION_CSP = [
+  "script-src 'self' 'unsafe-inline' www.googletagmanager.com *.google-analytics.com *.clarity.ms static.cloudflareinsights.com cloudflareinsights.com plausible.shipsolo.io",
+  "connect-src 'self' www.googletagmanager.com *.google-analytics.com *.clarity.ms static.cloudflareinsights.com cloudflareinsights.com plausible.shipsolo.io",
+].join('; ');
+
 async function sha256Hex(s) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -75,10 +88,14 @@ export default {
     // Propagate response headers (e.g. workers.dev X-Robots-Tag set above) onto
     // static hits — env.ASSETS.fetch does not forward request headers we pass in
     // as response headers. (R9.6 P1-3; previously dead code.)
+    // Production zone additionally carries Content-Security-Policy with the
+    // analytics vendor hosts (PRODUCTION_CSP above); the workers.dev preview
+    // keeps its previous header set unchanged.
     const res = await env.ASSETS.fetch(new Request(request));
-    if (res && headers.has('X-Robots-Tag')) {
+    if (res && (headers.has('X-Robots-Tag') || !isWorkersDev)) {
       const out = new Response(res.body, res);
-      out.headers.set('X-Robots-Tag', headers.get('X-Robots-Tag'));
+      if (headers.has('X-Robots-Tag')) out.headers.set('X-Robots-Tag', headers.get('X-Robots-Tag'));
+      if (!isWorkersDev) out.headers.set('Content-Security-Policy', PRODUCTION_CSP);
       return out;
     }
     return res;
