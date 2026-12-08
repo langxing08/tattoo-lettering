@@ -40,6 +40,19 @@ const FEATURE_WHITELIST = new Set([
 ]);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+// Content-Security-Policy — production zone only; workers.dev preview responses
+// stay unchanged (no CSP), same surface as the preview noindex header below.
+// Allows the analytics vendors kept current in lib/site-config.json analyticsTags:
+// GA4 + GTM (googletagmanager / google-analytics), Clarity, Cloudflare Web
+// Analytics and Plausible. script-src covers the tag loaders; connect-src covers
+// the beacon/collect endpoints those tags POST to. 'self' + 'unsafe-inline'
+// preserve the site's own bundled scripts and inline JSON-LD exactly as they
+// behaved before any policy existed.
+const PRODUCTION_CSP = [
+  "script-src 'self' 'unsafe-inline' www.googletagmanager.com *.google-analytics.com *.clarity.ms static.cloudflareinsights.com cloudflareinsights.com plausible.shipsolo.io",
+  "connect-src 'self' www.googletagmanager.com *.google-analytics.com *.clarity.ms static.cloudflareinsights.com cloudflareinsights.com plausible.shipsolo.io",
+].join('; ');
+
 async function sha256Hex(s) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -56,6 +69,12 @@ export default {
 
     if (url.pathname === '/api/waitlist' && request.method === 'POST') {
       return handleWaitlist(request, env, headers);
+    }
+
+    // site event record（change: 统计装到正式站）— POST /api/_site/events 在下方
+    // 通用 /api/* 404 之前接管：page_view 与关键动作逐条落 shipsite_events（D1, DB）。
+    if (url.pathname === '/api/_site/events' && request.method === 'POST') {
+      return handleSiteEvent(request, env, headers);
     }
 
     // /api/* never gets trailing-slash redirects or static fallback (R9.5 P1-2)
@@ -75,10 +94,14 @@ export default {
     // Propagate response headers (e.g. workers.dev X-Robots-Tag set above) onto
     // static hits — env.ASSETS.fetch does not forward request headers we pass in
     // as response headers. (R9.6 P1-3; previously dead code.)
+    // Production zone additionally carries Content-Security-Policy with the
+    // analytics vendor hosts (PRODUCTION_CSP above); the workers.dev preview
+    // keeps its previous header set unchanged.
     const res = await env.ASSETS.fetch(new Request(request));
-    if (res && headers.has('X-Robots-Tag')) {
+    if (res && (headers.has('X-Robots-Tag') || !isWorkersDev)) {
       const out = new Response(res.body, res);
-      out.headers.set('X-Robots-Tag', headers.get('X-Robots-Tag'));
+      if (headers.has('X-Robots-Tag')) out.headers.set('X-Robots-Tag', headers.get('X-Robots-Tag'));
+      if (!isWorkersDev) out.headers.set('Content-Security-Policy', PRODUCTION_CSP);
       return out;
     }
     return res;
@@ -135,4 +158,59 @@ async function handleWaitlist(request, env, outHeaders) {
     return new Response(JSON.stringify({ error: 'server_error' }), { status: 500, headers: outHeaders });
   }
   return ok(); // 重复邮箱同一成功响应（防枚举）
+}
+
+// ===== site event record（change: 统计装到正式站, task_80deff53c9b845df8611）=====
+// POST /api/_site/events — 每条被接受的事件写入一行 shipsite_events
+//（表结构见 migrations/0001_shipsite_events.sql；read_plan owner-accounts.md 'Events'）。
+// 站内上报 helper 在每个动作发生的当下逐条 POST（page_view + 关键动作），
+// 绝不在页面加载时批量补发。
+//   body: { name: 'page_view', path: '/some/page/', props?: {…} }
+//   → 200 { ok: true, id: 'evt_<16 hex>' } | 400 invalid_request | 500 server_error
+// 校验为格式校验（name/path 形状 + props 上限），不写死事件名清单——事件集合
+// 由客户端 helper 增长时无需改动本路由；occurred_at 取服务端时钟。
+const EVENT_NAME_RE = /^[a-z0-9_]{1,64}$/;  // 小写 snake_case 事件名（page_view…）
+const EVENT_PATH_RE = /^\/[^\s]{0,200}$/;   // 站内路径：'/' 开头，无空白
+const EVENT_PROPS_MAX = 2048;               // props 序列化后上限（字符）
+
+async function handleSiteEvent(request, env, outHeaders) {
+  outHeaders.set('Content-Type', 'application/json; charset=utf-8');
+
+  let body;
+  try { body = await request.json(); } catch { return new Response(JSON.stringify({ error: 'invalid_request' }), { status: 400, headers: outHeaders }); }
+
+  const name = String(body.name || '').trim();
+  const path = String(body.path || '').trim();
+  if (!EVENT_NAME_RE.test(name) || !EVENT_PATH_RE.test(path)) {
+    return new Response(JSON.stringify({ error: 'invalid_request' }), { status: 400, headers: outHeaders });
+  }
+
+  // props：可选 JSON 对象 → 以 JSON 字符串存入 TEXT 列；非对象或超限直接拒绝，
+  // 不静默截断（坏数据比缺数据更难排查）。
+  let props = null;
+  if (body.props != null) {
+    if (typeof body.props !== 'object' || Array.isArray(body.props)) {
+      return new Response(JSON.stringify({ error: 'invalid_request' }), { status: 400, headers: outHeaders });
+    }
+    props = JSON.stringify(body.props);
+    if (props.length > EVENT_PROPS_MAX) {
+      return new Response(JSON.stringify({ error: 'invalid_request' }), { status: 400, headers: outHeaders });
+    }
+  }
+
+  // id：8 字节 crypto 随机 → 16 位 hex，前缀 'evt_'；occurred_at：服务端 ISO UTC
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
+  const id = 'evt_' + hex;
+  const occurredAt = new Date().toISOString();
+
+  try {
+    await env.DB.prepare('INSERT INTO shipsite_events (id, name, path, props, occurred_at) VALUES (?, ?, ?, ?, ?)')
+      .bind(id, name, path, props, occurredAt).run();
+  } catch (e) {
+    return new Response(JSON.stringify({ error: 'server_error' }), { status: 500, headers: outHeaders });
+  }
+  return new Response(JSON.stringify({ ok: true, id }), { status: 200, headers: outHeaders });
 }
