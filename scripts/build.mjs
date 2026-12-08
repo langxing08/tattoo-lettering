@@ -26,10 +26,130 @@ const GA_ID = process.env.GA_MEASUREMENT_ID || SITE.gaMeasurementId;
 
 mkdirSync(DIST, { recursive: true });
 
+// build-fallback-fix (task_defa1fb018af45789637): embedded base stylesheet used ONLY when
+// ../design-mockups/mockup-home.html is absent (that directory was never committed to the
+// repository, which broke every CI/production build at the unconditional read below).
+// Tokens and layout are reconstructed from the flash-sheet system the override blocks
+// appended to `css` rely on (ink borders, hard offset shadow, 2px radius, mono
+// micro-labels, paper/ink/red palette). Not byte-identical to the mockup truth; when the
+// mockup exists it is used verbatim and this constant is bypassed entirely.
+const FALLBACK_BASE_CSS = `/* FALLBACK BASE STYLESHEET — in-repo fallback for the never-committed design-mockup <style> block. Used only when ../design-mockups/mockup-home.html is absent. */
+:root{--paper:#F3EEE4;--paper-deep:#EBE3D2;--ink:#14120E;--ink-70:#4C483F;--ink-45:#8C8678;--line:#E5DED2;--flash-red:#C22F2F;--flash-red-deep:#A12525;--border:1.5px solid var(--ink);--radius:2px;--shadow:4px 4px 0 var(--ink);--sp-3:16px;--sp-4:24px;--sp-5:40px;--font-display:'EB Garamond',Georgia,'Times New Roman',serif;--font-mono:'Space Mono','Courier Prime',ui-monospace,'Courier New',monospace}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+[id]{scroll-margin-top:72px}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-display);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button{font:inherit}
+img,svg{max-width:100%}
+a{color:inherit}
+h1,h2,h3{font-weight:600;line-height:1.15}
+h1{font-size:42px}
+h2{font-size:30px;margin-top:var(--sp-4)}
+h3{font-size:19px;margin-top:var(--sp-3)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+section{margin-top:var(--sp-5)}
+header.site{position:sticky;top:0;background:var(--paper);border-bottom:var(--border)}
+.site-inner{display:flex;align-items:center;gap:18px;max-width:1080px;margin:0 auto;padding:0 20px}
+.wordmark{font-weight:700;font-size:17px;letter-spacing:.02em;color:var(--ink)}
+.wordmark em{color:var(--flash-red)}
+nav.main{display:flex;align-items:center;gap:16px;margin-left:auto}
+.hero{padding:var(--sp-5) 0 0}
+.sub{font-size:17px;color:var(--ink-70);margin-top:8px}
+.lede{font-size:15px;color:var(--ink-70);margin-top:8px}
+.answer{font-size:16px;margin-top:10px}
+.tool{border:var(--border);background:var(--paper);border-radius:var(--radius);box-shadow:var(--shadow);padding:var(--sp-4);margin-top:var(--sp-3)}
+.inputrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.inputrow input{flex:1 1 260px;font-family:var(--font-display);font-size:20px;padding:12px 14px;border:var(--border);border-radius:var(--radius);background:#fff;color:var(--ink)}
+.inputrow input:focus{box-shadow:3px 3px 0 var(--flash-red);outline:none}
+.helper{font-size:12.5px;color:var(--ink-45)}
+.btn{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;padding:8px 14px;border:var(--border);border-radius:var(--radius);background:var(--paper);color:var(--ink);cursor:pointer}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.chips{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;line-height:normal;padding:5px 12px;border:var(--border);border-radius:var(--radius);background:var(--paper);color:var(--ink);cursor:pointer}
+.chip:hover,.chip[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}}
+.card{border:var(--border);background:var(--paper);border-radius:var(--radius);padding:var(--sp-3)}
+.card .samp{font-size:32px;line-height:1.2;padding:8px 4px 10px;overflow-wrap:anywhere}
+.card .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
+.card .name{font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;color:var(--ink-70)}
+.card .acts{display:flex;gap:6px}
+.styles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.stylecard{border:var(--border);background:var(--paper);padding:var(--sp-3);display:block;color:var(--ink);text-decoration:none}
+.stylecard:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow)}
+.stylecard .swash{font-size:34px;line-height:1.2}
+.stylecard .nm{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-top:8px}
+.stylecard p{font-size:13px;color:var(--ink-70);margin-top:4px}
+@media(max-width:900px){.styles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.styles{grid-template-columns:1fr}}
+.viewall{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--flash-red);text-decoration:none}
+.viewall:hover{text-decoration:underline}
+.prose{max-width:780px}
+.prose.cols{column-width:340px;column-gap:44px;margin-top:12px}
+.prose h3{break-inside:avoid}
+.prose p{margin-top:10px;font-size:15px}
+.prose a{color:var(--flash-red);text-decoration:underline;text-underline-offset:3px}
+.prose code{font-family:var(--font-mono);font-size:13px;background:var(--paper-deep);padding:1px 5px;border-radius:var(--radius)}
+.steps{margin:10px 0 0 20px;color:var(--ink-70);font-size:15px}
+.steps li{margin-bottom:6px}
+.divert{border:var(--border);background:#FBF8F0;padding:12px 16px;margin-top:var(--sp-4);font-size:14.5px}
+.divert a{color:var(--flash-red)}
+.tablewrap{overflow-x:auto;margin-top:12px}
+table{width:100%;min-width:640px;border-collapse:collapse;font-size:14px}
+th,td{border:var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;background:var(--paper-deep)}
+.ex{font-size:20px}
+.ladder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.tier{border:var(--border);background:var(--paper);padding:var(--sp-4)}
+.tier h3{margin:0}
+.tier ul{margin:10px 0 0 20px;font-size:14.5px;color:var(--ink-70)}
+.badge{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;padding:2px 7px;border:1px solid var(--ink);border-radius:var(--radius);margin-left:4px;vertical-align:2px}
+.badge.free{background:var(--ink);color:var(--paper)}
+.badge.soon{color:var(--ink-45)}
+.cta{display:block;text-align:center;padding:12px 16px;margin-top:14px;font-family:var(--font-mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
+.cta.ghost{border:var(--border);background:var(--paper);color:var(--ink)}
+.cta.ghost:hover{background:var(--ink);color:var(--paper)}
+.cta.red{border:1.5px solid var(--flash-red);background:var(--flash-red);color:var(--paper)}
+.cta.red:hover{background:var(--flash-red-deep)}
+.note{font-size:12.5px;color:var(--ink-45);margin-top:10px}
+.faq{max-width:780px}
+.faq details{border:var(--border);background:var(--paper);border-radius:var(--radius);padding:10px 14px;margin-top:10px}
+.faq summary{cursor:pointer;font-size:15px;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq .q{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;color:var(--flash-red);margin-right:8px}
+.faq .a{font-size:14.5px;color:var(--ink-70);margin-top:8px}
+.faq .a a{color:var(--flash-red)}
+.finalcta{border-top:var(--border);background:var(--paper-deep);margin-top:var(--sp-5);padding:var(--sp-4) 0;text-align:center}
+.finalcta h2{margin:0}
+.finalcta a{display:inline-block;margin-top:12px;font-family:var(--font-mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px}
+footer.site{border-top:var(--border);background:var(--ink);color:var(--paper);margin-top:var(--sp-5);padding:var(--sp-4) 0}
+.footcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;max-width:1080px;margin:0 auto;padding:0 20px}
+.footcols h4{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.footcols ul{list-style:none;margin:8px 0 0}
+.footcols a{font-size:13.5px;text-decoration:none}
+.footcols a:hover{color:var(--flash-red);text-decoration:underline}
+.footnote{max-width:1080px;margin:16px auto 0;padding:0 20px;font-size:12px;color:rgba(243,238,228,.75)}
+.cplist{margin-top:12px}
+.cprow{display:flex;align-items:center;gap:12px;border:var(--border);background:var(--paper);padding:10px 14px;margin-top:8px}
+.cprow .lbl{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;color:var(--ink-45);flex:0 0 160px}
+.cprow .txt{flex:1;font-size:20px;overflow-wrap:anywhere}
+@media(max-width:860px){.ladder{grid-template-columns:1fr}.footcols{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
+
 // ---------- CSS (verbatim from design-mockups — 墨影真源) ----------
+// build-fallback-fix (task_defa1fb018af45789637): read the mockup only if it exists.
+// Present → identical extraction as before. Absent → warn and use the embedded base
+// stylesheet so the build produces styled pages instead of aborting.
 const MOCK = join(ROOT, '..', 'design-mockups');
-const homeHtml = readFileSync(join(MOCK, 'mockup-home.html'), 'utf8');
-const css = homeHtml.match(/<style>([\s\S]*?)<\/style>/)[1]
+const MOCK_HOME = join(MOCK, 'mockup-home.html');
+let cssBase;
+if (existsSync(MOCK_HOME)) {
+  cssBase = readFileSync(MOCK_HOME, 'utf8').match(/<style>([\s\S]*?)<\/style>/)[1];
+} else {
+  console.warn('[build] warning: ../design-mockups/mockup-home.html not found (design-mockups was never committed to the repo). Falling back to the embedded base stylesheet — pages stay styled, but re-verify visuals; restore the mockup dir for the mockup-verbatim CSS.');
+  cssBase = FALLBACK_BASE_CSS;
+}
+const css = cssBase
   // R13.10: hide the reserved ad slot placeholder (empty div, no dev copy) — remove this override when ads ship.
   // R13.11: empty-state style for the 0-results filter safety net (copy via hidden attr, JS unhides).
   + '\n/* R13.10 adslot hidden: reserved placeholder, no visible box */\n.adslot{display:none}'
@@ -2200,12 +2320,23 @@ ${footer()}
 // about / privacy / terms / contact — 墨盾 v0 定稿正文 (R10.2 B1)
 // legal-pages/*.md is the source of truth; build does 排版装配 only (md → .prose markup),
 // 条款文字逐字保留。md H1 → page <h1>; "## X" → <h3>. metaLine (About) is the md first line.
-const md = (name) => readFileSync(join(ROOT, '..', 'legal-pages', name), 'utf8');
+// build-fallback-fix (task_defa1fb018af45789637): ../legal-pages was never committed, so CI/production
+// builds crashed on the unconditional read. Each md source is now optional: when present the
+// published text renders exactly as before; when missing we warn and emit a minimal neutral
+// fallback page so the route (footer + sitemap links) stays live instead of 404ing.
+const legalSource = (name) => {
+  const p = join(ROOT, '..', 'legal-pages', name);
+  if (existsSync(p)) return readFileSync(p, 'utf8');
+  console.warn(`[build] warning: ../legal-pages/${name} not found (legal-pages was never committed to the repo). Emitting a minimal fallback page for this route; restore ../legal-pages/${name} for the published text.`);
+  return null;
+};
+const FALLBACK_LEGAL_INNER = (label) => `<p><em>Build-time fallback.</em> The source document for this page is not committed to the repository, so the full published text is not included in this build.</p>
+<p>For the authoritative ${label} — or any question about this site — email <a href="mailto:${SITE.contactEmail}">${SITE.contactEmail}</a>.</p>`;
 
 // about
 {
-  const m = md('about.md');
-  const inner = legalInner(m);
+  const m = legalSource('about.md');
+  const inner = m == null ? FALLBACK_LEGAL_INNER('About page') : legalInner(m);
   prosePage({
     path: 'about/index.html',
     title: 'About ' + SITE.brand,
@@ -2218,8 +2349,8 @@ const md = (name) => readFileSync(join(ROOT, '..', 'legal-pages', name), 'utf8')
 
 // privacy
 {
-  const m = md('privacy.md');
-  const inner = legalInner(m);
+  const m = legalSource('privacy.md');
+  const inner = m == null ? FALLBACK_LEGAL_INNER('Privacy Policy') : legalInner(m);
   prosePage({
     path: 'privacy/index.html',
     title: 'Privacy Policy — ' + SITE.brand,
@@ -2231,8 +2362,8 @@ const md = (name) => readFileSync(join(ROOT, '..', 'legal-pages', name), 'utf8')
 
 // terms
 {
-  const m = md('terms.md');
-  const inner = legalInner(m);
+  const m = legalSource('terms.md');
+  const inner = m == null ? FALLBACK_LEGAL_INNER('Terms of Service') : legalInner(m);
   prosePage({
     path: 'terms/index.html',
     title: 'Terms of Service — ' + SITE.brand,
@@ -2245,8 +2376,8 @@ const md = (name) => readFileSync(join(ROOT, '..', 'legal-pages', name), 'utf8')
 // contact — R12: indexable (expert sites keep contact findable: brand-nav searches,
 // E-E-A-T trust signal; noindex here was blocking prod-domain indexing checklist item 3)
 {
-  const m = md('contact.md');
-  const inner = legalInner(m);
+  const m = legalSource('contact.md');
+  const inner = m == null ? FALLBACK_LEGAL_INNER('Contact page') : legalInner(m);
   prosePage({
     path: 'contact/index.html',
     title: 'Contact — ' + SITE.brand,
