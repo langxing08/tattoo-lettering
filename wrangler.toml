@@ -1,12 +1,21 @@
 name = "tattoo-lettering-app"
 main = "worker/worker.js"
 compatibility_date = "2026-09-01"
+# API 入口链（events-404-fix）：main 指向的 Worker 在 /api/_site/events 分支挂载
+# functions/api/_site/events/index.js（env 透传，D1 绑定见下方 binding = "DB"）；
+# 接线代码与本地 wrangler dev 验证步骤见 functions/api/_site/events/README.md。
 
 # 域名已购回填（2026-10-08, tattooletter.site, 注册商 Spaceship; Cloudflare 接入方案 R11 由墨枢定夺）
 # R12 生产发布：zone d265836b4424135dc1b2f9b58f54b291 已建，NS 待老板在 Spaceship 切换后激活
+# task_162be759fa15489bba19：API 子树显式路由。/api/*（含 /api/_site/events 与
+# /api/health）必须命中 Worker 才可能被服务；站点级 pattern 本已覆盖 /api/*，这里
+# 再显式列出同指本 Worker（无行为差异），防止站点级 pattern 被误收窄时 API 掉出
+# Worker（events-404 事故的部署侧保险）。
 routes = [
   { pattern = "tattooletter.site/*", zone_name = "tattooletter.site" },
-  { pattern = "www.tattooletter.site/*", zone_name = "tattooletter.site" }
+  { pattern = "www.tattooletter.site/*", zone_name = "tattooletter.site" },
+  { pattern = "tattooletter.site/api/*", zone_name = "tattooletter.site" },
+  { pattern = "www.tattooletter.site/api/*", zone_name = "tattooletter.site" }
 ]
 # R12: keep workers.dev preview reachable (boss tests there; only live URL until NS switch)
 workers_dev = true
