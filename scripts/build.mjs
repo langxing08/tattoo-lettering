@@ -2321,13 +2321,24 @@ ${footer()}
 // legal-pages/*.md is the source of truth; build does 排版装配 only (md → .prose markup),
 // 条款文字逐字保留。md H1 → page <h1>; "## X" → <h3>. metaLine (About) is the md first line.
 // build-fallback-fix (task_defa1fb018af45789637): ../legal-pages was never committed, so CI/production
-// builds crashed on the unconditional read. Each md source is now optional: when present the
-// published text renders exactly as before; when missing we warn and emit a minimal neutral
-// fallback page so the route (footer + sitemap links) stays live instead of 404ing.
+// builds crashed on the unconditional read → reads became optional (existsSync guard, never throws).
+// task_03c4f51d936346adaa78: the minimal "build-time fallback" placeholder page is superseded by the
+// published about/privacy/terms/contact copy solidified into the repo at content/legal-fallback/.
+// Read order per legal route (checked per file, so a partial ../legal-pages only falls back per file):
+//   1. ../legal-pages/<name> exists → use it verbatim (output identical to before, unchanged);
+//   2. content/legal-fallback/<name> exists → warn, use the in-repo published copy
+//      ({{CONTACT_EMAIL}} is substituted from SITE config at build time);
+//   3. neither exists → warn and emit the minimal neutral placeholder (route stays live, no 404).
+const LEGAL_FALLBACK_DIR = join(ROOT, 'content', 'legal-fallback');
 const legalSource = (name) => {
   const p = join(ROOT, '..', 'legal-pages', name);
   if (existsSync(p)) return readFileSync(p, 'utf8');
-  console.warn(`[build] warning: ../legal-pages/${name} not found (legal-pages was never committed to the repo). Emitting a minimal fallback page for this route; restore ../legal-pages/${name} for the published text.`);
+  const fb = join(LEGAL_FALLBACK_DIR, name);
+  if (existsSync(fb)) {
+    console.warn(`[build] warning: ../legal-pages/${name} not found — using the in-repo fallback copy content/legal-fallback/${name}. Restore ../legal-pages/${name} to override it.`);
+    return readFileSync(fb, 'utf8').replace(/\{\{CONTACT_EMAIL\}\}/g, SITE.contactEmail || '');
+  }
+  console.warn(`[build] warning: ../legal-pages/${name} not found (legal-pages was never committed to the repo) and content/legal-fallback/${name} is missing. Emitting a minimal fallback page for this route; restore either source for the real text.`);
   return null;
 };
 const FALLBACK_LEGAL_INNER = (label) => `<p><em>Build-time fallback.</em> The source document for this page is not committed to the repository, so the full published text is not included in this build.</p>
