@@ -8,6 +8,8 @@
     "manifest": "node scripts/r102-gen-manifest.mjs",
     "build": "node scripts/r102-gen-manifest.mjs && node scripts/build.mjs && node -e \"require('fs').copyFileSync('public/indexnow-key.txt','dist/indexnow-key.txt');console.log('copied public/indexnow-key.txt -> dist/indexnow-key.txt')\"",
     "verify": "node scripts/verify.mjs",
+    "verify:live": "python3 build-evidence/events404-qa.py",
+    "deploy": "npm run build && npx -y wrangler@4.129.1 deploy",
     "dev": "wrangler dev"
   }
 }

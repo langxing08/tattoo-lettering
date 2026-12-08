@@ -1,0 +1,90 @@
+name: ShipSite Deploy
+run-name: Deploy Worker to tattooletter.site (${{ github.sha }})
+
+# events-404-fix 根因修复（docs/shipsite/changes/events-404-fix/diagnosis-r3.md §3）：
+# 本仓库此前没有任何合并后的自动部署通道——唯一 workflow 只做检查（never deploys），
+# 正式 Worker 停留在不含 /api/_site/events 分支的旧手工部署产物上，因此无论合并多少
+# 轮修复，线上始终 404。本 workflow 在 main 更新时执行：
+#   1. 构建静态产物（npm run build，public/indexnow-key.txt 原样拷入 dist/）；
+#   2. 部署前守卫：确认 worker/worker.js 已接线 /api/_site/events，否则拒绝上线
+#      （不再发布注定 404 的版本，落实 diagnosis-r3 §5 步骤 0）；
+#   3. npx wrangler deploy：Worker + assets + D1(DB)/KV 绑定 + 路由（见 wrangler.toml）；
+#   4. 发布后实测（非仅构建通过）：build-evidence/events404-qa.py 打正式站——
+#      POST /api/_site/events 2xx 且写入 D1、GET 健康 2xx、/indexnow-key.txt 200、
+#      首页/sitemap 全量页面 200；任一失败本 workflow 变红。
+#
+# 一次性前置条件（仓库外）：GitHub Settings → Secrets and variables → Actions 配置
+# CLOUDFLARE_API_TOKEN 与 CLOUDFLARE_ACCOUNT_ID。凭据只存 Secrets，绝不写入仓库；
+# 缺密钥时本 workflow 立即失败并给出提示，绝不伪造部署成功（r173 把失败留档当上线
+# 证据的教训）。
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, deploy, verify live
+    runs-on: ${{ vars.SHIPSITE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Fail fast when Cloudflare credentials are missing
+        env:
+          HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          HAS_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != "true" ] || [ "$HAS_ACCOUNT" != "true" ]; then
+            echo "::error::缺少仓库密钥 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID（Settings → Secrets and variables → Actions）。没有凭据不会执行部署，也绝不伪造成功——配置后重跑本 workflow 即可真正上线。"
+            exit 1
+          fi
+
+      - name: Install dependencies if any
+        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund || true
+
+      - name: Pre-deploy guard — entry must wire /api/_site/events
+        run: |
+          if ! grep -q "/api/_site/events" worker/worker.js; then
+            echo "::error::worker/worker.js 未包含 /api/_site/events 接线分支，上线后仍会 404；按 functions/api/_site/events/README.md §2 补一行挂载并合并后重跑。"
+            exit 1
+          fi
+
+      - name: Build static assets (dist/)
+        run: npm run build
+
+      - name: Deploy Worker + assets + bindings to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx -y wrangler@4.129.1 deploy
+
+      - name: Record deployment evidence in the run log
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx -y wrangler@4.129.1 deployments list
+
+      - name: Probe /api/health (warning-only until a worker/** change lands it)
+        run: |
+          code=$(curl -sS -o /tmp/health-body.json -w '%{http_code}' https://tattooletter.site/api/health || true)
+          echo "GET /api/health -> ${code} $(cat /tmp/health-body.json 2>/dev/null || true)"
+          if [ "${code}" != "200" ]; then
+            echo "::warning::/api/health 未返回 200：该入口需授权 worker/**（或新增 functions/api/health/**）的任务补挂载，不在本部署配置任务的可改路径内。"
+          fi
+
+      - name: Post-deploy live QA — events writable + pages regression
+        run: python3 build-evidence/events404-qa.py https://tattooletter.site
