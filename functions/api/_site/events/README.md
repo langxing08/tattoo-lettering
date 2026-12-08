@@ -15,6 +15,12 @@
 
 ## 2. 必需的接线（worker/worker.js —— 不在本任务 Readable/Writable 范围）
 
+> **第四轮更新（task_1d1a7b82e10141fa8aae）**：接线已由 `functions/api/_middleware.js` 落地——
+> wrangler.toml 的 main 改指该文件，它在入口最前精确分流 `/api/_site/events`（先于任何静态
+> 资源 fallback 与 `/api/**` JSON 兜底），其余全部请求逐字委托给既有 `worker/worker.js`
+> （文件本身零改动）。本节方案降级为备选：日后若授权 worker/**，可将分流收编回 worker.js
+> 并还原 main。
+
 在 `worker/worker.js` 的 `fetch(request, env)` 内、任何 `env.ASSETS.fetch(...)` 回退之前加入：
 
 ```js
