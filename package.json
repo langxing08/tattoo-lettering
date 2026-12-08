@@ -6,7 +6,7 @@
   "scripts": {
     "fonts": "node scripts/fetch-fonts.mjs",
     "manifest": "node scripts/r102-gen-manifest.mjs",
-    "build": "node scripts/r102-gen-manifest.mjs && node scripts/build.mjs",
+    "build": "node scripts/r102-gen-manifest.mjs && node scripts/build.mjs && node -e \"require('fs').copyFileSync('public/indexnow-key.txt','dist/indexnow-key.txt');console.log('copied public/indexnow-key.txt -> dist/indexnow-key.txt')\"",
     "verify": "node scripts/verify.mjs",
     "dev": "wrangler dev"
   }

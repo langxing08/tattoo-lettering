@@ -94,6 +94,416 @@ jobs:
             ~/.cache/ms-playwright
           key: ${{ steps.qa-cache.outputs.cache-primary-key }}
 
+  # Local wrangler pre-verification for chg_01802ca3974d425baabd: the two
+  # endpoints that 404'd in production (POST /api/_site/events and
+  # GET /indexnow-key.txt) must be reachable in a local `wrangler dev` of the
+  # merged source before a version passes the gate. Local mode needs no
+  # Cloudflare credentials: D1/KV bindings from wrangler.toml are simulated
+  # locally and the site_events table self-heals on first write (see
+  # functions/api/_site/events/README.md §3).
+  preflight:
+    name: Local wrangler pre-verification
+    if: ${{ inputs.session == '' }}
+    runs-on: ${{ vars.SHIPSITE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Restore downloaded packages
+        id: npm-cache
+        if: ${{ runner.environment == 'github-hosted' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.npm
+          key: shipsite-npm-${{ runner.os }}-${{ hashFiles('repo/package-lock.json') }}
+          restore-keys: shipsite-npm-${{ runner.os }}-
+      - name: Install dependencies and build the merged source
+        working-directory: repo
+        run: |
+          npm ci
+          npm run build
+      - name: Assert the build output contains indexnow-key.txt
+        working-directory: repo
+        shell: bash
+        run: |
+          test -f dist/indexnow-key.txt || { echo "dist/indexnow-key.txt missing from build output" >&2; exit 1; }
+          grep -Eq '^[0-9a-f]{32}[[:space:]]*
+  # a checkout it can install packages in, build, and open in a browser. This
+  # job is that working copy: a checkout of this repository with the version
+  # being worked on laid over it. It runs the commands the engineer sends and
+  # reports their output, until the engineer is done or ShipSite has been
+  # quiet for five minutes. The engineer works here the way you would with a coding
+  # agent of your own: it can commit and push to a shipsite/ branch of this
+  # repository, and it operates your Cloudflare account with the access you
+  # gave ShipSite (it asks ShipSite for a short-lived token; none is stored
+  # in this repository).
+  session:
+    name: Engineer session
+    if: ${{ inputs.session != '' && inputs.session != 'read' }}
+    runs-on: ${{ vars.SHIPSITE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 330
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          fetch-depth: 50
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Restore downloaded packages
+        id: npm-cache
+        if: ${{ runner.environment == 'github-hosted' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.npm
+          key: shipsite-npm-${{ runner.os }}-${{ hashFiles('repo/package-lock.json') }}
+          restore-keys: shipsite-npm-${{ runner.os }}-
+      - name: Restore the checker and its browser
+        id: qa-cache
+        if: ${{ runner.environment == 'github-hosted' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.shipsite/qa
+            ~/.cache/ms-playwright
+          key: shipsite-qa-${{ runner.os }}-${{ runner.arch }}-1.8.70
+      - name: Name this week's cache entry
+        id: cache-week
+        shell: bash
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - name: Restore the site's build caches
+        id: site-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            repo/.next/cache
+            repo/.cache/shipsite-check/tsc.tsbuildinfo
+            repo/.cache/shipsite-check/ruler-routes.json
+          key: shipsite-site-${{ runner.os }}-${{ hashFiles('repo/package-lock.json') }}-${{ steps.cache-week.outputs.week }}
+          restore-keys: |
+            shipsite-site-${{ runner.os }}-${{ hashFiles('repo/package-lock.json') }}-
+            shipsite-site-${{ runner.os }}-
+      - name: Run the ShipSite engineer session
+        env:
+          SHIPSITE_REPO_DIR: ${{ github.workspace }}/repo
+          SHIPSITE_CHECK_ID: ${{ inputs.check_id }}
+          SHIPSITE_VERSION_ID: ${{ inputs.version_id }}
+        run: npx -y --package https://shipsite.ai/link/shipsite-link-1.8.70.tgz shipsite-link --agent-session
+      - name: See what is worth keeping
+        id: keep
+        if: ${{ always() && runner.environment == 'github-hosted' }}
+        shell: bash
+        run: |
+          if [ -d ~/.npm/_cacache ]; then echo "npm=1" >> "$GITHUB_OUTPUT"; fi
+          if [ -f ~/.shipsite/qa/qa-runtime/.installed-browser ] && [ -d ~/.cache/ms-playwright ]; then echo "qa=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Keep downloaded packages
+        if: ${{ always() && steps.keep.outputs.npm == '1' && steps.npm-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.npm
+          key: ${{ steps.npm-cache.outputs.cache-primary-key }}
+      - name: Keep the checker and its browser
+        if: ${{ always() && steps.keep.outputs.qa == '1' && steps.qa-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.shipsite/qa
+            ~/.cache/ms-playwright
+          key: ${{ steps.qa-cache.outputs.cache-primary-key }}
+      - name: Keep the site's build caches
+        if: ${{ always() && steps.site-cache.outputs.cache-hit != 'true' && hashFiles('repo/.next/cache/**') != '' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            repo/.next/cache
+            repo/.cache/shipsite-check/tsc.tsbuildinfo
+            repo/.cache/shipsite-check/ruler-routes.json
+          key: ${{ steps.site-cache.outputs.cache-primary-key }}
+
+  # The same working copy for ShipSite's tester and for the site's deploy
+  # agent, which deploys a version from its commit with your Cloudflare
+  # access. Neither changes this repository, so this job can only read it:
+  # its checkout fetches the version's commit, and the commands it runs get
+  # no repository credential at all.
+  read-session:
+    name: Read-only session
+    if: ${{ inputs.session == 'read' }}
+    runs-on: ${{ vars.SHIPSITE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          fetch-depth: 50
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Restore downloaded packages
+        id: npm-cache
+        if: ${{ runner.environment == 'github-hosted' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.npm
+          key: shipsite-npm-${{ runner.os }}-${{ hashFiles('repo/package-lock.json') }}
+          restore-keys: shipsite-npm-${{ runner.os }}-
+      - name: Restore the checker and its browser
+        id: qa-cache
+        if: ${{ runner.environment == 'github-hosted' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.shipsite/qa
+            ~/.cache/ms-playwright
+          key: shipsite-qa-${{ runner.os }}-${{ runner.arch }}-1.8.70
+      - name: Run the ShipSite read-only session
+        env:
+          SHIPSITE_REPO_DIR: ${{ github.workspace }}/repo
+          SHIPSITE_CHECK_ID: ${{ inputs.check_id }}
+          SHIPSITE_VERSION_ID: ${{ inputs.version_id }}
+          SHIPSITE_SESSION_REPOSITORY_ACCESS: read
+        run: npx -y --package https://shipsite.ai/link/shipsite-link-1.8.70.tgz shipsite-link --agent-session
+      - name: See what is worth keeping
+        id: keep
+        if: ${{ always() && runner.environment == 'github-hosted' }}
+        shell: bash
+        run: |
+          if [ -d ~/.npm/_cacache ]; then echo "npm=1" >> "$GITHUB_OUTPUT"; fi
+          if [ -f ~/.shipsite/qa/qa-runtime/.installed-browser ] && [ -d ~/.cache/ms-playwright ]; then echo "qa=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Keep downloaded packages
+        if: ${{ always() && steps.keep.outputs.npm == '1' && steps.npm-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.npm
+          key: ${{ steps.npm-cache.outputs.cache-primary-key }}
+      - name: Keep the checker and its browser
+        if: ${{ always() && steps.keep.outputs.qa == '1' && steps.qa-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.shipsite/qa
+            ~/.cache/ms-playwright
+          key: ${{ steps.qa-cache.outputs.cache-primary-key }}
+ dist/indexnow-key.txt || { echo "dist/indexnow-key.txt is not a 32-hex IndexNow key" >&2; exit 1; }
+      - name: Boot local wrangler dev
+        working-directory: repo
+        run: |
+          npx wrangler@latest dev --port 8787 > wrangler-dev.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8787/; then
+              echo "wrangler dev ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "wrangler dev did not become ready within 120s" >&2
+          tail -n 50 wrangler-dev.log >&2 || true
+          exit 1
+      - name: Pre-verify POST /api/_site/events returns 2xx
+        run: |
+          code=$(curl -sS -o /tmp/events-body.json -w '%{http_code}' \
+            -X POST http://127.0.0.1:8787/api/_site/events \
+            -H 'Content-Type: application/json' \
+            --data '{"name":"page_view","path":"/","session":"ci-preflight","meta":{"source":"shipsite-check"}}')
+          echo "POST /api/_site/events -> HTTP $code"
+          cat /tmp/events-body.json; echo
+          if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+            echo "expected 2xx from POST /api/_site/events" >&2
+            exit 1
+          fi
+          grep -q '"ok":true' /tmp/events-body.json || { echo "unexpected response body from events endpoint" >&2; exit 1; }
+      - name: Pre-verify GET /indexnow-key.txt returns 200 with a usable key
+        run: |
+          code=$(curl -sS -o /tmp/indexnow-key.txt -w '%{http_code}' \
+            http://127.0.0.1:8787/indexnow-key.txt)
+          echo "GET /indexnow-key.txt -> HTTP $code"
+          if [ "$code" != "200" ]; then
+            echo "expected 200 from GET /indexnow-key.txt" >&2
+            exit 1
+          fi
+          grep -Eq '^[0-9a-f]{32}[[:space:]]*
+  # a checkout it can install packages in, build, and open in a browser. This
+  # job is that working copy: a checkout of this repository with the version
+  # being worked on laid over it. It runs the commands the engineer sends and
+  # reports their output, until the engineer is done or ShipSite has been
+  # quiet for five minutes. The engineer works here the way you would with a coding
+  # agent of your own: it can commit and push to a shipsite/ branch of this
+  # repository, and it operates your Cloudflare account with the access you
+  # gave ShipSite (it asks ShipSite for a short-lived token; none is stored
+  # in this repository).
+  session:
+    name: Engineer session
+    if: ${{ inputs.session != '' && inputs.session != 'read' }}
+    runs-on: ${{ vars.SHIPSITE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 330
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          fetch-depth: 50
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Restore downloaded packages
+        id: npm-cache
+        if: ${{ runner.environment == 'github-hosted' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.npm
+          key: shipsite-npm-${{ runner.os }}-${{ hashFiles('repo/package-lock.json') }}
+          restore-keys: shipsite-npm-${{ runner.os }}-
+      - name: Restore the checker and its browser
+        id: qa-cache
+        if: ${{ runner.environment == 'github-hosted' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.shipsite/qa
+            ~/.cache/ms-playwright
+          key: shipsite-qa-${{ runner.os }}-${{ runner.arch }}-1.8.70
+      - name: Name this week's cache entry
+        id: cache-week
+        shell: bash
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - name: Restore the site's build caches
+        id: site-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            repo/.next/cache
+            repo/.cache/shipsite-check/tsc.tsbuildinfo
+            repo/.cache/shipsite-check/ruler-routes.json
+          key: shipsite-site-${{ runner.os }}-${{ hashFiles('repo/package-lock.json') }}-${{ steps.cache-week.outputs.week }}
+          restore-keys: |
+            shipsite-site-${{ runner.os }}-${{ hashFiles('repo/package-lock.json') }}-
+            shipsite-site-${{ runner.os }}-
+      - name: Run the ShipSite engineer session
+        env:
+          SHIPSITE_REPO_DIR: ${{ github.workspace }}/repo
+          SHIPSITE_CHECK_ID: ${{ inputs.check_id }}
+          SHIPSITE_VERSION_ID: ${{ inputs.version_id }}
+        run: npx -y --package https://shipsite.ai/link/shipsite-link-1.8.70.tgz shipsite-link --agent-session
+      - name: See what is worth keeping
+        id: keep
+        if: ${{ always() && runner.environment == 'github-hosted' }}
+        shell: bash
+        run: |
+          if [ -d ~/.npm/_cacache ]; then echo "npm=1" >> "$GITHUB_OUTPUT"; fi
+          if [ -f ~/.shipsite/qa/qa-runtime/.installed-browser ] && [ -d ~/.cache/ms-playwright ]; then echo "qa=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Keep downloaded packages
+        if: ${{ always() && steps.keep.outputs.npm == '1' && steps.npm-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.npm
+          key: ${{ steps.npm-cache.outputs.cache-primary-key }}
+      - name: Keep the checker and its browser
+        if: ${{ always() && steps.keep.outputs.qa == '1' && steps.qa-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.shipsite/qa
+            ~/.cache/ms-playwright
+          key: ${{ steps.qa-cache.outputs.cache-primary-key }}
+      - name: Keep the site's build caches
+        if: ${{ always() && steps.site-cache.outputs.cache-hit != 'true' && hashFiles('repo/.next/cache/**') != '' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            repo/.next/cache
+            repo/.cache/shipsite-check/tsc.tsbuildinfo
+            repo/.cache/shipsite-check/ruler-routes.json
+          key: ${{ steps.site-cache.outputs.cache-primary-key }}
+
+  # The same working copy for ShipSite's tester and for the site's deploy
+  # agent, which deploys a version from its commit with your Cloudflare
+  # access. Neither changes this repository, so this job can only read it:
+  # its checkout fetches the version's commit, and the commands it runs get
+  # no repository credential at all.
+  read-session:
+    name: Read-only session
+    if: ${{ inputs.session == 'read' }}
+    runs-on: ${{ vars.SHIPSITE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          fetch-depth: 50
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Restore downloaded packages
+        id: npm-cache
+        if: ${{ runner.environment == 'github-hosted' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.npm
+          key: shipsite-npm-${{ runner.os }}-${{ hashFiles('repo/package-lock.json') }}
+          restore-keys: shipsite-npm-${{ runner.os }}-
+      - name: Restore the checker and its browser
+        id: qa-cache
+        if: ${{ runner.environment == 'github-hosted' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.shipsite/qa
+            ~/.cache/ms-playwright
+          key: shipsite-qa-${{ runner.os }}-${{ runner.arch }}-1.8.70
+      - name: Run the ShipSite read-only session
+        env:
+          SHIPSITE_REPO_DIR: ${{ github.workspace }}/repo
+          SHIPSITE_CHECK_ID: ${{ inputs.check_id }}
+          SHIPSITE_VERSION_ID: ${{ inputs.version_id }}
+          SHIPSITE_SESSION_REPOSITORY_ACCESS: read
+        run: npx -y --package https://shipsite.ai/link/shipsite-link-1.8.70.tgz shipsite-link --agent-session
+      - name: See what is worth keeping
+        id: keep
+        if: ${{ always() && runner.environment == 'github-hosted' }}
+        shell: bash
+        run: |
+          if [ -d ~/.npm/_cacache ]; then echo "npm=1" >> "$GITHUB_OUTPUT"; fi
+          if [ -f ~/.shipsite/qa/qa-runtime/.installed-browser ] && [ -d ~/.cache/ms-playwright ]; then echo "qa=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Keep downloaded packages
+        if: ${{ always() && steps.keep.outputs.npm == '1' && steps.npm-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.npm
+          key: ${{ steps.npm-cache.outputs.cache-primary-key }}
+      - name: Keep the checker and its browser
+        if: ${{ always() && steps.keep.outputs.qa == '1' && steps.qa-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.shipsite/qa
+            ~/.cache/ms-playwright
+          key: ${{ steps.qa-cache.outputs.cache-primary-key }}
+ /tmp/indexnow-key.txt || { echo "served key file is not a 32-hex IndexNow key" >&2; exit 1; }
+      - name: Sanity-check the homepage still serves
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/)
+          echo "GET / -> HTTP $code"
+          [ "$code" = "200" ]
+      - name: Stop local wrangler
+        if: ${{ always() }}
+        run: pkill -f 'wrangler' || true
+
   # ShipSite's engineer works on this site the way a developer would: it needs
   # a checkout it can install packages in, build, and open in a browser. This
   # job is that working copy: a checkout of this repository with the version

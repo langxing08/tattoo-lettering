@@ -1,7 +1,9 @@
 // functions/api/_site/events/index.js — 平台站点事件契约接口 (task_6d083739e11148c9a7f1)。
 // 写入现有 D1（wrangler.toml binding DB），沿用仓库现有 API 组织（wrangler Workers）。
 // 本文件按 Functions 约定导出 onRequestGet/onRequestPost/onRequest，同时提供默认 fetch
-// 便于 worker/worker.js 直接挂载（如平台不自动挂载 functions/api/_site/**，一行接线即可）：
+// 便于 worker/worker.js 直接挂载（如平台不自动挂载 functions/api/_site/**，一行接线即可；
+// 精确接线代码与本地 wrangler dev 验证步骤见同目录 README.md（events-404-fix 任务新增）——
+// worker/** 不在该任务 Readable/Writable，接线需由授权该路径的任务落地）：
 //   if (url.pathname === '/api/_site/events') {
 //     return (await import('../functions/api/_site/events/index.js')).default.fetch(request, env);
 //   }
