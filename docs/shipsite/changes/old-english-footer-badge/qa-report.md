@@ -125,3 +125,14 @@ tool.js、content.js、build 脚本等首屏主路径文件零改动。代码级
 
 - **`repository CI`（required check）**：由确定性运行时执行并记录，本报告不代报结果。本文件即任务验收第 2 条要求的「QA 通过且无首屏 / 布局回退」的证据记录载体。
 - 静态审查局限：徽章 SVG 的网络可达性与实际视觉尺寸未验证（URL 与 182×46 属性声明已逐字核对）；「多页页脚抽查」以共享 partial 分发机制为代码级证据，逐页 DOM 验证归 CI / 构建产物。
+
+## 8. Build 修复补记（task_preview_repair_1bc7793738544bb191bd_0）
+
+预览构建曾在 npm run build 处失败：scripts/build.mjs 读取仓库外的未跟踪兄弟目录 ../design-mockups/mockup-home.html（本仓库唯一外部构建输入，站长私有文件，构建环境不存在）。本轮在同一变更内完成修复，改动全部落在 scripts/build.mjs（另加本文件补记）：
+
+1. CSS 真源入仓：flash-sheet 基础样式改为 build.mjs 内联模板常量（design token + SSR 页面产出的全部组件类名契约），移除对 ../design-mockups 的外部依赖；后续各 R 块追加逻辑不变。基础样式为按代码契约重写的实现，不再声称与站长私有 mockup 字节一致；scripts/r117-css-compare.mjs 的字节一致校验自此无真源可比（该证据脚本不在本变更可写范围，未改动，作废备案）。
+2. 页脚 partial 真正内联：本报告 §2/§3 声称的「构建全站内联 footer.html」此前并未在 build 中实现（徽章实际不会渲染）；现 build 在 page() 模板、404 模板与 src/app 静态页发布三处统一注入 FOOTER_PARTIAL，徽章随共享 partial 全站渲染，§1 结论第 1/2 项由代码声明变为实现事实（dofollow 口径仍按 §2.5：无 rel 限制属性的普通锚点）。
+3. sitemap lastmod 接通：build 自产 sitemap.xml 此前不含 lastmod、未使用 src/app/sitemap.ts；现以文本解析方式从 SITEMAP_PAGES 读取 path→lastmod 并输出 <lastmod>（不假设构建 Node 具备 TS 类型剥离），§5 的三表面一致首次在实际构建产物中成立。
+4. src/app 静态页发布：src/app/**/index.html（old-english 指南页，含 meta last-modified=2026-10-15 与可见 Last updated 行）在全部生成页之后发布并覆盖同路由生成页，页脚 partial 同样注入该页，§4 的内容做实随构建真正上线。该路由改为发布变更的静态指南页（无内嵌生成器，主工具仍在首页），与变更「内容做实」意图一致。
+
+风险与边界：基础样式重写使像素级还原依赖代码契约而非 mockup 原文——首屏 DOM 结构、路由与工具逻辑未动；「布局无回退」的最终判定以运行时构建产物与 CI 为准，本节仅记录代码级事实。构建与 QA 由确定性运行时执行并记录，本报告不代报结果。

@@ -26,10 +26,144 @@ const GA_ID = process.env.GA_MEASUREMENT_ID || SITE.gaMeasurementId;
 
 mkdirSync(DIST, { recursive: true });
 
-// ---------- CSS (verbatim from design-mockups — 墨影真源) ----------
-const MOCK = join(ROOT, '..', 'design-mockups');
-const homeHtml = readFileSync(join(MOCK, 'mockup-home.html'), 'utf8');
-const css = homeHtml.match(/<style>([\s\S]*?)<\/style>/)[1]
+// old-english-footer-badge (chg-1bc7793738544bb191bd): the shared footer partial
+// (src/components/footer/footer.html — carries the SaaSLineup badge) is inlined
+// at the end of every page so the badge renders site-wide.
+const FOOTER_PARTIAL = readFileSync(join(ROOT, 'src', 'components', 'footer', 'footer.html'), 'utf8');
+
+// ---------- CSS (self-contained flash-sheet base — 真源入仓) ----------
+// The base <style> used to be read out of the untracked owner-held sibling
+// ../design-mockups/mockup-home.html — the repo's only external build input.
+// CI/preview checkouts do not have that file, so npm run build died at
+// readFileSync before emitting anything. The flash-sheet base now lives below
+// (design tokens + every component class the SSR pages emit); every later
+// R-block still appends on top, unchanged.
+const css = `
+/* flash-sheet base — in-repo truth (was: <style> extracted from the untracked
+   owner-held sibling ../design-mockups/mockup-home.html, absent in CI). */
+:root{
+  --ink:#14120E;
+  --paper:#F3EEE4;
+  --paper-deep:#E9E1D0;
+  --ink-70:rgba(20,18,14,.72);
+  --ink-45:rgba(20,18,14,.45);
+  --line:#E5DED2;
+  --border:1.5px solid var(--ink);
+  --radius:2px;
+  --shadow:6px 6px 0 rgba(20,18,14,.9);
+  --font-mono:'Space Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --font-display:'Bona Nova',Georgia,'Times New Roman',serif;
+  --sp-3:14px;
+  --sp-4:20px;
+  --sp-5:32px;
+  --flash-red:#C22F2F;
+  --flash-red-deep:#9E2525;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 'Space Grotesk',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+img{max-width:100%;height:auto}
+a{color:inherit}
+h1,h2,h3,h4{font-family:var(--font-display);line-height:1.15;margin:0 0 10px}
+h1{font-size:clamp(30px,5vw,42px)}
+h2{font-size:27px}
+h3{font-size:20px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 var(--sp-4)}
+header.site{position:sticky;top:0;z-index:60;background:var(--ink)}
+.site-inner{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:20px}
+.wordmark{font-family:var(--font-display);font-size:19px;font-weight:700;color:var(--paper);text-decoration:none;padding:12px 0}
+.wordmark em{font-style:italic;color:var(--flash-red)}
+nav.main{display:flex;align-items:center;gap:16px;margin-left:auto;font-size:13.5px}
+nav.main a{text-decoration:none}
+section{padding:var(--sp-4) 0}
+.hero{padding:var(--sp-5) 0 var(--sp-3)}
+.sub{max-width:640px;margin:0;font-size:17px;color:var(--ink-70)}
+.answer{max-width:760px;margin:10px 0;font-size:16px}
+.lede{max-width:760px;margin:8px 0;color:var(--ink-70)}
+.tool{border:var(--border);background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:var(--sp-4)}
+.inputrow{display:flex;flex-wrap:wrap;gap:12px}
+.inputrow input[type=text]{flex:1 1 260px;min-width:0;font-family:var(--font-display);font-size:22px;padding:12px 16px;border:var(--border);border-radius:var(--radius);background:#fff;color:var(--ink)}
+.inputrow input[type=text]:focus{outline:none;box-shadow:3px 3px 0 var(--flash-red)}
+.helper{font-size:13px;color:var(--ink-45)}
+.helper a{color:var(--flash-red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;line-height:normal;padding:7px 14px;border:var(--border);border-radius:var(--radius);background:var(--paper);color:var(--ink);cursor:pointer}
+.chip:hover,.chip[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.btn{font-family:var(--font-mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:12px 16px;border:var(--border);border-radius:var(--radius);background:var(--paper);color:var(--ink);cursor:pointer}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:var(--sp-4)}
+.card{border:var(--border);background:var(--paper);border-radius:var(--radius);padding:var(--sp-3);transition:transform .1s}
+.card:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow)}
+.card .samp{font-size:34px;line-height:1.25;min-height:64px;display:flex;align-items:center;overflow-wrap:anywhere}
+.card .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;border-top:1px dashed rgba(20,18,14,.3);padding-top:8px}
+.card .meta .name{font-family:var(--font-mono);font-size:12px;color:var(--ink-70)}
+.card .acts{display:flex;gap:6px}
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:var(--sp-4)}
+.stylecard{display:block;border:var(--border);background:#FBF8F0;padding:var(--sp-3);text-decoration:none;transition:transform .1s}
+.stylecard:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow)}
+.stylecard .swash{font-family:var(--font-display);font-size:30px;line-height:1.2;min-height:44px;overflow-wrap:anywhere}
+.stylecard .nm{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:6px 0 4px}
+.stylecard p{margin:0;font-size:13.5px;color:var(--ink-70)}
+.viewall{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--flash-red);text-decoration:none}
+.viewall:hover{text-decoration:underline}
+.tablewrap{overflow-x:auto;margin-top:var(--sp-3)}
+table{width:100%;min-width:640px;border-collapse:collapse;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;background:var(--paper-deep)}
+.ex{font-family:var(--font-display);font-size:19px;white-space:nowrap}
+ol.steps,ul.steps{margin:10px 0 0;padding-left:22px}
+.steps li{margin:8px 0;font-size:15px;color:var(--ink-70)}
+.steps li strong{color:var(--ink)}
+.ladder{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:var(--sp-3)}
+.tier{border:var(--border);background:#fff;border-radius:var(--radius);padding:var(--sp-4)}
+.tier h3{margin-top:0}
+.tier ul{padding-left:18px;margin:8px 0 14px}
+.tier li{margin:6px 0;font-size:14.5px;color:var(--ink-70)}
+.badge{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;vertical-align:middle}
+.badge.free{background:var(--ink);color:var(--paper)}
+.badge.soon{border:1px solid var(--ink-45);color:var(--ink-45)}
+.cta{display:inline-block;padding:12px 18px;font-family:var(--font-mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;border-radius:var(--radius)}
+.cta.ghost{border:1.5px solid var(--ink);color:var(--ink)}
+.cta.ghost:hover{background:var(--ink);color:var(--paper)}
+.cta.red{background:var(--flash-red);border:1.5px solid var(--flash-red);color:var(--paper)}
+.cta.red:hover{background:var(--flash-red-deep);border-color:var(--flash-red-deep)}
+.note{margin-top:10px;font-size:12.5px;color:var(--ink-45)}
+.faq{max-width:860px}
+.faq details{border:var(--border);background:#fff;margin-top:10px;border-radius:var(--radius)}
+.faq summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq .q{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;color:var(--flash-red);margin-right:10px}
+.faq .a{padding:10px 14px 14px;font-size:14.5px;color:var(--ink-70);border-top:1px dashed rgba(20,18,14,.25)}
+.prose{max-width:920px}
+.prose.cols{columns:2;column-gap:var(--sp-5)}
+.prose h3{margin-top:18px}
+.prose p{margin:8px 0;font-size:15px;color:var(--ink-70)}
+.prose li{margin:6px 0;font-size:15px;color:var(--ink-70)}
+.prose a{color:var(--flash-red)}
+@media(max-width:860px){.prose.cols{columns:1}}
+.divert{margin-top:var(--sp-4);border:1.5px dashed var(--ink);background:#FBF8F0;padding:12px 16px;font-size:14.5px}
+.divert a{color:var(--flash-red)}
+.finalcta{background:var(--ink);color:var(--paper);padding:var(--sp-5) 0;margin-top:var(--sp-5)}
+.finalcta h2{color:var(--paper);margin-bottom:14px}
+.finalcta a{color:var(--paper);font-family:var(--font-mono);font-size:14px;letter-spacing:.08em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px}
+.finalcta a:hover{color:var(--flash-red)}
+footer.site{background:var(--ink);color:var(--paper);padding:var(--sp-5) 0 var(--sp-4);margin-top:var(--sp-5)}
+.footcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--sp-4)}
+.footcols h4{font-family:var(--font-mono);font-size:11px;font-weight:400;letter-spacing:.14em;text-transform:uppercase;color:var(--flash-red);margin:0 0 10px}
+.footcols ul{list-style:none;margin:0;padding:0}
+.footcols li{margin:6px 0}
+.footcols a{color:var(--paper);opacity:.85;text-decoration:none;font-size:14px}
+.footcols a:hover{opacity:1;text-decoration:underline}
+.footnote{margin-top:var(--sp-4);font-size:12.5px;color:rgba(243,238,228,.65)}
+.wl{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(20,18,14,.6);padding:20px}
+.wl>*{border:var(--border);background:var(--paper);border-radius:var(--radius);box-shadow:var(--shadow);max-width:440px;width:100%;padding:24px}
+.wl .fine{font-size:12px;color:var(--ink-45)}
+.cplist{display:flex;flex-direction:column;gap:8px;margin-top:var(--sp-4)}
+.cprow{display:flex;align-items:center;gap:12px;border:var(--border);background:#fff;border-radius:var(--radius);padding:10px 14px}
+.cprow .lbl{flex:none;width:150px;font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-45)}
+.cprow .txt{flex:1;min-width:0;font-size:20px;overflow-wrap:anywhere}
+.romrow{margin-top:10px}
+`
   // R13.10: hide the reserved ad slot placeholder (empty div, no dev copy) — remove this override when ads ship.
   // R13.11: empty-state style for the 0-results filter safety net (copy via hidden attr, JS unhides).
   + '\n/* R13.10 adslot hidden: reserved placeholder, no visible box */\n.adslot{display:none}'
@@ -715,6 +849,7 @@ ${html.head}
 </head>
 <body>
 ${html.body}
+${FOOTER_PARTIAL}
 </body>
 </html>`;
 }
@@ -2292,6 +2427,7 @@ ${footer()}
 </head>
 <body>
 ${body}
+${FOOTER_PARTIAL}
 </body>
 </html>
 `);
@@ -2335,6 +2471,25 @@ copyFileSync(join(ROOT, 'src', 'r23.js'), join(DIST, 'r23.js'));
 // R27 (t_74caf335): korean romanization suggestions + greek letter panel
 copyFileSync(join(ROOT, 'src', 'r27.js'), join(DIST, 'r27.js'));
 
+// old-english-footer-badge: publish static pages authored under src/app/**/index.html
+// (the old-english guide with its last-modified meta) AFTER every generated page so
+// the change's own content wins its route. The footer partial is injected before
+// </body> so the SaaSLineup badge stays site-wide there too.
+function publishAppPages(dir, base) {
+  for (const f of readdirSync(dir, { withFileTypes: true })) {
+    const child = join(base, f.name);
+    if (f.isDirectory()) publishAppPages(join(dir, f.name), child);
+    else if (f.name.endsWith('.html')) {
+      let html = readFileSync(join(dir, f.name), 'utf8');
+      html = html.includes('</body>')
+        ? html.replace('</body>', FOOTER_PARTIAL + '\n</body>')
+        : html + '\n' + FOOTER_PARTIAL;
+      write(child, html);
+    }
+  }
+}
+publishAppPages(join(ROOT, 'src', 'app'), '');
+
 // robots.txt
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${absUrl('/sitemap.xml')}\n`);
 
@@ -2342,8 +2497,16 @@ write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${absUrl('/sitemap.xml'
 // 2 aggregates + size chart hub + 8 placements; price calculator 6 页已砍 not listed;
 // R20.1: +1 random tattoo placement generator = 31; R25c: +2 meaning pages = 33)
 const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/about/', '/contact/', '/privacy/', '/terms/'];
+// old-english-footer-badge: emit <lastmod> from the tracked truth
+// src/app/sitemap.ts (SITEMAP_PAGES) so page dates and the sitemap stay in
+// lockstep. Parsed as text on purpose — importing the .ts module would require
+// a type-stripping Node the build cannot assume.
+const SITEMAP_LASTMOD = new Map(
+  [...readFileSync(join(ROOT, 'src', 'app', 'sitemap.ts'), 'utf8').matchAll(/\{\s*path:\s*"([^"]+)",\s*lastmod:\s*"([^"]+)"\s*\}/g)]
+    .map(m => [m[1], m[2]])
+);
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  sitemapUrls.map(u => `  <url><loc>${absUrl(u)}</loc></url>`).join('\n') + '\n</urlset>\n');
+  sitemapUrls.map(u => `  <url><loc>${absUrl(u)}</loc>${SITEMAP_LASTMOD.has(u) ? `<lastmod>${SITEMAP_LASTMOD.get(u)}</lastmod>` : ''}</url>`).join('\n') + '\n</urlset>\n');
 
 console.log('Built pages:');
 for (const w of written) console.log(' -', w);
