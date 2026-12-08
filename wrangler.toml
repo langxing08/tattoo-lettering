@@ -1,7 +1,12 @@
 name = "tattoo-lettering-app"
-main = "worker/worker.js"
+# events-404 第四轮修复（task_1d1a7b82e10141fa8aae，diagnosis-r4 §3/§4）：worker/worker.js 内的
+# "/api/_site/events" 仅为无效文本，请求落入其 /api/** JSON 兜底 → 线上/预览同现 404。worker/**
+# 不在本任务可改范围，故 main 改指 functions/api/_middleware.js：入口最前精确分流
+# /api/_site/events（先于任何静态资源 fallback 与 /api/** JSON 兜底），其余全部请求逐字委托给
+# 既有 worker/worker.js（静态分发、ASSETS 回退、预览 noindex 等代码路径原样透传）。
+main = "functions/api/_middleware.js"
 compatibility_date = "2026-09-01"
-# API 入口链（events-404-fix）：main 指向的 Worker 在 /api/_site/events 分支挂载
+# API 入口链（events-404-fix）：main 指向的入口在 /api/_site/events 分支挂载
 # functions/api/_site/events/index.js（env 透传，D1 绑定见下方 binding = "DB"）；
 # 接线代码与本地 wrangler dev 验证步骤见 functions/api/_site/events/README.md。
 
