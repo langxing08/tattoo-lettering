@@ -2320,26 +2320,35 @@ ${footer()}
 // about / privacy / terms / contact — 墨盾 v0 定稿正文 (R10.2 B1)
 // legal-pages/*.md is the source of truth; build does 排版装配 only (md → .prose markup),
 // 条款文字逐字保留。md H1 → page <h1>; "## X" → <h3>. metaLine (About) is the md first line.
-// build-fallback-fix (task_defa1fb018af45789637): ../legal-pages was never committed, so CI/production
-// builds crashed on the unconditional read → reads became optional (existsSync guard, never throws).
-// task_03c4f51d936346adaa78: the minimal "build-time fallback" placeholder page is superseded by the
-// published about/privacy/terms/contact copy solidified into the repo at content/legal-fallback/.
-// Read order per legal route (checked per file, so a partial ../legal-pages only falls back per file):
-//   1. ../legal-pages/<name> exists → use it verbatim (output identical to before, unchanged);
-//   2. content/legal-fallback/<name> exists → warn, use the in-repo published copy
-//      ({{CONTACT_EMAIL}} is substituted from SITE config at build time);
-//   3. neither exists → warn and emit the minimal neutral placeholder (route stays live, no 404).
-const LEGAL_FALLBACK_DIR = join(ROOT, 'content', 'legal-fallback');
+// task_7d8c8b3e19ab4a8fb574: legal-pages now lives INSIDE the repository at
+// legal-pages/<name> — the build never reads outside it (the ../legal-pages sibling
+// directory was never committed). Per-file contract (md()/legalSource):
+//   1. legal-pages/<name> exists → return its content verbatim (behavior unchanged);
+//   2. missing → synthesize a minimal valid markdown placeholder AT THAT EXACT PATH
+//      (title from the page name, neutral "pending content" body), write it there, and
+//      return it — the build continues, never throws, no network fetch.
+// The four route documents are checked in (legal-pages/{about,privacy,terms,contact}.md);
+// synthesis only fires when one is absent, so a fresh checkout still builds.
+const LEGAL_PAGES_DIR = join(ROOT, 'legal-pages');
+const LEGAL_PLACEHOLDER_TITLES = {
+  'about.md': 'About',
+  'privacy.md': 'Privacy Policy',
+  'terms.md': 'Terms of Service',
+  'contact.md': 'Contact',
+};
+const legalPlaceholder = (name) => {
+  const title = LEGAL_PLACEHOLDER_TITLES[name]
+    || name.replace(/\.md$/, '').replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  return `# ${title}\n\nThis page is pending content. The full text has not been published yet — it will appear here once its source document is checked in.\n`;
+};
 const legalSource = (name) => {
-  const p = join(ROOT, '..', 'legal-pages', name);
+  const p = join(LEGAL_PAGES_DIR, name);
   if (existsSync(p)) return readFileSync(p, 'utf8');
-  const fb = join(LEGAL_FALLBACK_DIR, name);
-  if (existsSync(fb)) {
-    console.warn(`[build] warning: ../legal-pages/${name} not found — using the in-repo fallback copy content/legal-fallback/${name}. Restore ../legal-pages/${name} to override it.`);
-    return readFileSync(fb, 'utf8').replace(/\{\{CONTACT_EMAIL\}\}/g, SITE.contactEmail || '');
-  }
-  console.warn(`[build] warning: ../legal-pages/${name} not found (legal-pages was never committed to the repo) and content/legal-fallback/${name} is missing. Emitting a minimal fallback page for this route; restore either source for the real text.`);
-  return null;
+  const md = legalPlaceholder(name);
+  mkdirSync(LEGAL_PAGES_DIR, { recursive: true });
+  writeFileSync(p, md);
+  console.warn(`[build] warning: legal-pages/${name} was missing — synthesized a minimal placeholder at that path (page is pending content). Check in the real document to override it.`);
+  return md;
 };
 const FALLBACK_LEGAL_INNER = (label) => `<p><em>Build-time fallback.</em> The source document for this page is not committed to the repository, so the full published text is not included in this build.</p>
 <p>For the authoritative ${label} — or any question about this site — email <a href="mailto:${SITE.contactEmail}">${SITE.contactEmail}</a>.</p>`;
