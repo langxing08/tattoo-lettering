@@ -26,8 +26,11 @@ const GA_ID = process.env.GA_MEASUREMENT_ID || SITE.gaMeasurementId;
 
 mkdirSync(DIST, { recursive: true });
 
-// ---------- CSS (verbatim from design-mockups — 墨影真源) ----------
-const MOCK = join(ROOT, '..', 'design-mockups');
+// ---------- CSS (verbatim from the in-repo design-mockups truth file — 墨影真源) ----------
+// Self-contained build (repair for build_reads_outside_repository): the mockup
+// truth lives at design-mockups/mockup-home.html inside this repository, so
+// preview/release runners never need sibling directories.
+const MOCK = join(ROOT, 'design-mockups');
 const homeHtml = readFileSync(join(MOCK, 'mockup-home.html'), 'utf8');
 const css = homeHtml.match(/<style>([\s\S]*?)<\/style>/)[1]
   // R13.10: hide the reserved ad slot placeholder (empty div, no dev copy) — remove this override when ads ship.
@@ -2200,7 +2203,8 @@ ${footer()}
 // about / privacy / terms / contact — 墨盾 v0 定稿正文 (R10.2 B1)
 // legal-pages/*.md is the source of truth; build does 排版装配 only (md → .prose markup),
 // 条款文字逐字保留。md H1 → page <h1>; "## X" → <h3>. metaLine (About) is the md first line.
-const md = (name) => readFileSync(join(ROOT, '..', 'legal-pages', name), 'utf8');
+// Self-contained build: legal-pages/*.md is committed inside the repository.
+const md = (name) => readFileSync(join(ROOT, 'legal-pages', name), 'utf8');
 
 // about
 {
