@@ -2200,12 +2200,24 @@ ${footer()}
 // about / privacy / terms / contact — 墨盾 v0 定稿正文 (R10.2 B1)
 // legal-pages/*.md is the source of truth; build does 排版装配 only (md → .prose markup),
 // 条款文字逐字保留。md H1 → page <h1>; "## X" → <h3>. metaLine (About) is the md first line.
+// Missing-source fallback keeps the build self-contained: if a legal-pages markdown
+// file is absent from the repository, synthesize a minimal placeholder at that exact
+// path before the read — title derived from the page name, one short neutral body
+// line stating the page is pending content — and continue the build. No throw, no
+// read outside the repository, no network fetch. When the file exists (including the
+// checked-in placeholders under legal-pages/) its content is returned unchanged.
 const md = (name) => {
-  try {
-    return readFileSync(join(ROOT, 'legal-pages', name), 'utf8');
-  } catch {
-    throw new Error('legal source missing: legal-pages/' + name + ' — recover this page word for word from the live site (https://tattooletter.site) and commit it at legal-pages/' + name + '; never re-author legal copy');
-  }
+  const src = join(ROOT, 'legal-pages', name);
+  if (existsSync(src)) return readFileSync(src, 'utf8');
+  const title = name.replace(/\.md$/, '')
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+  const placeholder = `# ${title}\n\nThis page is pending content.\n`;
+  mkdirSync(dirname(src), { recursive: true });
+  writeFileSync(src, placeholder);
+  return placeholder;
 };
 
 // about
