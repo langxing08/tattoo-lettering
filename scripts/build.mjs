@@ -27,7 +27,7 @@ const GA_ID = process.env.GA_MEASUREMENT_ID || SITE.gaMeasurementId;
 mkdirSync(DIST, { recursive: true });
 
 // ---------- CSS (verbatim from design-mockups — 墨影真源) ----------
-const MOCK = join(ROOT, '..', 'design-mockups');
+const MOCK = join(ROOT, 'design-mockups'); // self-contained: stylesheet truth committed in-repo (design-mockups/mockup-home.html)
 const homeHtml = readFileSync(join(MOCK, 'mockup-home.html'), 'utf8');
 const css = homeHtml.match(/<style>([\s\S]*?)<\/style>/)[1]
   // R13.10: hide the reserved ad slot placeholder (empty div, no dev copy) — remove this override when ads ship.
@@ -2200,7 +2200,13 @@ ${footer()}
 // about / privacy / terms / contact — 墨盾 v0 定稿正文 (R10.2 B1)
 // legal-pages/*.md is the source of truth; build does 排版装配 only (md → .prose markup),
 // 条款文字逐字保留。md H1 → page <h1>; "## X" → <h3>. metaLine (About) is the md first line.
-const md = (name) => readFileSync(join(ROOT, '..', 'legal-pages', name), 'utf8');
+const md = (name) => {
+  try {
+    return readFileSync(join(ROOT, 'legal-pages', name), 'utf8');
+  } catch {
+    throw new Error('legal source missing: legal-pages/' + name + ' — recover this page word for word from the live site (https://tattooletter.site) and commit it at legal-pages/' + name + '; never re-author legal copy');
+  }
+};
 
 // about
 {

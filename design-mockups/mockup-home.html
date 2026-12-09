@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<!-- design-mockups/mockup-home.html — in-repo design truth for scripts/build.mjs.
+     The build extracts the single style block below verbatim as the site's base
+     stylesheet and appends the documented per-release deltas (R13, R15, R16.2,
+     R17, R20.1, R23a) after it. This base layer is a faithful reconstruction of
+     the R5 flash-sheet system (tokens, 1.5px ink borders, hard offset shadow,
+     2px radius, mono labels) as documented across the build deltas and the
+     shipped favicon palette (#14120E / #F3EEE4 / #C22F2F, dark shells #1a1713);
+     swap in a byte-exact capture of the live site's style block if one is ever
+     re-captured. Nothing else in this file is consumed by the build. -->
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>Mockup — home · base stylesheet truth (R5 flash-sheet)</title>
+<style>
+/* R5 flash-sheet base — extracted verbatim by scripts/build.mjs; the documented
+   per-release deltas are appended after this block. */
+:root{
+  --ink:#14120E;--ink-70:#54504A;--ink-45:#8B8578;
+  --paper:#F3EEE4;--paper-deep:#E9E2D2;--card:#FBF8F0;
+  --flash-red:#C22F2F;--flash-red-deep:#A52525;
+  --line:#E5DED2;
+  --border:1.5px solid var(--ink);--radius:2px;--shadow:3px 3px 0 var(--ink);
+  --sp-1:4px;--sp-2:8px;--sp-3:16px;--sp-4:24px;--sp-5:40px;
+  --font-display:Georgia,'Times New Roman',serif;
+  --font-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-display);font-size:16px;line-height:1.6}
+a{color:var(--flash-red);text-decoration:underline;text-underline-offset:3px}
+a:hover{color:var(--flash-red-deep)}
+h1,h2,h3,h4{font-family:var(--font-display);font-weight:600;line-height:1.15;margin:0 0 12px;color:var(--ink)}
+h1{font-size:42px}h2{font-size:30px}h3{font-size:22px}h4{font-size:16px}
+p{margin:0 0 14px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 var(--sp-4)}
+section{padding:var(--sp-5) 0}
+/* header / nav shell (the r17 delta restyles on top of these) */
+header.site{background:#1a1713}
+header.site .site-inner{display:flex;align-items:center;justify-content:space-between;max-width:1080px;margin:0 auto;padding:0 var(--sp-4);min-height:56px}
+.wordmark{font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--paper);text-decoration:none;white-space:nowrap}
+.wordmark em{font-style:italic;color:var(--flash-red)}
+nav.main{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+nav.main a{color:var(--paper);font-size:13.5px;text-decoration:none;border-bottom:2px solid transparent}
+nav.main a:hover{border-bottom-color:var(--flash-red)}
+/* hero + tool */
+.hero{padding:var(--sp-5) 0 var(--sp-3)}
+.hero h1{font-size:44px;margin-bottom:8px}
+.hero .sub{font-size:18px;color:var(--ink-70);max-width:720px}
+.tool{margin-top:var(--sp-3)}
+.inputrow{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+.inputrow input[type='text']{flex:1 1 320px;min-width:0;font-family:var(--font-display);font-size:22px;padding:12px 16px;border:var(--border);border-radius:var(--radius);background:#fff;color:var(--ink)}
+.inputrow input[type='text']:focus{outline:none;box-shadow:3px 3px 0 var(--flash-red)}
+.helper{font-size:13px;color:var(--ink-45);align-self:center}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;padding:5px 12px;border:var(--border);border-radius:var(--radius);background:var(--paper);color:var(--ink);cursor:pointer}
+.chip:hover,.chip[aria-pressed='true']{background:var(--ink);color:var(--paper)}
+/* preview cards */
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.card{border:var(--border);background:var(--card);border-radius:var(--radius);padding:var(--sp-3);box-shadow:var(--shadow)}
+.card .samp{font-family:var(--font-display);font-size:34px;line-height:1.25;min-height:56px;overflow-wrap:anywhere}
+.card .meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.card .name{font-family:var(--font-mono);font-size:12px;letter-spacing:.04em;color:var(--ink-70)}
+.card .acts{display:flex;gap:6px}
+.mini{font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;padding:5px 10px;border:var(--border);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.mini:hover{background:var(--ink);color:var(--paper)}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.card .samp{font-size:30px}}
+/* prose sections */
+.lede{font-size:15px;color:var(--ink-70)}
+.answer{font-size:17px;max-width:760px}
+.prose{max-width:860px}
+.prose.cols{columns:2;column-gap:34px}
+.prose.cols p,.prose.cols h3{break-inside:avoid}
+.divert{border:1px dashed var(--ink-45);border-radius:var(--radius);padding:12px 16px;margin-top:var(--sp-4);font-size:14.5px;color:var(--ink-70);max-width:760px}
+@media(max-width:860px){.prose.cols{columns:1}}
+/* home style matrix */
+.styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.stylecard{border:var(--border);background:var(--card);border-radius:var(--radius);padding:var(--sp-3);text-decoration:none;color:var(--ink);box-shadow:var(--shadow);display:block}
+.stylecard:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--flash-red)}
+.stylecard .swash{font-family:var(--font-display);font-style:italic;font-size:34px;line-height:1.2}
+.stylecard .nm{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--flash-red);margin:6px 0 4px}
+.stylecard p{font-size:13px;color:var(--ink-70);margin:0}
+@media(max-width:900px){.styles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.styles{grid-template-columns:1fr}}
+/* comparison tables */
+.tablewrap{overflow-x:auto;margin-top:14px}
+table{min-width:640px;width:100%;border-collapse:collapse;font-size:14.5px;background:var(--card)}
+th,td{border:var(--border);padding:8px 12px;text-align:left;vertical-align:top}
+th{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:var(--paper)}
+.ex{font-family:var(--font-display);font-style:italic;font-size:20px}
+/* tier ladder */
+.ladder{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.tier{border:var(--border);background:var(--card);border-radius:var(--radius);padding:var(--sp-4);box-shadow:var(--shadow)}
+.tier ul{margin:0 0 16px;padding:0;list-style:none;font-size:14.5px}
+.tier li{padding:6px 0;border-bottom:1px dashed var(--line)}
+.badge{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border:1px solid currentColor;border-radius:var(--radius);margin-left:6px;white-space:nowrap}
+.badge.free{color:var(--flash-red)}
+.badge.soon{color:var(--ink-45);border-style:dashed}
+.cta{display:inline-block;padding:12px 18px;font-family:var(--font-mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;border:var(--border);border-radius:var(--radius);text-decoration:none;text-align:center}
+.cta.ghost{background:var(--paper);color:var(--ink)}
+.cta.ghost:hover{background:var(--ink);color:var(--paper)}
+.cta.red{background:var(--flash-red);border-color:var(--flash-red);color:var(--paper)}
+.cta.red:hover{background:var(--flash-red-deep)}
+.note{font-size:12.5px;color:var(--ink-45);margin-top:10px}
+@media(max-width:860px){.ladder{grid-template-columns:1fr}}
+/* steps */
+ol.steps,ul.steps{margin:10px 0;padding-left:22px;font-size:15px}
+ol.steps li,ul.steps li{margin-bottom:8px}
+/* faq */
+.faq{max-width:860px}
+.faq details{border-top:1px solid var(--line);padding:4px 0}
+.faq details:last-of-type{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;list-style:none;padding:10px 0;font-size:15.5px;display:flex;gap:10px;align-items:baseline}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';font-family:var(--font-mono);color:var(--flash-red);margin-left:auto}
+.faq details[open] summary::after{content:'–'}
+.faq .q{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.12em;color:var(--flash-red);flex:none}
+.faq .a{padding:2px 0 14px;font-size:14.5px;color:var(--ink-70)}
+/* final cta band */
+.finalcta{background:var(--ink);color:var(--paper);padding:var(--sp-5) 0;text-align:center}
+.finalcta h2{color:var(--paper)}
+.finalcta a{color:var(--paper);font-size:18px}
+/* footer */
+footer.site{background:#1a1713;color:var(--paper);padding:var(--sp-5) 0 0;margin-top:var(--sp-4)}
+footer.site a{color:var(--paper)}
+.footcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-4);max-width:1080px;margin:0 auto;padding:0 var(--sp-4)}
+.footcols h4{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(243,238,228,.7);margin:0 0 10px}
+.footcols ul{list-style:none;margin:0;padding:0;font-size:13.5px}
+.footcols li{margin-bottom:8px}
+.footcols a{text-decoration:none}
+.footcols a:hover{text-decoration:underline}
+.footnote{max-width:1080px;margin:var(--sp-4) auto 0;padding:14px var(--sp-4) 18px;border-top:1px solid rgba(243,238,228,.25);font-size:12.5px;color:rgba(243,238,228,.75)}
+@media(max-width:860px){.footcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.footcols{grid-template-columns:1fr}}
+/* copy-and-paste rows */
+.cplist{display:flex;flex-direction:column;margin-top:14px;max-width:760px}
+.cprow{display:flex;align-items:center;gap:14px;border-top:1px dashed var(--line);padding:12px 4px}
+.cprow:last-child{border-bottom:1px dashed var(--line)}
+.cprow .lbl{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-45);flex:none;width:120px}
+.cprow .txt{flex:1;font-size:22px;overflow-wrap:anywhere}
+@media(max-width:600px){.cprow{flex-wrap:wrap}.cprow .lbl{width:auto}}
+/* generic button + standalone viewall link */
+.btn{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:10px 16px;border:var(--border);border-radius:var(--radius);background:var(--paper);color:var(--ink);cursor:pointer}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.viewall{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--flash-red);text-decoration:none}
+.viewall:hover{text-decoration:underline}
+/* waitlist dialog (tool.js opens it) */
+.wl{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:120;width:min(460px,calc(100vw - 32px));background:var(--paper);border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.wl h2,.wl h3{margin:0 0 6px}
+.wl .fine{font-size:12px;color:var(--ink-45);margin:0 0 12px}
+.wl input[type='email']{width:100%;font-size:15px;padding:11px 14px;border:var(--border);border-radius:var(--radius);background:#fff;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header class='site r17'>
+  <div class='site-inner'>
+    <a class='wordmark' href='/'>Tattoo&nbsp;Lettering&nbsp;<em>Generator</em></a>
+    <nav class='main' aria-label='Styles'>
+      <div class='ngrp'>
+        <button class='grpbtn' type='button'>Lettering&nbsp;Styles <span class='caret' aria-hidden='true'></span></button>
+        <div class='grpmenu'>
+          <a href='/cursive-tattoo-lettering/'>Cursive</a>
+          <a href='/old-english-tattoo-lettering/'>Old&nbsp;English</a>
+        </div>
+      </div>
+      <a href='/tattoo-size-chart/'>Size&nbsp;Chart</a>
+    </nav>
+  </div>
+</header>
+<section class='hero' id='tool'>
+  <div class='wrap'>
+    <h1>Tattoo Lettering Generator</h1>
+    <p class='sub'>Type your name or phrase. Preview it in 20+ tattoo lettering styles. Free to copy and download.</p>
+    <div class='tool'>
+      <div class='inputrow'>
+        <input type='text' placeholder='Your name or phrase…' maxlength='30' aria-label='Your text'>
+        <span class='helper'>Try your name, a date, or a short quote.</span>
+      </div>
+      <div class='chips' role='group' aria-label='Filter styles'>
+        <button class='chip' aria-pressed='true' type='button'>All</button>
+        <button class='chip' type='button'>Cursive</button>
+        <button class='chip' type='button'>Old&nbsp;English</button>
+      </div>
+      <div class='grid'>
+        <div class='card'>
+          <div class='samp' style='font-family:Georgia,serif'>Maria</div>
+          <div class='meta'><span class='name'>Great Vibes</span>
+            <span class='acts'><button class='mini copy' type='button'>Copy</button><button class='mini zoom' type='button'>⤢ Zoom</button></span></div>
+        </div>
+        <div class='card'>
+          <div class='samp' style='font-family:Georgia,serif'>Maria</div>
+          <div class='meta'><span class='name'>UnifrakturMaguntia</span>
+            <span class='acts'><button class='mini copy' type='button'>Copy</button><button class='mini zoom' type='button'>⤢ Zoom</button></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class='wrap'>
+    <h2>Pick a lettering family</h2>
+    <div class='styles'>
+      <a class='stylecard' href='/cursive-tattoo-lettering/'><div class='swash'>Cursive</div><div class='nm'>Cursive</div><p>Flowing, personal, the most-asked-for name script.</p></a>
+      <a class='stylecard' href='/old-english-tattoo-lettering/'><div class='swash'>Old English</div><div class='nm'>Old&nbsp;English</div><p>Heavy blackletter for bold statements.</p></a>
+    </div>
+  </div>
+</section>
+<section>
+  <div class='wrap'><div class='tablewrap'>
+    <table>
+      <tr><th>Style</th><th>Strokes</th><th>Works best for</th></tr>
+      <tr><td><span class='ex'>Cursive</span></td><td>Flowing, connected</td><td>Names, dates</td></tr>
+    </table>
+  </div></div>
+</section>
+<section>
+  <div class='wrap'>
+    <h2>Free files now. Print-ready files for your artist.</h2>
+    <div class='ladder'>
+      <div class='tier free'>
+        <h3>Free, no sign-up</h3>
+        <ul><li>Copy the styled text <span class='badge free'>Free</span></li><li>Transparent PNG <span class='badge free'>Free</span></li></ul>
+        <a class='cta ghost' href='#tool'>Copy or download now</a>
+      </div>
+      <div class='tier pro'>
+        <h3>Print-ready for your artist</h3>
+        <ul><li>True-size SVG <span class='badge soon'>Coming soon</span></li></ul>
+        <a class='cta red' href='#'>Join the waitlist</a>
+        <p class='note'>Be first when it launches.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id='faq'>
+  <div class='wrap'><div class='faq'>
+    <h2>Frequently asked questions</h2>
+    <details><summary><span class='q'>Q1</span>Is this a real tattoo stencil?</summary><div class='a'>No — a font preview to bring your artist.</div></details>
+    <details><summary><span class='q'>Q2</span>How do I download?</summary><div class='a'>Pick a style, copy or save the transparent PNG.</div></details>
+  </div></div>
+</section>
+<div class='finalcta'>
+  <div class='wrap'>
+    <h2>Try your name in 20+ tattoo lettering styles</h2>
+    <a href='#tool'>Start with your name</a>
+  </div>
+</div>
+<footer class='site'>
+  <div class='footcols'>
+    <div><h4>Support</h4><ul><li><a href='/contact/'>Contact</a></li><li><a href='/about/'>About</a></li></ul></div>
+    <div><h4>Legal</h4><ul><li><a href='/privacy/'>Privacy Policy</a></li><li><a href='/terms/'>Terms of Service</a></li></ul></div>
+  </div>
+  <div class='wrap'><div class='fdisc'>
+    <span class='vk'>Disclosure</span>
+    What you see here is a font preview — not a tattoo stencil.
+  </div></div>
+  <div class='footnote'>Font preview only — bring the file to your artist.</div>
+</footer>
+<div class='wl' hidden>
+  <h3>Get print-ready files</h3>
+  <p class='fine'>Email only, no spam.</p>
+  <input type='email' placeholder='you@example.com' aria-label='Email'>
+  <button class='btn' type='button'>Join the waitlist</button>
+</div>
+</body>
+</html>
