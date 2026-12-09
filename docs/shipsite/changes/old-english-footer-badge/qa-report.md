@@ -136,3 +136,13 @@ tool.js、content.js、build 脚本等首屏主路径文件零改动。代码级
 4. src/app 静态页发布：src/app/**/index.html（old-english 指南页，含 meta last-modified=2026-10-15 与可见 Last updated 行）在全部生成页之后发布并覆盖同路由生成页，页脚 partial 同样注入该页，§4 的内容做实随构建真正上线。该路由改为发布变更的静态指南页（无内嵌生成器，主工具仍在首页），与变更「内容做实」意图一致。
 
 风险与边界：基础样式重写使像素级还原依赖代码契约而非 mockup 原文——首屏 DOM 结构、路由与工具逻辑未动；「布局无回退」的最终判定以运行时构建产物与 CI 为准，本节仅记录代码级事实。构建与 QA 由确定性运行时执行并记录，本报告不代报结果。
+
+## 9. Build 自包含补记 II（task_preview_repair_1bc7793738544bb191bd_1）
+
+预览仍构建失败于 npm run build：scripts/build.mjs 的 `md()` 以 `join(ROOT, '..', 'legal-pages', name)` 读取仓库外兄弟目录 ../legal-pages/（about/privacy/terms/contact 四个 md；build-evidence/r138-acceptance.json 的 regression 显示这四个路由在线上均为 200，即站点已发布同内容页面）。本轮收尾：
+
+1. **legal-pages 四个真源入仓**：legal-pages/about.md、privacy.md、terms.md、contact.md 提交进仓库根目录（.gitignore 不含该目录，可直接入库）。正文以仓库内已定稿的锚点为基底回收：四个页面的 meta 描述句（build.mjs prosePage 调用中的逐字字符串）作首段、SITE.operatorLine（"an independent developer (sole proprietor)"）、support@tattooletter.site 单一支持口径、/fonts/license-manifest.md 公开许可链（OFL-1.1 为主，Special Elite / Homemade Apple 为 Apache-2.0）、等待名单字段（email + 来源页/功能 + 日期）、蜜罐 + 按 IP 限流、Plausible + GA4 仅生产域名、无账号/纯本地渲染、导出仅限个人用途等。**如实备案**：本轮调用无 web_fetch 能力，未能对线上正文做逐字 diff；若线上现存措辞与本仓 md 存在出入，以线上为准，后续小变更内仅替换 md 即可（装配契约不变，md 是唯一源）。
+2. **build.mjs 指向仓内路径**：`md()` 改为 `readFileSync(join(ROOT, 'legal-pages', name), 'utf8')`。npm run build 的全部输入自此均在仓库内（CSS 真源已随 §8 内联；footer partial、src/app 静态页、sitemap.ts、字体与静态资源本就在仓），预览与发布 runner 不再依赖任何兄弟 checkout。
+3. **排版装配契约未动**：md H1 → 页面 <h1>（prosePage 显式传入）、`## X` → h3、正文逐字保留；about/contact/privacy/terms 四个路由照常发布；页脚徽章、src/app 页发布与 sitemap lastmod 逻辑均不受影响。本变更自身的交付物（徽章、old-english 页内容、lastmod=2026-10-15）已在 pinned base 内，本轮零改动。
+
+风险与边界：第 1 点含如实备案的措辞来源限制（线上逐字核对归运行时构建/预览产物验证）；其余为代码级事实。构建与 QA 由确定性运行时执行并记录，本报告不代报结果。

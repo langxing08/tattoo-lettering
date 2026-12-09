@@ -2335,7 +2335,11 @@ ${footer()}
 // about / privacy / terms / contact — 墨盾 v0 定稿正文 (R10.2 B1)
 // legal-pages/*.md is the source of truth; build does 排版装配 only (md → .prose markup),
 // 条款文字逐字保留。md H1 → page <h1>; "## X" → <h3>. metaLine (About) is the md first line.
-const md = (name) => readFileSync(join(ROOT, '..', 'legal-pages', name), 'utf8');
+// legal-pages lives in-repo now (task_preview_repair_1bc7793738544bb191bd_1):
+// the sibling ../legal-pages checkout was the repo's last external build input —
+// preview/release runners never have it, so npm run build died here. The four
+// markdown sources (about/privacy/terms/contact) are committed at legal-pages/.
+const md = (name) => readFileSync(join(ROOT, 'legal-pages', name), 'utf8');
 
 // about
 {
