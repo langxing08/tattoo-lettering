@@ -1,16 +1,17 @@
 "use client";
 
-// AnalyticsTags — the layout's analytics tag loader (change: 统计装到正式站).
+// AnalyticsTags — the layout's analytics tag loader (change: 统计标签收尾).
 // Renders nothing: mounted once in the root layout, it appends the owner's
 // analytics tags to <head> in a useEffect, on the production build only
-// (NEXT_PUBLIC_BUILD_ENV=production) — a preview build never injects a tag.
-// No ids live in code: every value is read from lib/site-config.json (key
-// analyticsTags) and each tag is injected only when its key exists, so a later
-// id change needs no change here. The vendor bootstraps are ordinary code,
-// never script text; the only URLs named in this file are the vendor endpoints
-// themselves — Plausible's src and data-domain come from the config.
+// (NEXT_PUBLIC_BUILD_ENV=production) — preview and dev builds never inject a
+// tag. src/site.config.js is the single source of truth: every id is read from
+// SITE.analyticsTags and each tag is injected only when its key is non-empty,
+// so a later id change needs no change here — and no id is hardcoded in this
+// file. The vendor bootstraps are ordinary code, never script text; the only
+// URLs named in this file are the vendor endpoints themselves — Plausible's
+// src and data-domain come from the config.
 import { useEffect } from "react";
-import siteConfig from "../lib/site-config.json";
+import { SITE } from "../src/site.config.js";
 
 declare global {
   interface Window {
@@ -37,11 +38,11 @@ export default function AnalyticsTags() {
   const isProduction = process.env.NEXT_PUBLIC_BUILD_ENV === "production";
 
   useEffect(() => {
-    if (!isProduction) return; // preview builds inject none
+    if (!isProduction) return; // preview/dev builds inject no tag
     if (window.__analyticsTagsInjected) return; // one injection per page
     window.__analyticsTagsInjected = true;
 
-    const tags = siteConfig.analyticsTags as
+    const tags = SITE.analyticsTags as
       | {
           ga4?: string;
           clarity?: string;
