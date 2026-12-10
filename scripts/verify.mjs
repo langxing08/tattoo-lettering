@@ -39,6 +39,8 @@ const PAGES = [
   'rune-tattoo-meanings/index.html', 'celtic-tattoo-meanings/index.html',
   // R27c batch-1 (t_74caf335): korean + greek tool pages
   'korean-tattoo-generator/index.html', 'greek-tattoo-generator/index.html',
+  // strat-2026-12-07-4bc23dc3: gothic font generator tool_variant page
+  'gothic-font-generator/index.html',
 ];
 
 // 1. all pages exist
@@ -152,7 +154,9 @@ const validPaths = new Set(['/', '/cursive-tattoo-lettering/', '/calligraphy-tat
   // R23a (t_2ac9f100): 3 style pages + A–Z aggregate + morse generator
   '/typewriter-tattoo-lettering/', '/graffiti-tattoo-lettering/', '/handwriting-tattoo-lettering/', '/tattoo-lettering-alphabet/', '/morse-code-tattoo-generator/',
   // R25c (t_933178ec): meaning-cluster pages
-  '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/']);
+  '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/',
+  // strat-2026-12-07-4bc23dc3: gothic font generator tool_variant
+  '/gothic-font-generator/']);
 for (const p of PAGES) {
   const html = readFileSync(join(DIST, p), 'utf8');
   let m, bad = [];
@@ -163,10 +167,10 @@ for (const p of PAGES) {
   ok(bad.length === 0, `internal links OK: ${p}${bad.length ? ' bad=' + bad.join(',') : ''}`);
 }
 
-// 7. sitemap = 40 URLs (R15: 19 → R16.2: +11 = 31 → R23a: +5 = 36 → R25c: +2 = 38 → R27c: +2 = 40)
+// 7. sitemap = 41 URLs (R15: 19 → R16.2: +11 = 31 → R23a: +5 = 36 → R25c: +2 = 38 → R27c: +2 = 40 → strat-2026-12-07-4bc23dc3: +1 = 41)
 const sm = readFileSync(join(DIST, 'sitemap.xml'), 'utf8');
 const locs = sm.match(/<loc>/g) || [];
-ok(locs.length === 40, `sitemap 40 URLs (R27c = 38+2, got ${locs.length})`);
+ok(locs.length === 41, `sitemap 41 URLs (gothic tool_variant +1, got ${locs.length})`);
 // R27c (t_74caf335): the two new routes ship exactly once
 for (const u of ['/korean-tattoo-generator/', '/greek-tattoo-generator/']) {
   ok((sm.match(new RegExp(u.replace(/\//g, '\\/') + '<')) || []).length === 1, `sitemap lists exactly once: ${u}`);
@@ -175,6 +179,8 @@ for (const u of ['/korean-tattoo-generator/', '/greek-tattoo-generator/']) {
 for (const u of ['/typewriter-tattoo-lettering/', '/graffiti-tattoo-lettering/', '/handwriting-tattoo-lettering/', '/tattoo-lettering-alphabet/', '/morse-code-tattoo-generator/']) {
   ok((sm.match(new RegExp(u.replace(/\//g, '\\/') + '<')) || []).length === 1, `sitemap lists exactly once: ${u}`);
 }
+// strat-2026-12-07-4bc23dc3: gothic tool_variant ships exactly once
+ok((sm.match(/\/gothic-font-generator\/</g) || []).length === 1, 'sitemap lists exactly once: /gothic-font-generator/');
 ok(sm.includes('/contact/'), 'sitemap includes contact (R12)');
 ok(sm.includes('/celtic-tattoo-lettering/') && sm.includes('/numbers-tattoo-lettering/'), 'sitemap includes celtic + numbers (R13.6)');
 // R16.2: all 11 new URLs listed exactly once; no price-calculator URL (已砍)
@@ -1409,7 +1415,7 @@ for (const p of PAGES) {
         }
       }
     }
-    ok(total === 198, `r27: site FAQPage total = 184 + 14 = 198 (got ${total})`);
+    ok(total === 203, `r27+gothic: site FAQPage total = 184 + 14 + 5 = 203 (got ${total})`);
   }
 }
 
