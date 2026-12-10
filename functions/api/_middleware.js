@@ -35,39 +35,50 @@ export default {
     }
     // 其余请求照旧走既有分发：静态命中 ASSETS、未命中 404-page、其他 /api/* 兜底 JSON 404；
     // 返回前做 clarity CSP 归一（响应无 CSP 或已放行时原样返回，零行为差异）
-    return ensureClarityCsp(await legacyWorker.fetch(request, env, ctx));
+    return ensureAnalyticsCsp(await legacyWorker.fetch(request, env, ctx));
   },
 };
 
-// --- clarity-fix：入口层 CSP 归一，保证正式站 CSP 放行 *.clarity.ms 脚本与连接 ---
-// 只在响应已带 CSP 且其文本不含 clarity.ms 时改写；改写只追加 host，绝不动既有指令与来源，
-// 因此既有各 vendor 的放行不受影响。clarity.ms 的脚本与 beacon 连接均走 *.clarity.ms。
-function ensureClarityCsp(response) {
+// --- clarity-fix（task_346d47991f0a45018d73）：入口层 CSP 归一，幂等放行缺失的
+// *.clarity.ms 与 www.googletagmanager.com（Clarity 与 GTM gtm.js）。GA4 gtag/js 与
+// gtm.js 同属 www.googletagmanager.com，策略若已含该 host 则零追加；clarity 的脚本与
+// beacon 连接均走 *.clarity.ms（script-src + connect-src）。改写只追加 host，绝不动
+// 既有指令与来源，既有各 vendor（GA4/Plausible/Cloudflare/自托管字体）放行不受影响。
+function ensureAnalyticsCsp(response) {
   const csp = response.headers.get('Content-Security-Policy');
-  if (!csp || csp.includes('clarity.ms')) return response; // 无 CSP（preview 约定）或已放行 → 原样
+  if (!csp) return response; // 无 CSP（preview 约定）→ 原样
+  const SCRIPT_HOSTS = ['*.clarity.ms', 'www.googletagmanager.com'];
+  const CONNECT_HOSTS = ['*.clarity.ms']; // GTM 的数据面走已在放的 googletagmanager 域
+  const missing = (hosts) => hosts.filter((h) => !csp.includes(h));
   const directive = (d) => new RegExp('(^|;)(\\s*' + d + '(?=[\\s;]|$))([^;]*)', 'i');
-  const appendHost = (policy, d) =>
+  const appendHosts = (policy, d, hosts) =>
     policy.replace(directive(d), (_m, semi, dir, rest) =>
-      semi + dir + rest.replace(/\s+$/, '') + ' *.clarity.ms'
+      semi + dir + rest.replace(/\s+$/, '') + ' ' + hosts.join(' ')
     );
   const has = (policy, d) => directive(d).test(policy);
 
   let out = csp;
   let patchedDefault = false;
   // 脚本放行：优先 script-src；缺省时借道 default-src（只放宽，不新增收窄指令）
-  if (has(out, 'script-src')) {
-    out = appendHost(out, 'script-src');
-  } else if (has(out, 'default-src')) {
-    out = appendHost(out, 'default-src');
-    patchedDefault = true;
+  const scriptMiss = missing(SCRIPT_HOSTS);
+  if (scriptMiss.length) {
+    if (has(out, 'script-src')) {
+      out = appendHosts(out, 'script-src', scriptMiss);
+    } else if (has(out, 'default-src')) {
+      out = appendHosts(out, 'default-src', scriptMiss);
+      patchedDefault = true;
+    }
   }
   // 连接放行：优先 connect-src；缺省时借道 default-src（上一步已借道则不重复追加）
-  if (has(out, 'connect-src')) {
-    out = appendHost(out, 'connect-src');
-  } else if (!patchedDefault && has(out, 'default-src')) {
-    out = appendHost(out, 'default-src');
+  const connectMiss = missing(CONNECT_HOSTS);
+  if (connectMiss.length) {
+    if (has(out, 'connect-src')) {
+      out = appendHosts(out, 'connect-src', connectMiss);
+    } else if (!patchedDefault && has(out, 'default-src')) {
+      out = appendHosts(out, 'default-src', connectMiss);
+    }
   }
-  if (out === csp) return response; // script-src/connect-src/default-src 均缺省：脚本源本就不受限
+  if (out === csp) return response; // 无缺失，或 script-src/connect-src/default-src 均缺省：源本就不受限
   const headers = new Headers(response.headers);
   headers.set('Content-Security-Policy', out);
   return new Response(response.body, {
