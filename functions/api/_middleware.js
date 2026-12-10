@@ -23,6 +23,13 @@
 // default-src，只放宽、永不收窄；本就没有 CSP 的 workers.dev preview 响应按 chg-analytics
 // D6 约定原样透传；已放行的 CSP 幂等透传）。其余指令、响应体与状态逐字不变——GA4/GTM/
 // Plausible/Cloudflare 与自托管字体的放行不受任何影响。
+//
+// csp-analytics-hosts（task_3c83306ad7444073a470）：同一归一点再幂等放行
+// static.cloudflareinsights.com（Cloudflare Insights beacon，页面 data-cf-beacon）与
+// plausible.shipsolo.io（自托管 Plausible 脚本及其 /api/event 数据面），并把
+// www.googletagmanager.com 同步补进 connect-src；script-src 与 connect-src（缺省时借道
+// default-src）只放宽、永不收窄。仍仅生产生效（preview 无 CSP 原样透传、不注入统计
+// 标签）；events 分流在入口最前、先于本归一，POST /api/_site/events 行为逐字不变。
 import siteEvents from './_site/events/index.js';
 import legacyWorker from '../../worker/worker.js';
 
@@ -39,16 +46,22 @@ export default {
   },
 };
 
-// --- clarity-fix（task_346d47991f0a45018d73）：入口层 CSP 归一，幂等放行缺失的
-// *.clarity.ms 与 www.googletagmanager.com（Clarity 与 GTM gtm.js）。GA4 gtag/js 与
-// gtm.js 同属 www.googletagmanager.com，策略若已含该 host 则零追加；clarity 的脚本与
-// beacon 连接均走 *.clarity.ms（script-src + connect-src）。改写只追加 host，绝不动
-// 既有指令与来源，既有各 vendor（GA4/Plausible/Cloudflare/自托管字体）放行不受影响。
+// --- 入口层 CSP 归一（clarity-fix task_346d47991f0a45018d73；放行扩展 task_3c83306ad7444073a470）：
+// 幂等放行缺失的 *.clarity.ms（Clarity 脚本与 beacon 连接，script-src + connect-src）、
+// www.googletagmanager.com（GTM gtm.js；GA4 gtag/js 同属该域，策略若已含该 host 则零
+// 追加；其数据面 g/collect 亦在该域，故 connect-src 同步补齐）、static.cloudflareinsights.com
+// （Cloudflare Insights beacon 脚本与自域连接）与 plausible.shipsolo.io（自托管 Plausible
+// 脚本 + /api/event 数据面）。改写只追加 host，绝不动既有指令与来源，既有各 vendor
+// （GA4/Plausible/Cloudflare/自托管字体）放行不受影响。
 function ensureAnalyticsCsp(response) {
   const csp = response.headers.get('Content-Security-Policy');
   if (!csp) return response; // 无 CSP（preview 约定）→ 原样
-  const SCRIPT_HOSTS = ['*.clarity.ms', 'www.googletagmanager.com'];
-  const CONNECT_HOSTS = ['*.clarity.ms']; // GTM 的数据面走已在放的 googletagmanager 域
+  // script-src 与 connect-src 同步放行四域（幂等：已在放行的 host 不会被重复追加）：
+  // *.clarity.ms — Clarity 脚本与 beacon 连接；www.googletagmanager.com — GTM gtm.js /
+  // GA4 gtag/js 及其数据面；static.cloudflareinsights.com — Cloudflare Insights beacon；
+  // plausible.shipsolo.io — 自托管 Plausible 脚本与 /api/event 数据面。
+  const SCRIPT_HOSTS = ['*.clarity.ms', 'www.googletagmanager.com', 'static.cloudflareinsights.com', 'plausible.shipsolo.io'];
+  const CONNECT_HOSTS = ['*.clarity.ms', 'www.googletagmanager.com', 'static.cloudflareinsights.com', 'plausible.shipsolo.io'];
   const missing = (hosts) => hosts.filter((h) => !csp.includes(h));
   const directive = (d) => new RegExp('(^|;)(\\s*' + d + '(?=[\\s;]|$))([^;]*)', 'i');
   const appendHosts = (policy, d, hosts) =>
