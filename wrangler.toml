@@ -36,6 +36,10 @@ html_handling = "auto-trailing-slash"
 # dead code and the preview domain would be indexable.
 run_worker_first = true
 
+# d1-events-fix：binding 名 "DB" 与 functions/api/_site/events/index.js 引用的 env.DB 一致；
+# shipsite_events 表结构由 migrations/0001_shipsite_events.sql 定义，生产应用由
+# .github/workflows/shipsite-deploy.yml 的 "Apply D1 migrations" 步骤执行
+# （wrangler d1 migrations apply tattoo-lettering-db --remote；migrations/ 即本配置默认迁移目录）。
 [[d1_databases]]
 binding = "DB"
 database_name = "tattoo-lettering-db"
