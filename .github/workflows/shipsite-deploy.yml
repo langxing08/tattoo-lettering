@@ -8,7 +8,9 @@ run-name: Deploy Worker to tattooletter.site (${{ github.sha }})
 #   1. 构建静态产物（npm run build，public/indexnow-key.txt 原样拷入 dist/）；
 #   2. 部署前守卫：确认 worker/worker.js 已接线 /api/_site/events，否则拒绝上线
 #      （不再发布注定 404 的版本，落实 diagnosis-r3 §5 步骤 0）；
-#   3. npx wrangler deploy：Worker + assets + D1(DB)/KV 绑定 + 路由（见 wrangler.toml）；
+#   3. npx wrangler d1 migrations apply tattoo-lettering-db --remote：把 migrations/
+#      （shipsite_events 表，d1-events-fix）应用到生产 D1，再 npx wrangler deploy：
+#      Worker + assets + D1(DB)/KV 绑定 + 路由（见 wrangler.toml）；
 #   4. 发布后实测（非仅构建通过）：build-evidence/events404-qa.py 打正式站——
 #      POST /api/_site/events 2xx 且写入 D1、GET 健康 2xx、/indexnow-key.txt 200、
 #      首页/sitemap 全量页面 200；任一失败本 workflow 变红。
@@ -65,6 +67,12 @@ jobs:
 
       - name: Build static assets (dist/)
         run: npm run build
+
+      - name: Apply D1 migrations to production (shipsite_events)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx -y wrangler@4.129.1 d1 migrations apply tattoo-lettering-db --remote
 
       - name: Deploy Worker + assets + bindings to Cloudflare
         env:
