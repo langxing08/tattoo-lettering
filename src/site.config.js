@@ -1,4 +1,4 @@
-// site.config.js — SINGLE place for brand/domain (回填点:老板购域名后改这里)
+// site.config.js — SINGLE place for brand/domain + analytics tags (回填点:老板购域名后改这里)
 // 2026-10-08 回填: tattooletter.site (购于 Spaceship, 老板确认)。原占位 tattooletteringgenerator.com 作废。
 export const SITE = {
   brand: 'Tattoo Lettering Generator',      // wordmark text — 品牌名≠域名，不因域名变短而改
@@ -6,6 +6,18 @@ export const SITE = {
   domain: 'tattooletter.site',
   baseUrl: 'https://tattooletter.site',
   gaMeasurementId: 'G-KCZ3SLM5Q3',                      // GA4 G-XXXXXXX — set via env GA_MEASUREMENT_ID at build, empty = no gtag
+  // analyticsTags — 统计标签唯一配置处（统计标签收尾）：components/AnalyticsTags.tsx 只从这里
+  // 读取 SITE.analyticsTags，仅生产构建注入；留空/缺省的 key 不加载对应标签。
+  analyticsTags: {
+    ga4: 'G-KCZ3SLM5Q3',                                // GA4 — www.googletagmanager.com/gtag/js?id=
+    clarity: 'zm54q263kj',                              // Microsoft Clarity — clarity.ms/tag/
+    gtm: 'GTM-KZDHS3K9',                                // Google Tag Manager — googletagmanager.com/gtm.js?id=
+    cloudflare: 'fadbdceee84a4c308c80ef20fdd43e0d',     // Cloudflare Web Analytics token — data-cf-beacon
+    plausible: {                                        // Plausible: src 与 data-domain 都在这里
+      src: 'https://plausible.shipsolo.io/js/script.js',
+      domain: 'tattooletter.site',
+    },
+  },
   contactEmail: 'support@tattooletter.site', // P0 单一 support 口径（墨帅 2026-10-08 拍板）；上线前须在 CF Email Routing 实开此地址，否则 mailto 死信
   operatorLine: 'an independent developer (sole proprietor)', // no personal name/address on public pages
 };
