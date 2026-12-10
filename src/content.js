@@ -129,6 +129,15 @@ export const FAQ_MORSE = [
   { q: 'What do dot-and-dash tattoos mean?', a: 'Whatever you encoded. Morse code carries no meaning of its own — the message is your name, date, or word, and the dots and dashes are just how it\'s written down. People choose it for the quiet, private look: only someone who decodes it knows what it says.' },
 ];
 
+// strat-2026-12-07-4bc23dc3 — gothic font generator 工具变体页专属 FAQ（brief §4：≥3 条；5 问沿用每风格页惯例）
+export const FAQ_GOTHIC = [
+  FAQ_COMMON_FREE,
+  { q: 'Can I copy and paste the gothic letters?', a: 'Yes. The Copy button puts the styled lettering on your clipboard as Unicode characters — free, no sign-up — and it pastes into bios, messages, and design drafts like regular text. How the glyphs display depends on each app\'s fonts; for the tattoo itself, bring your artist the transparent PNG instead.' },
+  { q: 'Is gothic the same as Old English lettering?', a: 'For tattoos, essentially yes — "gothic" is the type-world name for the blackletter family, and "Old English" is what tattoo culture calls the same heavy, angular letterforms. The nuance sits in the presets: fraktur faces add flourish where the strictest blackletter stays rigid. See the <a href="/old-english-tattoo-lettering/">Old English tattoo lettering</a> page for the same family under its tattoo name.' },
+  { q: 'Can I use the preview for a real tattoo?', a: 'Use it as a direction reference, not a final design — every preview here is a font rendering, not a stencil file. Download the free PNG, agree on size and placement with your artist (the <a href="/tattoo-size-chart/">tattoo size chart</a> lists minimum readable letter sizes by placement), and let them draw the final line work.' },
+  { q: 'Which gothic styles are in this generator?', a: 'The gothic presets render your text in UnifrakturMaguntia (Ironbark), UnifrakturCook (Hellfire), Pirata One (Ravenscourt), and Grenze Gotisch (Cathedral, Kingscross) — the same blackletter family the Old English page previews. Type your word once and compare all of them live before you pick one to bring to your artist.' },
+];
+
 // slug → 风格专属 FAQ（build.mjs 风格页使用）
 // R23a: moved below the FAQ arrays it references (const TDZ — the mapped arrays
 // must be initialized before this object literal evaluates).
@@ -143,6 +152,7 @@ export const FAQ_BY_STYLE = {
   'typewriter-tattoo-lettering': FAQ_TYPEWRITER,
   'graffiti-tattoo-lettering': FAQ_GRAFFITI,
   'handwriting-tattoo-lettering': FAQ_HANDWRITING,
+  'gothic-font-generator': FAQ_GOTHIC,
 };
 
 // copy-and-paste 页 = 2 个工具通用问 + 1 个专属问（首屏分流句改写为问句）
@@ -217,6 +227,26 @@ export const STYLES = [
       { h: 'A working history — manuscripts, print, and tattoo parlors', p: 'These letterforms were cut for medieval European manuscripts, where dense gothic script packed the most words onto costly parchment. Printers carried the style into early European books, and the name "Old English" comes from the type foundries that sold blackletter as the face of English printing. Tattoo culture picked it up in the early 1900s — bold, unmistakable words for sailors and sideshow letterers — and it has stayed the classic since.\n\nWhat the history gives you is durability of taste: blackletter reads as tradition rather than trend, which is why a bold single word set in it ages better culturally than most novelty styles.' },
       { h: 'Old English vs. neighboring styles', p: 'Compared with <a href="/chicano-tattoo-lettering/">Chicano lettering</a>, Old English is rigid and manuscript-like where Chicano script keeps flow and shading. Against <a href="/calligraphy-tattoo-lettering/">calligraphy</a>, blackletter is denser and heavier — no light strokes at all.' },
       { h: 'Bringing it to your artist', p: 'The preview above is a font rendering, not a stencil file — that\'s true for every generator. Bring a transparent PNG or a screenshot of 2–3 styles you like; your artist redraws the lettering at true size before stenciling.' },
+    ],
+    preset: 'old english',
+  },
+  {
+    // strat-2026-12-07-4bc23dc3 — tool_variant：gothic font generator
+    // （SEO 契约 docs/shipsite/changes/strat-2026-12-07-4bc23dc3-seo-brief.md §3–§6；
+    // preset 沿用 gothic/blackletter 家族现有的 'old english' 分类 —— gothic 与 Old English
+    // 同为 blackletter 家族，站内无独立 gothic data-cat，工具区渲染同一组 blackletter 预设）
+    slug: 'gothic-font-generator', label: 'Gothic',
+    title: 'Gothic Font Generator — Free Tattoo Lettering Preview',
+    h1: 'Gothic Font Generator',
+    meta: 'Type your text and preview it in gothic font styles for free. Copy the lettering instantly and explore more tattoo lettering styles on Tattoo Lettering.',
+    sub: 'Type your text and preview it in gothic font styles. Free to copy and download.',
+    answer: 'A gothic font generator turns your text into gothic lettering — the heavy, angular blackletter style also known as Old English — right in your browser. Type a name, a word, or a date and the <a href="/">Tattoo Lettering</a> preview updates as you type; copy the styled text with one click — no account, no sign-up.',
+    sections: [
+      { h: 'How to use the gothic font generator', p: 'Three steps: type your text into the input above, compare the gothic styles as they re-render live, then copy the lettering or download a transparent PNG for your artist. Everything renders inside your browser — your text never leaves your device — and no step needs an account or sign-up.' },
+      { h: 'Gothic tattoo lettering styles', p: 'Gothic letterforms share one visual signature: sharp angular strokes, strong vertical stress, and densely packed verticals that read best at bold sizes. On this site the gothic family lives on the <a href="/old-english-tattoo-lettering/">Old English tattoo lettering</a> page — "gothic" is the type-world name for the same blackletter presets (UnifrakturMaguntia, UnifrakturCook, Pirata One, Grenze Gotisch), so both pages preview the same letterforms under different labels.' },
+      { h: 'Copying your gothic letters', p: 'The Copy button gives you the styled text as Unicode characters — gothic letters copy and paste into bios, messages, and design drafts like normal text. The PNG download is an image of the lettering, and that is what you bring to a tattoo artist. Both are free for personal use; see the <a href="/terms/">terms</a> for what the exports are for.' },
+      { h: 'What is a gothic font?', p: 'A gothic font is a blackletter face — the manuscript-derived style of medieval European script, with pointed, vertical, densely set letterforms. In type classification "gothic" names the family; tattoo culture usually calls the same letterforms "Old English." Neither label changes the glyphs: type your word above and the gothic presets render it in that classic heavy style.' },
+      { h: 'Explore more styles', p: 'Gothic lettering is one voice among many — compare it against <a href="/cursive-tattoo-lettering/">cursive tattoo lettering</a> for a flowing script, grab fancy text from the <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a> page, browse <a href="/lettering-styles/">all lettering styles</a> side by side, or see what <a href="/rune-tattoo-meanings/">rune tattoo meanings</a> bring to coded lettering.' },
     ],
     preset: 'old english',
   },
