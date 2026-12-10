@@ -1,0 +1,12 @@
+{
+  "analyticsTags": {
+    "ga4": "G-KCZ3SLM5Q3",
+    "clarity": "zm54q263kj",
+    "cloudflare": "fadbdceee84a4c308c80ef20fdd43e0d",
+    "gtm": "GTM-KZDHS3K9",
+    "plausible": {
+      "src": "https://plausible.shipsolo.io/js/script.js",
+      "domain": "tattooletter.site"
+    }
+  }
+}
