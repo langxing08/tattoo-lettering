@@ -13,7 +13,7 @@ import {
   usageExamples,
   whatIs,
   type ContentSection,
-} from "../../content/old-english-tattoo-lettering/content";
+} from "../../../content/pages/old-english-tattoo-lettering/content";
 
 export const metadata: Metadata = {
   title: meta.title,
