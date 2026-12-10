@@ -551,6 +551,27 @@ function gtag() {
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());if(!/\\.workers\\.dev$/.test(location.hostname)){gtag('config','${GA_ID}',{anonymize_ip:true});}</script>`;
 }
 
+// 统计收尾：Microsoft Clarity + Google Tag Manager — 每个生产页面 <head> 注入。
+// id 仅来自 site.config.js（构建时可用环境变量覆盖），白名单格式校验后才内插；
+// 不使用任何其他不可信输入。GA4(gtag)/Plausible/Cloudflare 的注入逻辑保持不变。
+const CLARITY_ID = process.env.CLARITY_PROJECT_ID || SITE.clarityProjectId || '';
+const GTM_ID = process.env.GTM_CONTAINER_ID || SITE.gtmContainerId || '';
+const CLARITY_ID_RE = /^[a-z0-9]{6,20}$/i;   // Clarity project id: 字母数字
+const GTM_ID_RE = /^GTM-[A-Z0-9]{4,12}$/;    // GTM container id: GTM-XXXXXXX
+function clarityTag() {
+  if (!CLARITY_ID || !CLARITY_ID_RE.test(CLARITY_ID)) return '';
+  return `<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${CLARITY_ID}");</script>`;
+}
+function gtmTag() {
+  if (!GTM_ID || !GTM_ID_RE.test(GTM_ID)) return '';
+  return `<script>window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});</script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=${GTM_ID}" crossorigin="anonymous"></script>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${GTM_ID}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>`;
+}
+function analyticsTagsExtra() {
+  return clarityTag() + '\n' + gtmTag();
+}
+
 // R17 (t_58e67ca1): breadcrumb, one line directly under the nav, nothing between.
 // .full = complete 3-layer string (desktop); .back = `‹ group` return link (≤640px).
 // parts = [[label, href|null], ...] — null marks the trailing current page (plain
@@ -831,6 +852,7 @@ function page(html) {
 <html lang="en">
 <head>
 ${html.head}
+${analyticsTagsExtra()}
 <style>${css}</style>
 </head>
 <body>
@@ -2439,6 +2461,7 @@ ${footer()}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/favicon.ico" sizes="16x16 32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <script>if(!/\\.workers\\.dev$/.test(location.hostname)){var d=document,s=d.createElement('script');s.defer=true;s.setAttribute('data-domain','${SITE.domain}');s.src='https://plausible.shipsolo.io/js/script.js';d.head.appendChild(s);}</script>
+${analyticsTagsExtra()}
 <style>${css}</style>
 </head>
 <body>

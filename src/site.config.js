@@ -6,6 +6,10 @@ export const SITE = {
   domain: 'tattooletter.site',
   baseUrl: 'https://tattooletter.site',
   gaMeasurementId: 'G-KCZ3SLM5Q3',                      // GA4 G-XXXXXXX — set via env GA_MEASUREMENT_ID at build, empty = no gtag
+  // 统计收尾（Clarity/GTM 上线）：生产构建 scripts/build.mjs 只注入白名单校验过的这两个 id；
+  // 可用环境变量 CLARITY_PROJECT_ID / GTM_CONTAINER_ID 在构建时覆盖，留空 = 不注入对应标签。
+  clarityProjectId: 'zm54q263kj',                        // Microsoft Clarity project id — clarity.ms/tag/<id>
+  gtmContainerId: 'GTM-KZDHS3K9',                        // Google Tag Manager container id — googletagmanager.com/gtm.js?id=
   // analyticsTags — 统计标签唯一配置处（统计标签收尾）：components/AnalyticsTags.tsx 只从这里
   // 读取 SITE.analyticsTags，仅生产构建注入；留空/缺省的 key 不加载对应标签。
   analyticsTags: {
