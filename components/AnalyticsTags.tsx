@@ -56,8 +56,8 @@ export default function AnalyticsTags() {
     // GA4: dataLayer/gtag bootstrap as ordinary code, then the gtag.js source.
     if (tags.ga4) {
       window.dataLayer = window.dataLayer || [];
-      window.gtag = function (...args: unknown[]) {
-        window.dataLayer?.push(args);
+      window.gtag = function () {
+        window.dataLayer?.push(arguments);
       };
       window.gtag("js", new Date());
       window.gtag("config", tags.ga4);
@@ -68,8 +68,8 @@ export default function AnalyticsTags() {
     if (tags.clarity) {
       window.clarity =
         window.clarity ||
-        function (...args: unknown[]) {
-          (window.clarity!.q = window.clarity!.q || []).push(args);
+        function () {
+          (window.clarity!.q = window.clarity!.q || []).push(arguments);
         };
       appendScript("https://www.clarity.ms/tag/" + tags.clarity);
     }
@@ -90,9 +90,11 @@ export default function AnalyticsTags() {
 
     // Plausible: src and data-domain both come from the config, never written.
     if (tags.plausible && tags.plausible.src) {
-      appendScript(tags.plausible.src, {
-        "data-domain": tags.plausible.domain || "",
-      });
+      const plausibleAttrs: Record<string, string> = {};
+      if (tags.plausible.domain) {
+        plausibleAttrs["data-domain"] = tags.plausible.domain;
+      }
+      appendScript(tags.plausible.src, plausibleAttrs);
     }
   }, [isProduction]);
 
