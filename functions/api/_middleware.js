@@ -30,6 +30,13 @@
 // www.googletagmanager.com 同步补进 connect-src；script-src 与 connect-src（缺省时借道
 // default-src）只放宽、永不收窄。仍仅生产生效（preview 无 CSP 原样透传、不注入统计
 // 标签）；events 分流在入口最前、先于本归一，POST /api/_site/events 行为逐字不变。
+//
+// csp-analytics-hosts 扩展（task_0aa1fbd5a1ec40299bfe，统计装到正式站）：同一归一点补齐
+// 规范清单的最后两个 host —— *.google-analytics.com（GA4 数据面收集端点）与
+// cloudflareinsights.com（Cloudflare beacon 的上报端点）；并把 host 存在性判定从整串
+// includes 改为「对应指令（缺省回退 default-src）内的整 token 匹配」：
+// static.cloudflareinsights.com 的子串曾会令 cloudflareinsights.com 被误判为已放行而
+// 永不追加。仍只放宽、永不收窄；events 分流与既有各 vendor 放行逐字不变。
 import siteEvents from './_site/events/index.js';
 import legacyWorker from '../../worker/worker.js';
 
@@ -56,7 +63,25 @@ export default {
 function ensureAnalyticsCsp(response) {
   const csp = response.headers.get('Content-Security-Policy');
   if (!csp) return response; // 无 CSP（preview 约定）→ 原样
-  // script-src 与 connect-src 同步放行四域（幂等：已在放行的 host 不会被重复追加）：
+  // script-src 与 connect-src 同步放行六域（幂等：已在放行的 host 不会被重复追加）：
+  // *.clarity.ms — Clarity 脚本与 beacon 连接；www.googletagmanager.com — GTM gtm.js /
+  // GA4 gtag/js 及其数据面；*.google-analytics.com — GA4 数据面收集端点；
+  // static.cloudflareinsights.com — Cloudflare Insights beacon 脚本；cloudflareinsights.com
+  // — beacon 的上报端点；plausible.shipsolo.io — 自托管 Plausible 脚本与 /api/event 数据面。
+  const SCRIPT_HOSTS = ['*.clarity.ms', 'www.googletagmanager.com', '*.google-analytics.com', 'static.cloudflareinsights.com', 'cloudflareinsights.com', 'plausible.shipsolo.io'];
+  const CONNECT_HOSTS = ['*.clarity.ms', 'www.googletagmanager.com', '*.google-analytics.com', 'static.cloudflareinsights.com', 'cloudflareinsights.com', 'plausible.shipsolo.io'];
+  const directive = (d) => new RegExp('(^|;)(\\s*' + d + '(?=[\\s;]|$))([^;]*)', 'i');
+  const appendHosts = (policy, d, hosts) =>
+    policy.replace(directive(d), (_m, semi, dir, rest) =>
+      semi + dir + rest.replace(/\s+$/, '') + ' ' + hosts.join(' ')
+    );
+  const has = (policy, d) => directive(d).test(policy);
+  // 存在性判定按整 token（前后是空白/引号/策略边界）且限于对应指令（该指令缺省时回退
+  // default-src，遵循 CSP 回退规则）。整串 includes 有两个误判：static.cloudflareinsights.com
+  // 的子串会把 cloudflareinsights.com 当作已放行；出现在其他指令（如 img-src）的 host 会被
+  // 当作脚本/连接已放行——两种情况都会令该 host 永不被追加。
+  const policyHasHost = (policy, host) =>
+    new RegExp('(^|[\\s"\'])' + host.replace(/[.*+?^${}()|[\]\\]/g, '\\  // script-src 与 connect-src 同步放行四域（幂等：已在放行的 host 不会被重复追加）：
   // *.clarity.ms — Clarity 脚本与 beacon 连接；www.googletagmanager.com — GTM gtm.js /
   // GA4 gtag/js 及其数据面；static.cloudflareinsights.com — Cloudflare Insights beacon；
   // plausible.shipsolo.io — 自托管 Plausible 脚本与 /api/event 数据面。
@@ -90,6 +115,28 @@ function ensureAnalyticsCsp(response) {
     } else if (!patchedDefault && has(out, 'default-src')) {
       out = appendHosts(out, 'default-src', connectMiss);
     }
+  }') + '(?=[\\s"\';]|$)').test(policy);
+  const directiveValue = (policy, d) => {
+    const m = policy.match(directive(d));
+    return m ? m[3] : '';
+  };
+  const allowedFor = (policy, d) =>
+    has(policy, d) ? directiveValue(policy, d) : directiveValue(policy, 'default-src');
+
+  let out = csp;
+  // 脚本放行：优先 script-src；缺省时借道 default-src（只放宽，不新增收窄指令）
+  const scriptMiss = SCRIPT_HOSTS.filter((h) => !policyHasHost(allowedFor(out, 'script-src'), h));
+  if (scriptMiss.length) {
+    out = has(out, 'script-src')
+      ? appendHosts(out, 'script-src', scriptMiss)
+      : appendHosts(out, 'default-src', scriptMiss);
+  }
+  // 连接放行：优先 connect-src；缺省时借道 default-src（脚本已借道写入的 host 不重复追加）
+  const connectMiss = CONNECT_HOSTS.filter((h) => !policyHasHost(allowedFor(out, 'connect-src'), h));
+  if (connectMiss.length) {
+    out = has(out, 'connect-src')
+      ? appendHosts(out, 'connect-src', connectMiss)
+      : appendHosts(out, 'default-src', connectMiss);
   }
   if (out === csp) return response; // 无缺失，或 script-src/connect-src/default-src 均缺省：源本就不受限
   const headers = new Headers(response.headers);
