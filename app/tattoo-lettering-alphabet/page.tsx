@@ -19,6 +19,9 @@ const pageCss = `
 .tla-article ul{margin:0 0 16px;padding-left:22px}
 .tla-article li{margin:0 0 8px}
 .tla-article a{color:#6d4a1f}
+.tla-chars{margin:0 0 16px;padding:12px 16px;border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;list-style:none}
+.tla-chars li{margin:0 0 6px;font-size:15px}
+.tla-chars li:last-child{margin-bottom:0}
 .tla-footer{margin-top:52px;border-top:1px solid #d9d2c0;padding-top:16px;font-size:14px;color:#6b6455}
 .tla-footer a{color:#6d4a1f}
 `;
@@ -93,6 +96,149 @@ export default function Page() {
           alphabets, the{" "}
           <a href="/tattoo-design-font-generator/">tattoo design font generator</a> guide covers
           size, spacing and placement fit in detail.
+        </p>
+
+        <h2>The Greek tattoo alphabet</h2>
+        <p>
+          A greek tattoo alphabet works well for wording you want to keep semi-private: the letters
+          are real and readable to anyone who knows the script, but unfamiliar to most passers-by.
+          Read the chart capital by capital and note two traps — sigma has a final form (ς) used
+          only at the end of a word, and no Greek letter maps cleanly onto the English c, j, q or w
+          sounds, so transliterate those deliberately instead of guessing.
+        </p>
+        <ul className="tla-chars">
+          <li>Α α — Alpha · Β β — Beta · Γ γ — Gamma · Δ δ — Delta · Ε ε — Epsilon</li>
+          <li>Ζ ζ — Zeta · Η η — Eta · Θ θ — Theta · Ι ι — Iota · Κ κ — Kappa</li>
+          <li>Λ λ — Lambda · Μ μ — Mu · Ν ν — Nu · Ξ ξ — Xi · Ο ο — Omicron · Π π — Pi</li>
+          <li>Ρ ρ — Rho · Σ σ/ς — Sigma · Τ τ — Tau · Υ υ — Upsilon · Φ φ — Phi</li>
+          <li>Χ χ — Chi · Ψ ψ — Psi · Ω ω — Omega</li>
+        </ul>
+        <p>
+          See it live: open the <a href="/tattoo-design-generator/">tattoo design generator</a>,
+          type your word, and the Greek script renders in real tattoo fonts — copy the result or
+          download a PNG for your artist.
+        </p>
+
+        <h2>How to choose Chinese tattoo letters</h2>
+        <p>
+          Chinese tattoo letters are whole characters, not an A-to-Z — each hanzi carries a
+          meaning, so the first check is translation, not style. Decide between traditional and
+          simplified forms (traditional is the more common pick for tattoos and reads closer to
+          calligraphy), keep it to one or two characters, and confirm the meaning with a native
+          reader before you commit: a character can look elegant and still not say what you think
+          it says.
+        </p>
+        <ul className="tla-chars">
+          <li>爱 love · 力 strength · 龙 dragon · 凤 phoenix · 心 heart · 梦 dream</li>
+          <li>福 fortune · 和 harmony · 勇 courage · 家 family · 缘 fate · 道 way</li>
+        </ul>
+        <p>
+          Preview the characters in real tattoo fonts with the{" "}
+          <a href="/tattoo-design-generator/">tattoo design generator</a> — type the hanzi or the
+          romanized word, switch styles, and download the PNG once it reads right.
+        </p>
+
+        <h2>Japanese kanji and kana</h2>
+        <p>
+          Kanji tattoo characters borrow the meaning-bearing Chinese characters but are read in
+          Japanese, and they sit alongside two native syllabaries: hiragana (rounded, flowing) and
+          katakana (angular, used for foreign words). The common trap is picking kanji for a word
+          you only know in English — the same meaning can have several kanji with different
+          nuance, and a character read one way in Chinese reads another in Japanese. If you want
+          the sound of your name rather than its meaning, katakana is the safe route.
+        </p>
+        <ul className="tla-chars">
+          <li>漢字 kanji · 夢 dream · 龍 dragon · 心 heart · 力 strength · 美 beauty</li>
+          <li>Hiragana: あ い う え お · か き く け こ · さ し す せ そ</li>
+          <li>Katakana: ア イ ウ エ オ · カ キ ク ケ コ · サ シ ス セ ソ</li>
+        </ul>
+        <p>
+          Take your pick to the <a href="/tattoo-design-generator/">tattoo design generator</a>:
+          type the word once and every kana or kanji rendering updates live before you export.
+        </p>
+
+        <h2>Korean tattoo letters (Hangul)</h2>
+        <p>
+          Korean tattoo letters come from Hangul, a featural alphabet where consonant and vowel
+          signs stack into square syllable blocks. That block structure makes Hangul unusually tidy
+          for tattoos: a name breaks into a handful of even blocks that align well in a single
+          line. Always write your word in syllable blocks rather than isolated jamo — a lone
+          consonant or vowel is not a readable letter on its own.
+        </p>
+        <ul className="tla-chars">
+          <li>Consonants: ㄱ ㄴ ㄷ ㄹ ㅁ ㅂ ㅅ ㅇ ㅈ ㅊ ㅋ ㅌ ㅍ ㅎ</li>
+          <li>Vowels: ㅏ ㅑ ㅓ ㅕ ㅗ ㅛ ㅜ ㅠ ㅡ ㅣ</li>
+          <li>Sample blocks: 사 랑 love · 희 망 hope · 자 유 freedom · 행 복 happiness</li>
+        </ul>
+        <p>
+          Render your blocks with the <a href="/tattoo-design-generator/">tattoo design
+          generator</a> and check the balance of each syllable at your real placement size.
+        </p>
+
+        <h2>Arabic tattoo letters and connected writing</h2>
+        <p>
+          Arabic tattoo letters read right to left and connect: most letters change shape depending
+          on whether they sit at the start, middle or end of a word, so an Arabic phrase must be
+          written with its joined forms — never assembled from isolated chart characters. Have a
+          native reader confirm both the spelling and the direction before the appointment, because
+          a mirrored or disjointed phrase is the most common Arabic tattoo failure.
+        </p>
+        <ul className="tla-chars">
+          <li>ا ب ت ث ج ح خ د ذ ر ز س ش (read right to left)</li>
+          <li>ص ض ط ظ ع غ ف ق ك ل م ن ه و ي</li>
+          <li>Joined forms of bāʼ: بـ initial · ـبـ medial · ـب final</li>
+        </ul>
+        <p>
+          Preview the connected script in the <a href="/tattoo-design-generator/">tattoo design
+          generator</a> to see how the joins read as one line at tattoo size.
+        </p>
+
+        <h2>Viking rune tattoo letters and what they really mean</h2>
+        <p>
+          Viking rune tattoo letters use the Elder Futhark, a 24-rune alphabet, transliterated
+          below. Treat the popular "rune meaning" lists online with suspicion — most of the
+          single-word meanings attached to runes today are modern invention, and the honest use is
+          a letter-for-letter transliteration of your word. Two gaps to plan around: there is no
+          Elder Futhark rune for the English letter q, and the ᚦ rune covers the th sound.
+        </p>
+        <ul className="tla-chars">
+          <li>ᚠ f · ᚢ u · ᚦ th · ᚨ a · ᚱ r · ᚲ k · ᚷ g · ᚹ w · ᚺ h · ᚾ n · ᛁ i · ᛃ j</li>
+          <li>ᛇ ei · ᛈ p · ᛉ z · ᛊ s · ᛏ t · ᛒ b · ᛖ e · ᛗ m · ᛚ l · ᛜ ng · ᛞ d · ᛟ o</li>
+        </ul>
+        <p>
+          See your name spelled rune by rune in the <a href="/tattoo-design-generator/">tattoo
+          design generator</a> before you commit — transliterations read differently once drawn.
+        </p>
+
+        <h2>How to read an ambigram</h2>
+        <p>
+          An ambigram is a word drawn so it keeps its meaning when flipped — rotated 180 degrees,
+          mirrored, or read as two different words from two angles. Not every word works: good
+          candidates are short words built from pairs that rotate or mirror into each other, and
+          the honest test is letter by letter. Check every flip position; if a single rotated
+          letter breaks, the whole design breaks.
+        </p>
+        <ul className="tla-chars">
+          <li>Rotation pairs: n↔u · d↔p · b↔q · m↔w · 6↔9</li>
+          <li>Good candidates: single words under 7 letters, two-word flips like love·hate</li>
+        </ul>
+        <p>
+          Sketch the flip in the <a href="/tattoo-design-generator/">tattoo design generator</a>
+          first, then let a professional lettering artist bend the strokes into a true ambigram.
+        </p>
+
+        <h2>Type your word and try every writing system</h2>
+        <p>
+          Charts tell you the characters; the on-site preview tells you how they wear. This tattoo
+          lettering alphabet now covers seven writing systems, and each section above hands off to
+          the same tool: type your word or date once in the{" "}
+          <a href="/tattoo-design-generator/">tattoo design generator</a>, switch between scripts
+          and styles, and watch the letters redraw live in real tattoo fonts. When it reads right,
+          copy the text or download the PNG and take it straight to your artist.
+        </p>
+        <p>
+          Torn between systems? Compare the classic style families side by side on the{" "}
+          <a href="/lettering-styles/">lettering styles</a> page first.
         </p>
 
         <h2>Keep exploring tattoo lettering</h2>
