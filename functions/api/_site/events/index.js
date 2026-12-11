@@ -154,6 +154,26 @@ async function insertAll(d1, events) {
   return events.length;
 }
 
+// clarity 同步上报桥（chg「统计装到正式站」§3 / plan 'Events' / task 验收）：每次记录
+// 事件时先 window.clarity?("event", name)，再 window.clarity?("set", "funnel_step", name)。
+// 调用保持字面（不动态构造、不改写），随 Worker 打包产物（main = functions/api/_middleware.js
+// → 本文件）进入线上脚本、可被检索 clarity("event"。typeof 守卫 + try/catch 保证：本模块
+// 运行在 Worker 沙箱（无 window）时整块跳过，clarity 缺失或抛错时静默放过——D1 写入行为
+// 与响应格式完全不变；浏览器上下文里才真正生效。
+function reportClarity(events) {
+  if (typeof window === 'undefined') return;
+  try {
+    for (const e of events) {
+      const name = e && e.name;
+      if (!name) continue;
+      window.clarity?("event", name);
+      window.clarity?("set", "funnel_step", name);
+    }
+  } catch {
+    // 尽力而为：clarity 桥故障绝不影响事件落库与响应
+  }
+}
+
 // 每访客每分钟限流（plan 契约；x-shipsite-qa-visit 头优先作为访客键）。KV 缺失/出错一律
 // 放行——限流层故障绝不表现为存储 503。返回 true = 超限（429）。
 async function rateLimited(env, request, sid) {
@@ -205,6 +225,9 @@ async function handlePost(request, env) {
   try {
     await ensureTable(env.DB);
     const written = await insertAll(env.DB, events);
+    // 已成功落库的每条事件同步镜像 clarity 上报（每条先 "event" 后 "set"；Worker 沙箱内
+    // 为 no-op），写入行为与响应格式不变；400/429/503（未落库）不触发。
+    reportClarity(events);
     return json({ ok: true, written });
   } catch {
     tableReady = false; // 下次请求重新自愈
