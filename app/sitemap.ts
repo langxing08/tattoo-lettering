@@ -1,0 +1,33 @@
+// Sitemap generation (app-router convention): the array returned by the default
+// export is served at /sitemap.xml. Change 增长·12-11 adds the two new pages —
+// /tattoo-design-generator and /tattoo-design-font-generator — so both are
+// discoverable alongside the existing routes. URLs are absolute and match the
+// canonical paths declared in each page metadata (no trailing slash). This file
+// touches no analytics or event surface.
+const BASE_URL = "https://tattooletter.site";
+
+type SitemapEntry = {
+  url: string;
+  lastModified: string;
+  changeFrequency: "weekly";
+  priority: number;
+};
+
+const ROUTES: { path: string; priority: number }[] = [
+  { path: "/", priority: 1 },
+  { path: "/tattoo-design-generator", priority: 0.9 },
+  { path: "/tattoo-design-font-generator", priority: 0.9 },
+  { path: "/tattoo-font-generator-copy-and-paste", priority: 0.8 },
+  { path: "/lettering-styles", priority: 0.8 },
+  { path: "/tattoo-lettering-alphabet", priority: 0.8 },
+];
+
+export default function sitemap(): SitemapEntry[] {
+  const lastModified = new Date().toISOString();
+  return ROUTES.map((route) => ({
+    url: `${BASE_URL}${route.path}`,
+    lastModified,
+    changeFrequency: "weekly",
+    priority: route.priority,
+  }));
+}
