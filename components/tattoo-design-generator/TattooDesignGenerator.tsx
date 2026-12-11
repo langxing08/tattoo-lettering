@@ -20,8 +20,10 @@ type StylePreset = {
 };
 
 // Every entry points at an existing single-file woff2 already shipped under
-// /fonts on this site — the generator reuses the site's font assets, adds no
-// new downloads, and touches no analytics or event surface.
+// /fonts on this site — the generator reuses the site's font assets and adds
+// no new downloads. Its only event surface is the funnel's "use" step
+// (strat-2026-12-11-fbf21bec), reported once per page load through the
+// existing /api/_site/events Worker channel — see the event helper block below.
 const FONTS: FontOption[] = [
   { id: "Alex Brush", label: "Alex Brush", file: "/fonts/AlexBrush-400-normal.woff2", weight: 400, category: "Script" },
   { id: "Allura", label: "Allura", file: "/fonts/Allura-400-normal.woff2", weight: 400, category: "Script" },
@@ -125,6 +127,75 @@ function slugify(value: string): string {
   return slug || "tattoo-design";
 }
 
+// --- Funnel event "use" (the visitor used the tool) — strat-2026-12-11-fbf21bec.
+// The homepage funnel (visit → use → result) previously recorded nothing when
+// the tool was used («use: not recorded»). This reports the "use" step through
+// the site's existing Worker channel POST /api/_site/events (contract in
+// functions/api/_site/events/index.js: a valid POST → 2xx row in D1, a bad
+// payload → 4xx; the API itself is untouched). Delivery follows the plan's
+// event contract: navigator.sendBeacon with a JSON Blob first, then a keepalive
+// fetch whose response body is always cancelled (an unread keepalive response
+// keeps the page off network-idle and times out idle-waiting QA tools). Props
+// stay short scalars — which control was touched — never the text the visitor
+// typed. The event fires once per page load, at the first tool interaction,
+// never on page load; until then, and while posting fails, the reason is
+// annotated in the in-memory entry below and on the tool root
+// (data-shipsite-use / data-shipsite-use-reason), so the funnel's weakest step
+// stays readable instead of a bare «use: not recorded».
+const EVENTS_ENDPOINT = "/api/_site/events";
+
+type SiteWindow = Window & {
+  __shipsiteEvents?: Array<Record<string, unknown>>;
+  gtag?: (...args: unknown[]) => void;
+  plausible?: (name: string, props?: Record<string, unknown>) => void;
+  clarity?: ((...args: unknown[]) => void) & { q?: unknown[] };
+};
+
+function shipsiteWindow(): SiteWindow | null {
+  return typeof window === "undefined" ? null : (window as SiteWindow);
+}
+
+// The in-memory funnel annotation entry (never posted): one entry per page
+// load, mutated in place, so it always carries the step's current state
+// (not_triggered → sending → sent/failed) and, while the step is missing, the
+// reason why. QA and the owner's console read it from window.__shipsiteEvents.
+function annotateUseEvent(patch: Record<string, unknown>): void {
+  const win = shipsiteWindow();
+  if (!win) return;
+  win.__shipsiteEvents = win.__shipsiteEvents || [];
+  const existing = win.__shipsiteEvents.find(
+    (entry) => !!entry && entry.name === "use" && entry.annotation === true
+  );
+  if (existing) {
+    Object.assign(existing, patch);
+    return;
+  }
+  win.__shipsiteEvents.push({ name: "use", annotation: true, ...patch });
+}
+
+// Transport only: deliver one event body to the Worker's events endpoint and
+// report whether it was accepted, with a short reason code when it was not.
+async function postUseEvent(body: string): Promise<{ ok: boolean; reason: string }> {
+  if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+    try {
+      if (navigator.sendBeacon(EVENTS_ENDPOINT, new Blob([body], { type: "application/json" }))) {
+        return { ok: true, reason: "" };
+      }
+    } catch {
+      // beacon refused — fall through to the keepalive fetch
+    }
+  }
+  if (typeof fetch !== "function") return { ok: false, reason: "no_transport" };
+  try {
+    const response = await fetch(EVENTS_ENDPOINT, { method: "POST", body, keepalive: true });
+    if (response.body) await response.body.cancel(); // never leave a keepalive response unread
+    if (response.ok) return { ok: true, reason: "" };
+    return { ok: false, reason: `http_${response.status}` };
+  } catch {
+    return { ok: false, reason: "network_error" };
+  }
+}
+
 const componentCss = `
 .tdg-root{display:grid;gap:18px}
 .tdg-panel{border:1px solid #d9d2c0;border-radius:12px;background:#fffdf6;padding:18px}
@@ -158,6 +229,84 @@ export default function TattooDesignGenerator() {
   const [fontState, setFontState] = useState<"loading" | "ready" | "error">("loading");
   const [notice, setNotice] = useState("");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const useReportedRef = useRef(false);
+  const useDeliveredRef = useRef(false);
+  const lastUsePropsRef = useRef<Record<string, string> | null>(null);
+
+  // 缺因标注: mirror the "use" funnel step's state on the tool root, so "why is
+  // use missing" is readable without opening a console.
+  function setUseAnnotation(status: string, reason: string) {
+    const root = rootRef.current;
+    if (!root) return;
+    root.setAttribute("data-shipsite-use", status);
+    root.setAttribute("data-shipsite-use-reason", reason);
+  }
+
+  // The funnel's "used the tool" step: fires once per page load, at the
+  // visitor's first tool interaction (a control change or a copy/export
+  // press) — never on page load. If the post fails, the failure reason stays
+  // annotated instead of the step silently reading «use: not recorded».
+  const markToolUsed = useCallback((action: string) => {
+    if (useReportedRef.current || typeof window === "undefined") return;
+    useReportedRef.current = true;
+    const win = window as SiteWindow;
+    const path = win.location.pathname;
+    const props = { action };
+    lastUsePropsRef.current = props;
+    setUseAnnotation("sending", "in_flight");
+    annotateUseEvent({ path, at: new Date().toISOString(), status: "sending", reason: "in_flight", props });
+    // Best-effort vendor forwarding (GA4/Plausible/Clarity when the page loads
+    // them); the Worker row at /api/_site/events stays the record of truth.
+    try {
+      if (typeof win.gtag === "function") win.gtag("event", "use", props);
+      if (typeof win.plausible === "function") win.plausible("use", { props });
+      if (typeof win.clarity === "function") win.clarity("event", "use");
+    } catch {
+      // vendor errors are not funnel errors
+    }
+    void postUseEvent(JSON.stringify({ name: "use", path, props })).then((result) => {
+      if (result.ok) {
+        useDeliveredRef.current = true;
+        setUseAnnotation("sent", "");
+        annotateUseEvent({ status: "sent", reason: "" });
+      } else {
+        setUseAnnotation("failed", result.reason);
+        annotateUseEvent({ status: "failed", reason: result.reason });
+      }
+    });
+  }, []);
+
+  // Until the first interaction the step annotates itself as not triggered
+  // (in memory only, never posted), so a visit that never touched the tool
+  // reads «use: not_triggered / no_tool_interaction_yet» instead of a bare
+  // «use: not recorded». A use post that failed is retried once on pagehide
+  // through sendBeacon — the channel that survives an unloading page.
+  useEffect(() => {
+    annotateUseEvent({
+      path: window.location.pathname,
+      at: new Date().toISOString(),
+      status: "not_triggered",
+      reason: "no_tool_interaction_yet",
+    });
+    const onPageHide = () => {
+      if (!useReportedRef.current || useDeliveredRef.current) return;
+      const props = lastUsePropsRef.current;
+      if (!props) return;
+      try {
+        navigator.sendBeacon(
+          EVENTS_ENDPOINT,
+          new Blob([JSON.stringify({ name: "use", path: window.location.pathname, props })], {
+            type: "application/json",
+          })
+        );
+      } catch {
+        // the page is unloading; nothing more can be done here
+      }
+    };
+    window.addEventListener("pagehide", onPageHide);
+    return () => window.removeEventListener("pagehide", onPageHide);
+  }, []);
 
   const preset = useMemo(() => STYLES.find((s) => s.id === styleId) ?? STYLES[0], [styleId]);
   const font = useMemo(() => FONTS.find((f) => f.id === fontId) ?? FONTS[0], [fontId]);
@@ -255,6 +404,7 @@ export default function TattooDesignGenerator() {
   }
 
   async function handleCopy() {
+    markToolUsed("copy");
     try {
       if (typeof navigator === "undefined" || !navigator.clipboard) {
         throw new Error("clipboard unavailable");
@@ -267,6 +417,7 @@ export default function TattooDesignGenerator() {
   }
 
   async function handleExportPng() {
+    markToolUsed("png");
     try {
       await ensureFontReady();
       const canvas = document.createElement("canvas");
@@ -285,6 +436,7 @@ export default function TattooDesignGenerator() {
   }
 
   async function handleExportSvg() {
+    markToolUsed("svg");
     try {
       await ensureFontReady();
       let fontDataUrl = "";
@@ -315,7 +467,12 @@ export default function TattooDesignGenerator() {
   }
 
   return (
-    <div className="tdg-root">
+    <div
+      className="tdg-root"
+      ref={rootRef}
+      data-shipsite-use="not_triggered"
+      data-shipsite-use-reason="no_tool_interaction_yet"
+    >
       <style>{componentCss}</style>
 
       <div className="tdg-panel">
@@ -329,7 +486,10 @@ export default function TattooDesignGenerator() {
               value={text}
               maxLength={40}
               placeholder="e.g. Wanderer, 1987, Semper Fi"
-              onChange={(event) => setText(event.target.value)}
+              onChange={(event) => {
+                setText(event.target.value);
+                markToolUsed("input");
+              }}
             />
           </div>
 
@@ -339,7 +499,10 @@ export default function TattooDesignGenerator() {
               id="tdg-style"
               className="tdg-select"
               value={styleId}
-              onChange={(event) => applyStyle(event.target.value)}
+              onChange={(event) => {
+                applyStyle(event.target.value);
+                markToolUsed("style");
+              }}
             >
               {STYLES.map((style) => (
                 <option key={style.id} value={style.id}>
@@ -355,7 +518,10 @@ export default function TattooDesignGenerator() {
               id="tdg-font"
               className="tdg-select"
               value={fontId}
-              onChange={(event) => setFontId(event.target.value)}
+              onChange={(event) => {
+                setFontId(event.target.value);
+                markToolUsed("font");
+              }}
             >
               {FONT_CATEGORIES.map((category) => (
                 <optgroup key={category} label={category}>
@@ -379,7 +545,10 @@ export default function TattooDesignGenerator() {
               max={220}
               step={4}
               value={size}
-              onChange={(event) => setSize(Number(event.target.value))}
+              onChange={(event) => {
+                setSize(Number(event.target.value));
+                markToolUsed("size");
+              }}
             />
           </div>
 
@@ -395,7 +564,10 @@ export default function TattooDesignGenerator() {
                   aria-pressed={ink === color}
                   aria-label={`Ink ${color}`}
                   title={color}
-                  onClick={() => setInk(color)}
+                  onClick={() => {
+                    setInk(color);
+                    markToolUsed("ink");
+                  }}
                 />
               ))}
             </div>
@@ -413,7 +585,10 @@ export default function TattooDesignGenerator() {
                   aria-pressed={bg === option.value}
                   aria-label={`Background ${option.label}`}
                   title={option.label}
-                  onClick={() => setBg(option.value)}
+                  onClick={() => {
+                    setBg(option.value);
+                    markToolUsed("bg");
+                  }}
                 />
               ))}
             </div>
