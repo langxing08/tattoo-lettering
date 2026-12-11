@@ -81,6 +81,7 @@ function ensureAnalyticsCsp(response) {
   // 的子串会把 cloudflareinsights.com 当作已放行；出现在其他指令（如 img-src）的 host 会被
   // 当作脚本/连接已放行——两种情况都会令该 host 永不被追加。
   const policyHasHost = (policy, host) =>
+    new RegExp('(^|[\\s"\'])' + host.replace(/[.*+?^${}()|[\]\\]/g, '\\  const policyHasHost = (policy, host) =>
     new RegExp('(^|[\\s"\'])' + host.replace(/[.*+?^${}()|[\]\\]/g, '\\  // script-src 与 connect-src 同步放行四域（幂等：已在放行的 host 不会被重复追加）：
   // *.clarity.ms — Clarity 脚本与 beacon 连接；www.googletagmanager.com — GTM gtm.js /
   // GA4 gtag/js 及其数据面；static.cloudflareinsights.com — Cloudflare Insights beacon；
@@ -115,7 +116,7 @@ function ensureAnalyticsCsp(response) {
     } else if (!patchedDefault && has(out, 'default-src')) {
       out = appendHosts(out, 'default-src', connectMiss);
     }
-  }') + '(?=[\\s"\';]|$)').test(policy);
+  }') + '(?=[\\s"\';]|$)').test(policy);') + '(?=[\\s"\';]|$)').test(policy);
   const directiveValue = (policy, d) => {
     const m = policy.match(directive(d));
     return m ? m[3] : '';
