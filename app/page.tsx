@@ -1,12 +1,17 @@
-// Homepage — the navigation hub for every tattoo lettering tool and guide on
-// tattooletter.site. Change 增长·12-11 adds the two new pages
-// (/tattoo-design-generator and /tattoo-design-font-generator) to the primary
-// site navigation so both are reachable from the homepage. No analytics or
-// event surface is involved.
+// Homepage — rebuilt (change 增长·12-11, strat-2026-12-11-3050e1b8) around the
+// primary keyword "tattoo lettering generator" with the name-tattoo intent
+// folded in. The generator component itself is untouched and embedded directly
+// under the hero so visitors type a name into the tool on the first screen.
+// Style words no longer carry body copy here — styles are link-only entries
+// pointing at the dedicated style pages. No price appears on this page:
+// lib/site-config.json carries no paid-catalog pricing today, so nothing is
+// rendered rather than a hardcoded number.
+import TattooDesignGenerator from "../components/tattoo-design-generator/TattooDesignGenerator";
+
 export const metadata = {
-  title: "Tattoo Lettering Tools — Tattoo Design Generator, Fonts & Styles",
+  title: "Tattoo Lettering Generator — Type Your Name, Preview Real Tattoo Fonts",
   description:
-    "Free tattoo lettering tools and guides: a tattoo design generator with live preview and PNG/SVG export, a tattoo design font generator guide, copy-and-paste tattoo fonts, lettering styles and the tattoo lettering alphabet.",
+    "Free tattoo lettering generator for name tattoos: type your name, see it instantly in real tattoo fonts on a skin-tone preview, pick a style, then copy the text or export a print-ready PNG or SVG for your artist.",
   alternates: { canonical: "/" },
 };
 
@@ -14,47 +19,44 @@ const pageCss = `
 .home-page{max-width:880px;margin:0 auto;padding:36px 20px 64px;color:#1c1a16;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65}
 .home-hero h1{font-size:42px;line-height:1.15;margin:0 0 12px}
 .home-hero p{font-size:18px;color:#4c463a;margin:0}
-.home-nav{margin:30px 0 6px;display:grid;gap:14px;grid-template-columns:1fr}
-@media(min-width:640px){.home-nav{grid-template-columns:1fr 1fr}}
-.home-card{border:1px solid #d9d2c0;border-radius:12px;background:#fffdf6;padding:16px;display:grid;gap:6px;align-content:start}
-.home-card h2{font-size:19px;margin:0;line-height:1.3}
-.home-card h2 a{color:#1c1a16;text-decoration:none}
-.home-card h2 a:hover{text-decoration:underline}
-.home-card p{margin:0;font-size:14px;color:#6b6455}
+.home-tool{margin:26px 0 8px;scroll-margin-top:24px}
 .home-article h2{font-size:26px;margin:36px 0 10px;line-height:1.25}
 .home-article p{margin:0 0 14px}
+.home-article ol,.home-article ul{margin:0 0 16px;padding-left:22px}
+.home-article li{margin:0 0 10px}
 .home-article a{color:#6d4a1f}
+.home-styles{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
+.home-styles li{border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;padding:12px 14px}
+.home-styles a{font-weight:700;color:#1c1a16;text-decoration:none}
+.home-styles a:hover{text-decoration:underline}
+.home-styles span{display:block;font-size:14px;color:#6b6455;margin-top:2px}
+.home-faq h3{font-size:17px;margin:20px 0 6px}
+.home-faq h3 a{color:#1c1a16}
+.back-tool{display:inline-block;margin-top:6px;padding:12px 20px;border-radius:10px;background:#1c1a16;color:#f7f3e8;font-weight:700;text-decoration:none}
+.back-tool:hover{opacity:.9}
 .home-footer{margin-top:52px;border-top:1px solid #d9d2c0;padding-top:16px;font-size:14px;color:#6b6455}
 `;
 
-const TOOLS = [
+const STYLE_LINKS = [
   {
-    href: "/tattoo-design-generator/",
-    title: "Tattoo Design Generator",
-    blurb:
-      "Free tool — type a name, word or date, pick script, Old English, bold or stencil styles, preview it live in real tattoo fonts, then copy the text or export PNG/SVG.",
+    name: "Script & fine cursive",
+    blurb: "Flowing connected strokes — the classic pick for name tattoos.",
   },
   {
-    href: "/tattoo-design-font-generator/",
-    title: "Tattoo Design Font Generator Guide",
-    blurb:
-      "Guide — how to choose the right tattoo design font for placement, size and readability, with an inline live font preview you can type into.",
+    name: "Old English & blackletter",
+    blurb: "Bold traditional caps with strong chest-piece and forearm energy.",
   },
   {
-    href: "/tattoo-font-generator-copy-and-paste/",
-    title: "Tattoo Font Generator (Copy and Paste)",
-    blurb: "Stylized tattoo text you can copy and paste into bios, messages and quick drafts.",
+    name: "Classic serif",
+    blurb: "Timeless Roman capitals that stay legible at almost any size.",
   },
   {
-    href: "/lettering-styles/",
-    title: "Lettering Styles",
-    blurb:
-      "Script, Old English, classic serif, typewriter, graffiti and more — with examples for every family.",
+    name: "Typewriter & minimal caps",
+    blurb: "Quiet, readable letterforms for small placements and dates.",
   },
   {
-    href: "/tattoo-lettering-alphabet/",
-    title: "Tattoo Lettering Alphabet",
-    blurb: "Pick characters A to Z across the classic tattoo lettering styles.",
+    name: "Handwriting",
+    blurb: "Personal, pen-note strokes for initials and memorial pieces.",
   },
 ];
 
@@ -63,44 +65,121 @@ export default function Page() {
     <main className="home-page">
       <style>{pageCss}</style>
 
+      {/* ① First screen: the name goes straight into the tool */}
       <header className="home-hero">
-        <h1>Tattoo Lettering &amp; Tattoo Design Generators</h1>
+        <h1>Tattoo Lettering Generator</h1>
         <p>
-          Free, browser-based tattoo lettering tools: design a name or phrase in real tattoo fonts,
-          learn which typeface fits your placement, and walk into the shop with wording you have
-          already seen on paper.
+          Free and browser-based: type your name or word below and see it instantly in real tattoo
+          fonts — the fastest way to design your name tattoo before you walk into the shop.
         </p>
       </header>
 
-      <nav className="home-nav" aria-label="Tattoo lettering tools and guides">
-        {TOOLS.map((tool) => (
-          <section key={tool.href} className="home-card">
-            <h2>
-              <a href={tool.href}>{tool.title}</a>
-            </h2>
-            <p>{tool.blurb}</p>
-          </section>
-        ))}
-      </nav>
+      <section id="lettering-generator" className="home-tool" aria-label="Tattoo lettering generator">
+        <TattooDesignGenerator />
+      </section>
 
       <article className="home-article">
-        <h2>Start with the tattoo design generator</h2>
+        {/* ② Three steps to set your name */}
+        <h2>Set your name in three steps</h2>
+        <ol>
+          <li>
+            <strong>Type your name</strong> into the generator above — a first name, full name, date
+            or short phrase all work, and long words auto-shrink to fit the canvas.
+          </li>
+          <li>
+            <strong>Pick a style and font</strong>, then fine-tune the ink color and background —
+            choose the skin-tone background to see how the lettering reads on skin.
+          </li>
+          <li>
+            <strong>Copy the text or export the design</strong> as a print-ready PNG or SVG with the
+            font embedded, and hand the file to your artist.
+          </li>
+        </ol>
+
+        {/* ③ Real before/after of a name tattoo */}
+        <h2>See your name tattoo before it is real</h2>
         <p>
-          The <a href="/tattoo-design-generator/">tattoo design generator</a> renders your exact
-          wording live on canvas in the same font library the rest of the site ships. It works as a
-          tattoo name generator, a tattoo stencil maker and a tattoo stencil generator in one place:
-          copy the text for your artist or export a print-ready PNG or SVG with the font embedded.
+          A name tattoo looks nothing like the typed text in your notes app. The generator above is
+          the before-and-after in one screen: the plain text you type is the before, and the live
+          canvas is the after — your exact wording rendered in the same font files this site ships,
+          not an approximation. Switch the background swatch to <em>Skin tone</em> to preview the
+          ink-on-skin effect, or to <em>Transparent</em> for a clean line drawing your artist can
+          trace as a stencil. Nothing is committed until you export.
         </p>
 
-        <h2>Not sure which typeface fits?</h2>
+        {/* ④ Quick style picker — links only, no diluting style body copy */}
+        <h2>Quick style picker for name tattoos</h2>
         <p>
-          Read the <a href="/tattoo-design-font-generator/">tattoo design font generator</a> guide
-          for a walkthrough on matching fonts to placement, size and skin, then browse the{" "}
-          <a href="/lettering-styles/">lettering styles</a> or pick characters from the{" "}
-          <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a>. Need plain text you
-          can paste anywhere? Use the{" "}
-          <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a>.
+          Not sure which family fits your name? Each one is compared in depth on the{" "}
+          <a href="/lettering-styles/">tattoo lettering styles</a> page — start here:
         </p>
+        <ul className="home-styles">
+          {STYLE_LINKS.map((style) => (
+            <li key={style.name}>
+              <a href="/lettering-styles/">{style.name}</a>
+              <span>{style.blurb}</span>
+            </li>
+          ))}
+        </ul>
+        <p>
+          Want to browse letter by letter instead? Pick characters from the{" "}
+          <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a>.
+        </p>
+
+        {/* ⑤ Size and placement advice */}
+        <h2>Size and placement advice for name tattoos</h2>
+        <p>
+          The same name can succeed on the forearm and fail on the finger. As a rule of thumb:
+          wrist, finger and inner-arm pieces stay legible at roughly 1–2&nbsp;cm of height, which
+          favors fine cursive and typewriter families — dense Old English merges into texture when
+          it shrinks. Forearm, chest and shoulder pieces have room for script and blackletter at
+          3&nbsp;cm and up. Ribs and the back favor larger, flowing lines that follow the body. Use
+          the size slider in the generator above to match the real dimensions, and remember the
+          exported PNG and SVG are print-ready, so your artist can scale the file to your skin
+          without redrawing it.
+        </p>
+
+        {/* ⑥ FAQ */}
+        <h2>Tattoo lettering generator FAQ</h2>
+        <div className="home-faq">
+          <h3>Is this tattoo lettering generator free?</h3>
+          <p>
+            Yes. The generator runs entirely in your browser — no account, no watermark and no
+            limits on how many names or styles you try.
+          </p>
+          <h3>Can I use it for my own name?</h3>
+          <p>
+            That is what it is built for. Type any name, date or short phrase in the tool above and
+            every style updates live. Prefer plain text you can paste into messages or bios? Use
+            the{" "}
+            <a href="/tattoo-font-generator-copy-and-paste/">
+              tattoo font generator (copy and paste)
+            </a>
+            .
+          </p>
+          <h3>What do I give my artist?</h3>
+          <p>
+            Download the SVG — it embeds the font and scales to any print size — or the
+            double-resolution PNG. Both preserve your exact wording, size and ink color.
+          </p>
+          <h3>Will the finished tattoo look exactly like the preview?</h3>
+          <p>
+            The fonts are real, but skin moves: expect your artist to adjust curve and line weight
+            to the placement. For a deeper walkthrough on matching typefaces to placement and
+            skin, read the{" "}
+            <a href="/tattoo-design-font-generator/">tattoo design font generator</a> guide.
+          </p>
+        </div>
+
+        {/* ⑦ Back to the tool */}
+        <h2>Ready? Back to the generator</h2>
+        <p>
+          Try your name once more with everything you just read — new style, new placement, new
+          size:
+        </p>
+        <a className="back-tool" href="#lettering-generator">
+          Back to the tattoo lettering generator
+        </a>
       </article>
 
       <footer className="home-footer">
