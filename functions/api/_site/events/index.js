@@ -166,8 +166,8 @@ function reportClarity(events) {
     for (const e of events) {
       const name = e && e.name;
       if (!name) continue;
-      window.clarity?("event", name);
-      window.clarity?("set", "funnel_step", name);
+      window.clarity?.("event", name);
+      window.clarity?.("set", "funnel_step", name);
     }
   } catch {
     // 尽力而为：clarity 桥故障绝不影响事件落库与响应

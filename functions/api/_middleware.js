@@ -15,7 +15,7 @@
 //   非法 payload → 4xx，方法不允许 → 405，仅存储不可用 → 503 JSON；
 // * 其余全部请求（/、/indexnow-key.txt、/fonts/**、其他 /api/* …）→ 既有 worker/worker.js 的
 //   default.fetch(request, env, ctx)：与 main 改指前逐字等价（它本就是现役入口），仅在响应
-//   已携带 Content-Security-Policy 时做一次 clarity 放行归一（见文件尾 ensureClarityCsp）。
+//   已携带 Content-Security-Policy 时做一次 clarity 放行归一（见文件尾 ensureAnalyticsCsp）。
 //
 // clarity-fix（task_8bc826a5a0504accb0a7）：正式站首页未出现 clarity.ms 脚本，而 CSP 策略
 // 文件 worker/worker.js 不在本任务可改范围。故在本入口兜底：委托响应若带 CSP 且尚未放行
@@ -37,6 +37,10 @@
 // includes 改为「对应指令（缺省回退 default-src）内的整 token 匹配」：
 // static.cloudflareinsights.com 的子串曾会令 cloudflareinsights.com 被误判为已放行而
 // 永不追加。仍只放宽、永不收窄；events 分流与既有各 vendor 放行逐字不变。
+//
+// build-repair（task_preview_repair_chganalytics5ab4d89d_1）：上一轮补丁把本函数的新旧两版
+// 实现交错写入本文件，产生未闭合的字符串字面量与重复声明，wrangler 无法打包。本版恢复为
+// 单一实现：六域放行 + 对应指令（缺省回退 default-src）内整 token 匹配，行为契约同上。
 import siteEvents from './_site/events/index.js';
 import legacyWorker from '../../worker/worker.js';
 
@@ -53,11 +57,12 @@ export default {
   },
 };
 
-// --- 入口层 CSP 归一（clarity-fix task_346d47991f0a45018d73；放行扩展 task_3c83306ad7444073a470）：
-// 幂等放行缺失的 *.clarity.ms（Clarity 脚本与 beacon 连接，script-src + connect-src）、
-// www.googletagmanager.com（GTM gtm.js；GA4 gtag/js 同属该域，策略若已含该 host 则零
-// 追加；其数据面 g/collect 亦在该域，故 connect-src 同步补齐）、static.cloudflareinsights.com
-// （Cloudflare Insights beacon 脚本与自域连接）与 plausible.shipsolo.io（自托管 Plausible
+// --- 入口层 CSP 归一（clarity-fix task_346d47991f0a45018d73；放行扩展 task_3c83306ad7444073a470、
+// task_0aa1fbd5a1ec40299bfe）：幂等放行缺失的 *.clarity.ms（Clarity 脚本与 beacon 连接，
+// script-src + connect-src）、www.googletagmanager.com（GTM gtm.js；GA4 gtag/js 同属该域，
+// 其数据面 g/collect 亦在该域，故 connect-src 同步补齐）、*.google-analytics.com（GA4 数据面
+// 收集端点）、static.cloudflareinsights.com（Cloudflare Insights beacon 脚本）、
+// cloudflareinsights.com（beacon 的上报端点）与 plausible.shipsolo.io（自托管 Plausible
 // 脚本 + /api/event 数据面）。改写只追加 host，绝不动既有指令与来源，既有各 vendor
 // （GA4/Plausible/Cloudflare/自托管字体）放行不受影响。
 function ensureAnalyticsCsp(response) {
@@ -81,42 +86,7 @@ function ensureAnalyticsCsp(response) {
   // 的子串会把 cloudflareinsights.com 当作已放行；出现在其他指令（如 img-src）的 host 会被
   // 当作脚本/连接已放行——两种情况都会令该 host 永不被追加。
   const policyHasHost = (policy, host) =>
-    new RegExp('(^|[\\s"\'])' + host.replace(/[.*+?^${}()|[\]\\]/g, '\\  const policyHasHost = (policy, host) =>
-    new RegExp('(^|[\\s"\'])' + host.replace(/[.*+?^${}()|[\]\\]/g, '\\  // script-src 与 connect-src 同步放行四域（幂等：已在放行的 host 不会被重复追加）：
-  // *.clarity.ms — Clarity 脚本与 beacon 连接；www.googletagmanager.com — GTM gtm.js /
-  // GA4 gtag/js 及其数据面；static.cloudflareinsights.com — Cloudflare Insights beacon；
-  // plausible.shipsolo.io — 自托管 Plausible 脚本与 /api/event 数据面。
-  const SCRIPT_HOSTS = ['*.clarity.ms', 'www.googletagmanager.com', 'static.cloudflareinsights.com', 'plausible.shipsolo.io'];
-  const CONNECT_HOSTS = ['*.clarity.ms', 'www.googletagmanager.com', 'static.cloudflareinsights.com', 'plausible.shipsolo.io'];
-  const missing = (hosts) => hosts.filter((h) => !csp.includes(h));
-  const directive = (d) => new RegExp('(^|;)(\\s*' + d + '(?=[\\s;]|$))([^;]*)', 'i');
-  const appendHosts = (policy, d, hosts) =>
-    policy.replace(directive(d), (_m, semi, dir, rest) =>
-      semi + dir + rest.replace(/\s+$/, '') + ' ' + hosts.join(' ')
-    );
-  const has = (policy, d) => directive(d).test(policy);
-
-  let out = csp;
-  let patchedDefault = false;
-  // 脚本放行：优先 script-src；缺省时借道 default-src（只放宽，不新增收窄指令）
-  const scriptMiss = missing(SCRIPT_HOSTS);
-  if (scriptMiss.length) {
-    if (has(out, 'script-src')) {
-      out = appendHosts(out, 'script-src', scriptMiss);
-    } else if (has(out, 'default-src')) {
-      out = appendHosts(out, 'default-src', scriptMiss);
-      patchedDefault = true;
-    }
-  }
-  // 连接放行：优先 connect-src；缺省时借道 default-src（上一步已借道则不重复追加）
-  const connectMiss = missing(CONNECT_HOSTS);
-  if (connectMiss.length) {
-    if (has(out, 'connect-src')) {
-      out = appendHosts(out, 'connect-src', connectMiss);
-    } else if (!patchedDefault && has(out, 'default-src')) {
-      out = appendHosts(out, 'default-src', connectMiss);
-    }
-  }') + '(?=[\\s"\';]|$)').test(policy);') + '(?=[\\s"\';]|$)').test(policy);
+    new RegExp('(^|[\\s"\'])' + host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=[\\s"\';]|$)').test(policy);
   const directiveValue = (policy, d) => {
     const m = policy.match(directive(d));
     return m ? m[3] : '';
