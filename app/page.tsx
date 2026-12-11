@@ -125,6 +125,11 @@ export default function Page() {
           Want to browse letter by letter instead? Pick characters from the{" "}
           <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a>.
         </p>
+        <p>
+          Already have your wording picked? The{" "}
+          <a href="/tattoo-design-generator/">tattoo design generator</a> renders it
+          in real tattoo fonts and exports a print-ready file your artist can trace.
+        </p>
 
         {/* ⑤ Size and placement advice */}
         <h2>Size and placement advice for name tattoos</h2>
