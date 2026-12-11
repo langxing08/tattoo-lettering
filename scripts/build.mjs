@@ -662,7 +662,9 @@ function footer() {
     <div><h4>Guides</h4><ul>
       <li><a href="/tattoo-size-chart/">Tattoo Size Chart</a></li>
       <li><a href="/lettering-styles/">Lettering Styles</a></li>
-      <li><a href="/writing-systems/">Writing Systems</a></li></ul></div>
+      <li><a href="/writing-systems/">Writing Systems</a></li>
+      <li><a href="/tattoo-design-generator/">Tattoo Design Generator</a></li>
+      <li><a href="/tattoo-design-font-generator/">Tattoo Design Font Generator</a></li></ul></div>
     <div><h4>Legal</h4><ul>
       <li><a href="/privacy/">Privacy Policy</a></li>
       <li><a href="/terms/">Terms of Service</a></li></ul></div>
@@ -940,6 +942,7 @@ ${crumbR17([['Home', '/'], ['Lettering Styles', null]])}
   <div class="wrap">
     <h2>Also a tattoo font generator, text generator, and lettering maker</h2>
     <p class="lede">One tool, several names — people search for a tattoo font generator, a tattoo text generator, or a lettering tattoo fonts maker. Same tool, same 20+ styles, all free to preview.</p>
+    <p class="lede">Want a full design mock instead of lettering alone? The <a href="/tattoo-design-generator/"><b>tattoo design generator</b></a> renders your text on a canvas with ink, background and PNG/SVG export — and the <a href="/tattoo-design-font-generator/"><b>tattoo design font generator guide</b></a> walks through choosing the right font for your placement.</p>
     <div class="adslot" aria-hidden="true"></div>
   </div>
 </section>
@@ -2316,6 +2319,620 @@ ${footer()}
   }));
 }
 
+// ===== 12-11 growth pages (chg_3d0213dbd2e14c53b202 port): /tattoo-design-generator/ + /tattoo-design-font-generator/ =====
+// The 12-11 change first shipped these two pages as Next.js App Router files
+// (app/**/page.tsx) — a structure this pure-static build never renders, so both
+// URLs 404'd in production. They are re-landed here as bespoke build blocks driven
+// by C.TDG_PAGE / C.TDFG_PAGE (src/content.js): the tool page inlines the generator
+// logic from components/tattoo-design-generator/TattooDesignGenerator.tsx as static
+// HTML + a vanilla client script (/tattoo-design-generator/tdg.js — same font
+// library, style presets, canvas pipeline and PNG/SVG exports; the SSR selects
+// carry the font/style config as data attributes, so the built markup is the single
+// source of truth and the client keeps no mirrored list). The guide page ports the
+// font-choice guide with a live sample board (/tattoo-design-font-generator/tdfp.js)
+// and links the tool page. Analytics and event surfaces untouched: both scripts
+// report page_view / copy_text / download / preview_triggered through the existing
+// src/analytics/track.js helper, exactly like cp.js and r201.js do. Styling reuses
+// the flash-sheet tokens (.tool/.card/.btn/.chip-link/.helper) plus one page-scoped
+// <style> block (GROWTH_CSS) — no new design language.
+
+// Page-scoped CSS for the two growth pages — flash-sheet tokens only.
+const GROWTH_CSS = `
+/* 12-11 growth pages: tattoo design generator tool + font guide preview board */
+.tdg-controls{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;margin-top:12px}
+.tdg-field{display:flex;flex-direction:column;gap:6px}
+.tdg-lab{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-45)}
+.tdg-select{font-family:var(--font-display);font-size:15px;padding:9px 12px;border:var(--border);border-radius:var(--radius);background:#fff;color:var(--ink);max-width:250px}
+.tdg-size{display:flex;align-items:center;gap:8px}
+.tdg-size input[type=range]{width:170px;accent-color:var(--ink)}
+.tdg-swatches{display:flex;gap:8px;flex-wrap:wrap}
+.tdg-swatch{width:30px;height:30px;padding:0;border:var(--border);border-radius:var(--radius);cursor:pointer}
+.tdg-swatch[aria-pressed=true]{box-shadow:var(--shadow);outline:2px solid var(--flash-red);outline-offset:2px}
+.tdg-swatch-none{background:repeating-conic-gradient(var(--paper-deep) 0% 25%,#fff 0% 50%) 50%/10px 10px}
+.tdg-canvas-wrap{border:var(--border);border-radius:var(--radius);background:#fff;margin-top:14px;overflow:hidden}
+.tdg-canvas{width:100%;height:auto;display:block}
+.tdg-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.tdg-acts .btn{padding:10px 16px}
+.tdfp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.tdfp-tool input[type=range]{width:170px;accent-color:var(--ink);align-self:center}
+@media(max-width:640px){
+  .tdg-controls{flex-direction:column;align-items:stretch}
+  .tdg-select{max-width:none}
+  .tdfp-grid{grid-template-columns:1fr}
+}
+`;
+
+// --- /tattoo-design-generator/ (tool page; ports app/tattoo-design-generator/page.tsx
+//     + the TattooDesignGenerator.tsx canvas pipeline as static HTML + tdg.js) ---
+{
+  const P = C.TDG_PAGE;
+  const slug = P.slug;
+  const TDG_FONTS = [
+    { id: 'Alex Brush', label: 'Alex Brush', category: 'Script', file: '/fonts/AlexBrush-400-normal.woff2', weight: 400 },
+    { id: 'Allura', label: 'Allura', category: 'Script', file: '/fonts/Allura-400-normal.woff2', weight: 400 },
+    { id: 'Great Vibes', label: 'Great Vibes', category: 'Script', file: '/fonts/GreatVibes-400-normal.woff2', weight: 400 },
+    { id: 'Yellowtail', label: 'Yellowtail', category: 'Script', file: '/fonts/Yellowtail-400-normal.woff2', weight: 400 },
+    { id: 'Dancing Script', label: 'Dancing Script', category: 'Script', file: '/fonts/DancingScript-500-normal.woff2', weight: 500 },
+    { id: 'Kaushan Script', label: 'Kaushan Script', category: 'Script', file: '/fonts/KaushanScript-400-normal.woff2', weight: 400 },
+    { id: 'Playball', label: 'Playball', category: 'Script', file: '/fonts/Playball-400-normal.woff2', weight: 400 },
+    { id: 'Sacramento', label: 'Sacramento', category: 'Fine Cursive', file: '/fonts/Sacramento-400-normal.woff2', weight: 400 },
+    { id: 'Mrs Saint Delafield', label: 'Mrs Saint Delafield', category: 'Fine Cursive', file: '/fonts/MrsSaintDelafield-400-normal.woff2', weight: 400 },
+    { id: 'Italianno', label: 'Italianno', category: 'Fine Cursive', file: '/fonts/Italianno-400-normal.woff2', weight: 400 },
+    { id: 'Rouge Script', label: 'Rouge Script', category: 'Fine Cursive', file: '/fonts/RougeScript-400-normal.woff2', weight: 400 },
+    { id: 'Meddon', label: 'Meddon', category: 'Handwriting', file: '/fonts/Meddon-400-normal.woff2', weight: 400 },
+    { id: 'Homemade Apple', label: 'Homemade Apple', category: 'Handwriting', file: '/fonts/HomemadeApple-400-normal.woff2', weight: 400 },
+    { id: 'Caveat', label: 'Caveat', category: 'Handwriting', file: '/fonts/Caveat-400-normal.woff2', weight: 400 },
+    { id: 'UnifrakturCook', label: 'UnifrakturCook', category: 'Old English', file: '/fonts/UnifrakturCook-700-normal.woff2', weight: 700 },
+    { id: 'UnifrakturMaguntia', label: 'UnifrakturMaguntia', category: 'Old English', file: '/fonts/UnifrakturMaguntia-400-normal.woff2', weight: 400 },
+    { id: 'Pirata One', label: 'Pirata One', category: 'Old English', file: '/fonts/PirataOne-400-normal.woff2', weight: 400 },
+    { id: 'MedievalSharp', label: 'MedievalSharp', category: 'Old English', file: '/fonts/MedievalSharp-400-normal.woff2', weight: 400 },
+    { id: 'Grenze Gotisch', label: 'Grenze Gotisch', category: 'Old English', file: '/fonts/GrenzeGotisch-800-normal.woff2', weight: 800 },
+    { id: 'Bungee', label: 'Bungee', category: 'Bold', file: '/fonts/Bungee-400-normal.woff2', weight: 400 },
+    { id: 'Bungee Inline', label: 'Bungee Inline', category: 'Bold', file: '/fonts/BungeeInline-400-normal.woff2', weight: 400 },
+    { id: 'Metal Mania', label: 'Metal Mania', category: 'Bold', file: '/fonts/MetalMania-400-normal.woff2', weight: 400 },
+    { id: 'New Rocker', label: 'New Rocker', category: 'Bold', file: '/fonts/NewRocker-400-normal.woff2', weight: 400 },
+    { id: 'Sedgwick Ave Display', label: 'Sedgwick Ave Display', category: 'Graffiti', file: '/fonts/SedgwickAveDisplay-400-normal.woff2', weight: 400 },
+    { id: 'Sedgwick Ave', label: 'Sedgwick Ave', category: 'Graffiti', file: '/fonts/SedgwickAve-400-normal.woff2', weight: 400 },
+    { id: 'Cinzel', label: 'Cinzel', category: 'Classic Serif', file: '/fonts/Cinzel-700-normal.woff2', weight: 700 },
+    { id: 'Cinzel Decorative', label: 'Cinzel Decorative', category: 'Classic Serif', file: '/fonts/CinzelDecorative-400-normal.woff2', weight: 400 },
+    { id: 'Libertinus Serif Display', label: 'Libertinus Serif Display', category: 'Classic Serif', file: '/fonts/LibertinusSerifDisplay-400-normal.woff2', weight: 400 },
+    { id: 'Gilda Display', label: 'Gilda Display', category: 'Classic Serif', file: '/fonts/GildaDisplay-400-normal.woff2', weight: 400 },
+    { id: 'EB Garamond', label: 'EB Garamond', category: 'Classic Serif', file: '/fonts/EBGaramond-400-normal.woff2', weight: 400 },
+    { id: 'Petit Formal Script', label: 'Petit Formal Script', category: 'Formal', file: '/fonts/PetitFormalScript-400-normal.woff2', weight: 400 },
+    { id: 'Pinyon Script', label: 'Pinyon Script', category: 'Formal', file: '/fonts/PinyonScript-400-normal.woff2', weight: 400 },
+    { id: 'Special Elite', label: 'Special Elite', category: 'Typewriter', file: '/fonts/SpecialElite-400-normal.woff2', weight: 400 },
+    { id: 'Space Mono', label: 'Space Mono', category: 'Typewriter', file: '/fonts/SpaceMono-700-normal.woff2', weight: 700 },
+  ];
+  const TDG_STYLES = [
+    { id: 'script', name: 'Script', hint: 'Flowing script — the classic pick for names, dates and one-word pieces.', fontId: 'Alex Brush', ink: '#141414', bg: '#f3ead6' },
+    { id: 'old-english', name: 'Old English', hint: 'Blackletter caps — bold chest-piece and forearm energy.', fontId: 'UnifrakturCook', ink: '#111111', bg: '#efe3c4' },
+    { id: 'chicano', name: 'Chicano Script', hint: 'Fine-line West Coast script for ribbon-style lettering.', fontId: 'Yellowtail', ink: '#0d0d0d', bg: '#e9dfcf' },
+    { id: 'fine-cursive', name: 'Fine Cursive', hint: 'Delicate single-needle cursive for small, quiet pieces.', fontId: 'Sacramento', ink: '#151515', bg: '#f4eddf' },
+    { id: 'bold', name: 'Bold Street', hint: 'Chunky display caps that read clearly from across the room.', fontId: 'Bungee', ink: '#111111', bg: '#f0ede6' },
+    { id: 'metal', name: 'Metal', hint: 'Heavy, jagged wordmark styling for band-style lettering.', fontId: 'Metal Mania', ink: '#101010', bg: '#ece7dc' },
+    { id: 'serif', name: 'Classic Serif', hint: 'Timeless Roman capitals that sit well around existing work.', fontId: 'Cinzel', ink: '#131313', bg: '#f2ecdd' },
+    { id: 'typewriter', name: 'Typewriter', hint: 'Stencil-flavoured typewriter caps for minimal pieces.', fontId: 'Special Elite', ink: '#1a1a1a', bg: '#f5f1e8' },
+    { id: 'graffiti', name: 'Graffiti', hint: 'Street-tag energy for playful lettering.', fontId: 'Sedgwick Ave Display', ink: '#111111', bg: '#e8e4da' },
+    { id: 'handwritten', name: 'Handwritten', hint: 'Personal handwriting notes and small phrase tattoos.', fontId: 'Caveat', ink: '#12211a', bg: '#f1ece1' },
+  ];
+  const TDG_INKS = ['#141414', '#3b2b20', '#6d1f24', '#ffffff'];
+  const TDG_BGS = [
+    { id: 'parchment', label: 'Parchment', value: '#f3ead6' },
+    { id: 'skin', label: 'Skin tone', value: '#e8c39e' },
+    { id: 'paper', label: 'Paper', value: '#ffffff' },
+    { id: 'dark', label: 'Dark', value: '#1c1c1e' },
+    { id: 'none', label: 'Transparent', value: 'none' },
+  ];
+  const tdgDefault = TDG_STYLES[0];
+  const tdgFontSel = '<select id="tdgFont" class="tdg-select" aria-label="Font">'
+    + [...new Set(TDG_FONTS.map(f => f.category))].map(cat =>
+      '<optgroup label="' + esc(cat) + '">'
+      + TDG_FONTS.filter(f => f.category === cat).map(f =>
+        '<option value="' + esc(f.id) + '" data-file="' + esc(f.file) + '" data-weight="' + f.weight + '"' + (f.id === tdgDefault.fontId ? ' selected' : '') + '>' + esc(f.label) + '</option>'
+      ).join('') + '</optgroup>').join('')
+    + '</select>';
+  const tdgStyleSel = '<select id="tdgStyle" class="tdg-select" aria-label="Style">'
+    + TDG_STYLES.map((s, i) =>
+      '<option value="' + s.id + '" data-font="' + esc(s.fontId) + '" data-ink="' + s.ink + '" data-bg="' + s.bg + '" data-hint="' + esc(s.hint) + '"' + (i === 0 ? ' selected' : '') + '>' + esc(s.name) + '</option>'
+    ).join('') + '</select>';
+  const tdgInkSwatches = TDG_INKS.map(c =>
+    '<button class="tdg-swatch" type="button" data-ink="' + c + '" aria-pressed="' + (c === tdgDefault.ink ? 'true' : 'false') + '" aria-label="Ink color ' + c + '" title="' + c + '" style="background:' + c + (c === '#ffffff' ? ';box-shadow:inset 0 0 0 1.5px rgba(20,18,14,.3)' : '') + '"></button>'
+  ).join('');
+  const tdgBgSwatches = TDG_BGS.map(b =>
+    '<button class="tdg-swatch' + (b.value === 'none' ? ' tdg-swatch-none' : '') + '" type="button" data-bg="' + b.value + '" aria-pressed="' + (b.value === tdgDefault.bg ? 'true' : 'false') + '" aria-label="Background ' + esc(b.label) + '" title="' + esc(b.label) + '"' + (b.value === 'none' ? '' : ' style="background:' + b.value + '"') + '></button>'
+  ).join('');
+  // Vanilla client port of TattooDesignGenerator.tsx: same canvas pipeline (auto-fit,
+  // live redraw, 2x PNG, font-embedded SVG). Font/style config is read back from the
+  // SSR selects (data-file/data-weight/data-font/data-ink/data-bg) — no mirrored list.
+  const TDG_SCRIPT = `(function () {
+  'use strict';
+  var W = 1200, H = 450;
+  function el(id) { return document.getElementById(id); }
+  var input = el('tdgText'), styleSel = el('tdgStyle'), fontSel = el('tdgFont'),
+      size = el('tdgSize'), sizeOut = el('tdgSizeOut'), canvas = el('tdgCanvas'),
+      statusEl = el('tdgStatus'), noticeEl = el('tdgNotice'), hintEl = el('tdgHint'),
+      copyBtn = el('tdgCopy'), pngBtn = el('tdgPng'), svgBtn = el('tdgSvg');
+  if (!input || !styleSel || !fontSel || !canvas) return;
+  var ctx = canvas.getContext ? canvas.getContext('2d') : null;
+  if (!ctx) { if (statusEl) statusEl.textContent = 'Canvas is not available in this browser.'; return; }
+
+  // Event reporting funnel: the shared helper module src/analytics/track.js (same
+  // pattern as cp.js and r201.js). page_view when the route's view happens; the
+  // key events at their trigger points — never on load.
+  var trackReady = import('/analytics/track.js').catch(function () {}).then(function () {
+    return window.tlgTrack;
+  });
+  trackReady.then(function (T) { if (T) T.pageView(); }).catch(function () {});
+  function track(name, props) {
+    trackReady.then(function (T) { if (T) T.event(name, props || {}); }).catch(function () {});
+  }
+
+  var initOpt = styleSel.options[styleSel.selectedIndex];
+  var st = {
+    fontId: (initOpt && initOpt.getAttribute('data-font')) || fontSel.value || 'Alex Brush',
+    ink: (initOpt && initOpt.getAttribute('data-ink')) || '#141414',
+    bg: (initOpt && initOpt.getAttribute('data-bg')) || '#f3ead6',
+    size: size ? Number(size.value) : 110
+  };
+  var LONG_HINT = ' Long words auto-shrink to fit the canvas; exports match the preview on a 1200×450 canvas, with PNG saved at double resolution.';
+
+  function fontOpt(id) {
+    var opts = fontSel.options;
+    for (var i = 0; i < opts.length; i++) if (opts[i].value === id) return opts[i];
+    return opts[fontSel.selectedIndex] || opts[0];
+  }
+  function fontSpec(o) {
+    return {
+      id: o.value,
+      label: (o.textContent || o.value).trim(),
+      file: o.getAttribute('data-file') || '',
+      weight: Number(o.getAttribute('data-weight') || '400')
+    };
+  }
+  function text() {
+    var v = (input.value || '').trim().slice(0, 40);
+    return v || 'Your Name';
+  }
+  function say(msg) { if (statusEl) statusEl.textContent = msg; }
+  function notice(msg) { if (noticeEl) noticeEl.textContent = msg; }
+
+  var loaded = {};
+  function loadFont(font) {
+    if (loaded[font.id]) return Promise.resolve(true);
+    var spec = font.weight + ' 100px "' + font.id + '"';
+    var viaCss = (document.fonts && document.fonts.load)
+      ? document.fonts.load(spec, 'Maria').then(function () {
+          return !!(document.fonts.check && document.fonts.check(spec, 'Maria'));
+        }).catch(function () { return false; })
+      : Promise.resolve(false);
+    var viaFile = new Promise(function (resolve) {
+      try {
+        if (typeof FontFace !== 'function' || !font.file) { resolve(false); return; }
+        var face = new FontFace(font.id, 'url(' + font.file + ')', { weight: String(font.weight) });
+        face.load().then(function (f) { document.fonts.add(f); resolve(true); }, function () { resolve(false); });
+      } catch (e) { resolve(false); }
+    });
+    return Promise.all([viaCss, viaFile]).then(function (r) {
+      loaded[font.id] = r[0] === true || r[1] === true;
+      return loaded[font.id];
+    });
+  }
+
+  function fittedPx(font, txt) {
+    var mctx = document.createElement('canvas').getContext('2d');
+    if (!mctx) return st.size;
+    mctx.font = font.weight + ' 100px "' + font.id + '", cursive';
+    var meas = mctx.measureText(txt).width;
+    if (!(meas > 0)) return st.size;
+    return Math.max(12, Math.min(st.size, Math.floor(((W - 120) / meas) * 100)));
+  }
+
+  function draw(c2d, scale, px) {
+    var font = fontSpec(fontOpt(st.fontId));
+    c2d.save();
+    c2d.scale(scale, scale);
+    c2d.clearRect(0, 0, W, H);
+    if (st.bg !== 'none') { c2d.fillStyle = st.bg; c2d.fillRect(0, 0, W, H); }
+    c2d.font = font.weight + ' ' + px + 'px "' + font.id + '", cursive';
+    c2d.textAlign = 'center';
+    c2d.textBaseline = 'middle';
+    c2d.fillStyle = st.ink;
+    c2d.fillText(text(), W / 2, H / 2);
+    c2d.restore();
+  }
+
+  function render() {
+    draw(ctx, 1, fittedPx(fontSpec(fontOpt(st.fontId)), text()));
+  }
+
+  function markSwatches() {
+    var i, b;
+    var inks = document.querySelectorAll('.tdg-swatch[data-ink]');
+    for (i = 0; i < inks.length; i++) {
+      b = inks[i];
+      b.setAttribute('aria-pressed', b.getAttribute('data-ink') === st.ink ? 'true' : 'false');
+    }
+    var bgs = document.querySelectorAll('.tdg-swatch[data-bg]');
+    for (i = 0; i < bgs.length; i++) {
+      b = bgs[i];
+      b.setAttribute('aria-pressed', b.getAttribute('data-bg') === st.bg ? 'true' : 'false');
+    }
+  }
+
+  function refresh() {
+    var o = styleSel.options[styleSel.selectedIndex];
+    var font = fontSpec(fontOpt(st.fontId));
+    if (hintEl) hintEl.textContent = ((o && o.getAttribute('data-hint')) || '') + LONG_HINT;
+    say('Loading ' + font.label + ' from /fonts…');
+    loadFont(font).then(function (ok) {
+      say(ok
+        ? font.label + ' loaded from the site font library — the preview updates live.'
+        : 'Could not load ' + font.label + ' — the preview is temporarily using a fallback font.');
+      render();
+    });
+    render();
+  }
+
+  input.addEventListener('input', function () {
+    if (input.value.length > 40) input.value = input.value.slice(0, 40);
+    render();
+  });
+  styleSel.addEventListener('change', function () {
+    var o = styleSel.options[styleSel.selectedIndex];
+    if (!o) return;
+    st.fontId = o.getAttribute('data-font') || st.fontId;
+    st.ink = o.getAttribute('data-ink') || st.ink;
+    st.bg = o.getAttribute('data-bg') || st.bg;
+    fontSel.value = st.fontId;
+    markSwatches();
+    refresh();
+  });
+  fontSel.addEventListener('change', function () {
+    st.fontId = fontSel.value;
+    refresh();
+  });
+  if (size) size.addEventListener('input', function () {
+    st.size = Number(size.value);
+    if (sizeOut) sizeOut.textContent = st.size + 'px';
+    render();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.tdg-swatch[data-ink]'), function (b) {
+    b.addEventListener('click', function () { st.ink = b.getAttribute('data-ink'); markSwatches(); render(); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.tdg-swatch[data-bg]'), function (b) {
+    b.addEventListener('click', function () { st.bg = b.getAttribute('data-bg'); markSwatches(); render(); });
+  });
+
+  function legacyCopy(txt) {
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+  if (copyBtn) copyBtn.addEventListener('click', function () {
+    var txt = (input.value || '').trim() || 'Your Name';
+    var done = function (ok) {
+      notice(ok ? 'Copied to your clipboard — paste it anywhere.' : 'Copy failed — select the text and copy it manually.');
+      if (ok) track('copy_text', { style: fontSpec(fontOpt(st.fontId)).label });
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { done(legacyCopy(txt)); });
+    } else {
+      done(legacyCopy(txt));
+    }
+  });
+
+  function slugify(v) {
+    var s = v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return s || 'tattoo-design';
+  }
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  function escapeXml(v) {
+    return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+  function toBase64(buffer) {
+    var bytes = new Uint8Array(buffer), binary = '', chunk = 0x2000, i;
+    for (i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+  function emitSvg(font, txt, px, fontFaceStyle) {
+    var rect = st.bg === 'none' ? '' : '<rect width="' + W + '" height="' + H + '" fill="' + st.bg + '"/>';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">'
+      + '<title>' + escapeXml(txt) + ' — tattoo design</title>'
+      + fontFaceStyle
+      + rect
+      + '<text x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle" dominant-baseline="central" font-family="' + escapeXml(font.id) + '" font-weight="' + font.weight + '" font-size="' + px + '" fill="' + st.ink + '">' + escapeXml(txt) + '</text>'
+      + '</svg>';
+    downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), slugify(txt) + '-tattoo-design.svg');
+    notice('SVG downloaded — the font is embedded, so it scales to any print size.');
+    track('download', { format: 'svg' });
+  }
+  if (pngBtn) pngBtn.addEventListener('click', function () {
+    var font = fontSpec(fontOpt(st.fontId));
+    var txt = text();
+    say('Rendering the PNG…');
+    loadFont(font).then(function () {
+      try {
+        var c = document.createElement('canvas');
+        c.width = W * 2;
+        c.height = H * 2;
+        var c2 = c.getContext('2d');
+        if (!c2) throw new Error('canvas');
+        draw(c2, 2, fittedPx(font, txt));
+        c.toBlob(function (blob) {
+          if (!blob) { notice('PNG export failed in this browser — try the SVG download instead.'); return; }
+          downloadBlob(blob, slugify(txt) + '-tattoo-design.png');
+          notice('PNG downloaded at 2400×900 (2x resolution, print-ready).');
+          track('download', { format: 'png' });
+        }, 'image/png');
+      } catch (e) {
+        notice('PNG export failed in this browser — try the SVG download instead.');
+      }
+    });
+  });
+  if (svgBtn) svgBtn.addEventListener('click', function () {
+    var font = fontSpec(fontOpt(st.fontId));
+    var txt = text();
+    say('Rendering the SVG…');
+    loadFont(font).then(function () {
+      var px = fittedPx(font, txt);
+      if (!font.file) { emitSvg(font, txt, px, ''); return; }
+      fetch(font.file).then(function (r) { return r.ok ? r.arrayBuffer() : Promise.reject(new Error('font')); })
+        .then(function (buf) {
+          emitSvg(font, txt, px, '<style>@font-face{font-family:"' + escapeXml(font.id) + '";font-weight:' + font.weight + ';src:url(data:font/woff2;base64,' + toBase64(buf) + ') format("woff2");}</style>');
+        })
+        .catch(function () { emitSvg(font, txt, px, ''); });
+    });
+  });
+
+  markSwatches();
+  refresh();
+})();`;
+  const schemas = [
+    webAppSchema(P.h1, '/' + slug + '/'),
+    faqSchemaJson(P.faq),
+    breadcrumbSchema('Tattoo Design Generator', slug),
+  ].map(schemaTag).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Tattoo Design Generator', null]])}
+
+<section class="hero" id="tool">
+  <div class="wrap">
+    <h1>${esc(P.h1)}</h1>
+    <p class="sub">${esc(P.sub)}</p>
+    ${heroNotice('#faq')}
+    <div class="tool tdg-tool">
+      <div class="inputrow">
+        <input type="text" id="tdgText" placeholder="Your name or phrase…" maxlength="40" aria-label="Your text" autocomplete="off">
+        <span class="helper" style="margin:0;align-self:center">Type a name, a date, or a short quote — the canvas redraws live.</span>
+      </div>
+      <div class="tdg-controls">
+        <div class="tdg-field"><label class="tdg-lab" for="tdgStyle">Style</label>${tdgStyleSel}</div>
+        <div class="tdg-field"><label class="tdg-lab" for="tdgFont">Font</label>${tdgFontSel}</div>
+        <div class="tdg-field"><label class="tdg-lab" for="tdgSize">Letter size (<span id="tdgSizeOut">110px</span>)</label>
+          <div class="tdg-size"><input type="range" id="tdgSize" min="48" max="220" step="4" value="110" aria-label="Letter size"><span class="helper">48–220px · long words auto-shrink to fit</span></div>
+        </div>
+        <div class="tdg-field"><span class="tdg-lab" id="tdgInkLab">Ink color</span>
+          <div class="tdg-swatches" role="group" aria-labelledby="tdgInkLab">${tdgInkSwatches}</div>
+        </div>
+        <div class="tdg-field"><span class="tdg-lab" id="tdgBgLab">Background</span>
+          <div class="tdg-swatches" role="group" aria-labelledby="tdgBgLab">${tdgBgSwatches}</div>
+        </div>
+      </div>
+      <div class="tdg-canvas-wrap">
+        <canvas id="tdgCanvas" width="1200" height="450" class="tdg-canvas" role="img" aria-label="Live tattoo design preview — type your text to redraw it here"></canvas>
+      </div>
+      <p class="helper" id="tdgStatus" aria-live="polite" style="margin-top:10px">Loading Alex Brush from /fonts…</p>
+      <div class="tdg-acts">
+        <button class="btn" type="button" id="tdgCopy">Copy text</button>
+        <button class="btn" type="button" id="tdgPng">Download PNG</button>
+        <button class="btn" type="button" id="tdgSvg">Download SVG</button>
+        <span class="helper">PNG exports at 2400×900 · SVG embeds the font · everything renders in your browser</span>
+      </div>
+      <p class="helper" id="tdgNotice" aria-live="polite" style="min-height:18px"></p>
+      <p class="helper" id="tdgHint">${esc(tdgDefault.hint)} Long words auto-shrink to fit the canvas; exports match the preview on a 1200×450 canvas, with PNG saved at double resolution.</p>
+      <div class="adslot" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>What is a tattoo design generator?</h2>
+    <p class="answer">${escProse(P.answer)}</p>
+    <div class="prose cols">
+${renderSections(P.sections)}
+    </div>
+    <div class="divert">Just want fancy text for your bio?
+      <a href="/tattoo-font-generator-copy-and-paste/">Use the copy-and-paste Unicode tool →</a></div>
+  </div>
+</section>
+${ladderBlock()}
+${faqBlock(P.faq)}
+${finalCta()}
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/tattoo-design-generator/tdg.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write(slug + '/index.html', page({
+    head: baseHead({ title: P.title, meta: P.meta, path: '/' + slug + '/' }) + '\n' + schemas + '\n' + gtag() + '\n<style>' + GROWTH_CSS + '</style>',
+    body,
+  }));
+  // client script emitted beside the page (writeFileSync directly — not counted in `written`)
+  const tdgJsPath = join(DIST, slug, 'tdg.js');
+  mkdirSync(dirname(tdgJsPath), { recursive: true });
+  writeFileSync(tdgJsPath, TDG_SCRIPT);
+}
+
+// --- /tattoo-design-font-generator/ (guide page; ports app/tattoo-design-font-generator/page.tsx
+//     + the TattooDesignFontPreview sample board as static HTML + tdfp.js) ---
+{
+  const P = C.TDFG_PAGE;
+  const slug = P.slug;
+  const TDFP_FONTS = [
+    { id: 'Alex Brush', label: 'Alex Brush', category: 'Script', file: '/fonts/AlexBrush-400-normal.woff2', weight: 400 },
+    { id: 'Sacramento', label: 'Sacramento', category: 'Fine Cursive', file: '/fonts/Sacramento-400-normal.woff2', weight: 400 },
+    { id: 'UnifrakturCook', label: 'UnifrakturCook', category: 'Old English', file: '/fonts/UnifrakturCook-700-normal.woff2', weight: 700 },
+    { id: 'Pirata One', label: 'Pirata One', category: 'Old English', file: '/fonts/PirataOne-400-normal.woff2', weight: 400 },
+    { id: 'Cinzel', label: 'Cinzel', category: 'Classic Serif', file: '/fonts/Cinzel-700-normal.woff2', weight: 700 },
+    { id: 'Bungee', label: 'Bungee', category: 'Bold', file: '/fonts/Bungee-400-normal.woff2', weight: 400 },
+    { id: 'Special Elite', label: 'Special Elite', category: 'Typewriter', file: '/fonts/SpecialElite-400-normal.woff2', weight: 400 },
+    { id: 'Caveat', label: 'Caveat', category: 'Handwriting', file: '/fonts/Caveat-400-normal.woff2', weight: 400 },
+  ];
+  const tdfpCards = TDFP_FONTS.map(f => `      <div class="card" data-font="${esc(f.id)}" data-weight="${f.weight}" data-file="${esc(f.file)}">
+        <div class="samp tdfp-sample" style="font-family:'${esc(f.id)}',cursive;font-weight:${f.weight};font-size:34px">Your Name</div>
+        <div class="meta"><span class="name">${esc(f.label)} · ${esc(f.category)}</span>
+          <span class="acts"><span class="helper tdfp-note">Loading…</span></span></div>
+      </div>`).join('\n');
+  // Live sample board client (port of TattooDesignFontPreview.tsx, vanilla JS).
+  const TDFP_SCRIPT = `(function () {
+  'use strict';
+  var input = document.getElementById('tdfpText');
+  var range = document.getElementById('tdfpSize');
+  var out = document.getElementById('tdfpSizeOut');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.tdfp-grid .card[data-font]'));
+  if (!input || !cards.length) return;
+  // Event reporting funnel: the shared helper module src/analytics/track.js (same
+  // pattern as cp.js and r201.js). page_view when the route's view happens;
+  // preview_triggered debounced on real typing — never on load.
+  var trackReady = import('/analytics/track.js').catch(function () {}).then(function () {
+    return window.tlgTrack;
+  });
+  trackReady.then(function (T) { if (T) T.pageView(); }).catch(function () {});
+  function track(name, props) {
+    trackReady.then(function (T) { if (T) T.event(name, props || {}); }).catch(function () {});
+  }
+  function text() {
+    var v = (input.value || '').trim().slice(0, 30);
+    return v || 'Your Name';
+  }
+  function render() {
+    var size = range ? Number(range.value) : 34;
+    if (out) out.textContent = size + 'px';
+    cards.forEach(function (card) {
+      var s = card.querySelector('.tdfp-sample');
+      if (!s) return;
+      s.textContent = text();
+      s.style.fontSize = size + 'px';
+    });
+  }
+  var pending = null;
+  input.addEventListener('input', function () {
+    if (input.value.length > 30) input.value = input.value.slice(0, 30);
+    render();
+    clearTimeout(pending);
+    pending = setTimeout(function () {
+      if (input.value.trim()) track('preview_triggered');
+    }, 900);
+  });
+  if (range) range.addEventListener('input', render);
+  // Per-card honest load state: fonts.css @font-face first, direct woff2 fallback.
+  cards.forEach(function (card) {
+    var note = card.querySelector('.tdfp-note');
+    var fam = card.getAttribute('data-font');
+    var weight = card.getAttribute('data-weight') || '400';
+    var file = card.getAttribute('data-file') || '';
+    function mark(ok) {
+      if (note) note.textContent = ok ? 'Loaded from the site font library' : 'Fallback font — sample unavailable';
+    }
+    var spec = weight + ' 34px "' + fam + '"';
+    var viaCss = (document.fonts && document.fonts.load)
+      ? document.fonts.load(spec, 'Maria').then(function () {
+          return !!(document.fonts.check && document.fonts.check(spec, 'Maria'));
+        }).catch(function () { return false; })
+      : Promise.resolve(false);
+    var viaFile = new Promise(function (resolve) {
+      try {
+        if (typeof FontFace !== 'function' || !file) { resolve(false); return; }
+        var face = new FontFace(fam, 'url(' + file + ')', { weight: weight });
+        face.load().then(function (f) { document.fonts.add(f); resolve(true); }, function () { resolve(false); });
+      } catch (e) { resolve(false); }
+    });
+    Promise.all([viaCss, viaFile]).then(function (r) { mark(r[0] === true || r[1] === true); });
+  });
+  render();
+})();`;
+  const schemas = [
+    webAppSchema(P.h1, '/' + slug + '/'),
+    faqSchemaJson(P.faq),
+    breadcrumbSchema('Tattoo Design Font Generator', slug),
+  ].map(schemaTag).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Tattoo Design Font Generator', null]])}
+
+<section class="hero" id="tool">
+  <div class="wrap">
+    <h1>${esc(P.h1)}</h1>
+    <p class="sub">${esc(P.sub)}</p>
+    ${heroNotice('#faq')}
+    <div class="tool tdfp-tool">
+      <div class="inputrow">
+        <input type="text" id="tdfpText" placeholder="Your name or phrase…" maxlength="30" aria-label="Your text" autocomplete="off">
+        <span class="helper" style="margin:0;align-self:center">Type your wording — every sample below re-renders.</span>
+      </div>
+      <div class="inputrow" style="margin-top:10px">
+        <label class="helper" for="tdfpSize" style="margin:0;align-self:center">Preview size (<span id="tdfpSizeOut">34px</span>)</label>
+        <input type="range" id="tdfpSize" min="24" max="72" step="2" value="34" aria-label="Preview size">
+        <a class="chip-link" href="/tattoo-design-generator/">Open the full tattoo design generator →</a>
+      </div>
+      <div class="tdfp-grid">
+${tdfpCards}
+      </div>
+      <p class="helper" style="margin-top:12px">This board is a quick first look at the site's font library. The <a href="/tattoo-design-generator/">tattoo design generator</a> adds ink and background controls, auto-sizing for long words, copy-to-clipboard and print-ready PNG/SVG exports — free, no sign-up.</p>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>How to choose a tattoo design font</h2>
+    <p class="answer">${escProse(P.answer)}</p>
+    <div class="prose cols">
+${renderSections(P.sections)}
+    </div>
+    <div class="divert">Chosen a direction? Render your wording with ink, background and export controls in the
+      <a href="/tattoo-design-generator/">tattoo design generator →</a></div>
+  </div>
+</section>
+${faqBlock(P.faq)}
+<div class="finalcta">
+  <div class="wrap">
+    <h2>Chosen your font? Render the full design</h2>
+    <a href="/tattoo-design-generator/">Open the tattoo design generator</a>
+  </div>
+</div>
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/tattoo-design-font-generator/tdfp.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write(slug + '/index.html', page({
+    head: baseHead({ title: P.title, meta: P.meta, path: '/' + slug + '/' }) + '\n' + schemas + '\n' + gtag() + '\n<style>' + GROWTH_CSS + '</style>',
+    body,
+  }));
+  const tdfpJsPath = join(DIST, slug, 'tdfp.js');
+  mkdirSync(dirname(tdfpJsPath), { recursive: true });
+  writeFileSync(tdfpJsPath, TDFP_SCRIPT);
+}
+
 // ===== legal & trust pages (真实独立路由, plain typography reuse) =====
 const prosePage = ({ path, title, h1, inner, noindex = false, extraHead = '', meta }) => {
   // R17: legal pages keep their plain layout (no hero, no crumb — status quo per
@@ -2514,8 +3131,9 @@ write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${absUrl('/sitemap.xml'
 
 // sitemap.xml (33 URLs — R13.6: 13 → R15: +6 culture = 19 → R16.2: +11 batch-2 =
 // 2 aggregates + size chart hub + 8 placements; price calculator 6 页已砍 not listed;
-// R20.1: +1 random tattoo placement generator = 31; R25c: +2 meaning pages = 33)
-const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/about/', '/contact/', '/privacy/', '/terms/'];
+// R20.1: +1 random tattoo placement generator = 31; R25c: +2 meaning pages = 33;
+// 12-11 growth fix (static-build port): +2 tattoo design generator pages = 35)
+const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/tattoo-design-generator/', '/tattoo-design-font-generator/', '/about/', '/contact/', '/privacy/', '/terms/'];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   sitemapUrls.map(u => `  <url><loc>${absUrl(u)}</loc></url>`).join('\n') + '\n</urlset>\n');
 
