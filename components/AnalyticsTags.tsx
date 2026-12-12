@@ -1,28 +1,31 @@
 "use client";
 
 // AnalyticsTags — the layout's analytics tag loader (changes: 统计标签收尾,
-// cf-beacon-restore, chg-beacon-rum-reverify). The Cloudflare Web Analytics
-// beacon is the one tag this component renders in its JSX: a static,
-// unconditional inline <script> that ships in the root layout's
-// server-rendered HTML on every build — no env gate, no config lookup, no
-// hydration timing — because the old fail-closed effect branch dropped it
-// from production three rounds in a row (see
-// docs/shipsite/changes/cf-beacon-restore/). chg-beacon-rum-reverify also
-// stopped leaning on the vendor beacon's runtime for the report endpoint:
-// this markup loads no vendor script at all, so this chain can no longer
-// produce the cross-origin POST to https://cloudflareinsights.com/cdn-cgi/rum
-// that the 13:20 UTC reverify still saw (CORS-blocked, every hit lost). The
-// inline script installs a narrow endpoint guard — drops only requests to the
-// cloudflareinsights.com host, from any other layer that may still load the
-// vendor script (a stale deploy, a build-template snippet, the zone's
-// auto-injection: all outside this task's readable scope) — and POSTs the
-// pinned token once per page load to the site's own relative /cdn-cgi/rum:
-// same-origin on apex and www, no CORS possible. The identical logic repeats
-// in the production effect as the fallback for the one thing static output
-// cannot control: a script-src CSP without 'unsafe-inline' blocking inline
-// code (the CSP config itself is outside the readable scope; the app bundle
-// demonstrably runs, so it carries the beacon instead). The flags the inline
-// copy sets make the two mutually exclusive: exactly one guard, exactly one
+// cf-beacon-restore, chg-beacon-rum-reverify, task_44d481c8fc034353ba55).
+// The Cloudflare Web Analytics beacon is the one tag this component renders
+// in its JSX: a static, unconditional inline <script> that ships in the root
+// layout's server-rendered HTML on every build — no env gate, no config
+// lookup, no hydration timing — because the old fail-closed effect branch
+// dropped it from production three rounds in a row (see
+// docs/shipsite/changes/cf-beacon-restore/). The beacon is first-party by
+// construction: this markup loads no vendor script and names no vendor
+// collector host anywhere — it POSTs the pinned token once per page load to
+// the site's own relative /cdn-cgi/rum, the RUM endpoint Cloudflare serves
+// at the zone origin (same-origin on apex and www, no CORS possible).
+// task_44d481c8fc034353ba55 removes the previous round's endpoint guard,
+// which hard-coded the vendor collector host inside the rendered script to
+// drop other layers' late requests: the 15:05 UTC reverify showed that
+// cross-origin POST still arriving from an injector outside this repository
+// (a stale build artifact, a build-template snippet, or the zone's Web
+// Analytics auto-install — all outside this task's readable scope), so a
+// guard running this late could never intercept it, and the vendor host
+// string no longer belongs in the rendered output; if a retest still sees
+// that POST, it must be switched off where it is injected. The identical
+// sender repeats in the production effect as the fallback for the one thing
+// static output cannot control: a script-src CSP without 'unsafe-inline'
+// blocking inline code (the CSP config itself is outside the readable scope;
+// the app bundle demonstrably runs, so it carries the beacon instead). The
+// flag the inline copy sets makes the two mutually exclusive: exactly one
 // POST. The token is pinned verbatim from lib/site-config.json: the single
 // deliberate exception to the old "no hardcoded id" rule, made so the beacon
 // can never fail closed again. The other four tags (GA4, Clarity, GTM,
@@ -32,8 +35,8 @@
 // them. Every id for those four is still read from SITE.analyticsTags
 // (src/site.config.js) and each is injected only when its key is non-empty.
 // The vendor bootstraps are ordinary code, never script text; Plausible's src
-// and data-domain come from the config, and the only other URL in this file
-// is the beacon's first-party /cdn-cgi/rum POST endpoint.
+// and data-domain come from the config, and the only URL in this file is the
+// beacon's first-party /cdn-cgi/rum POST endpoint.
 import { useEffect } from "react";
 import { SITE } from "../src/site.config.js";
 
@@ -44,59 +47,17 @@ import { SITE } from "../src/site.config.js";
 // cf-beacon-restore repaired.
 const CF_BEACON_TOKEN = "fadbdceee84a4c308c80ef20fdd43e0d";
 
-// The single host whose requests the endpoint guard drops: the vendor
-// beacon's cross-origin RUM collector. Narrow on purpose — every other
-// request on the page (this site's /api/_site/events, GA4, Clarity, GTM,
-// Plausible) passes through untouched.
-const CF_INSIGHTS_HOST = "cloudflareinsights.com";
-
 // First-party Cloudflare Web Analytics beacon — parse-time copy (the static
-// JSX output). Plain ES5, no vendor script fetch, no closing script-tag
-// sequence anywhere (it is inlined verbatim into the HTML). Order matters:
-// the guard installs first (it must be live before any late-loading vendor
-// script reports), the hostname gate second (preview and dev hosts render the
-// tag but send no RUM POST), the send last — once per page load, after window
-// load; navigator.sendBeacon with a JSON Blob preferred, fetch keepalive with
-// the response body cancelled as the fallback so network-idle checks never
-// hang (plan "Events" contract).
+// JSX output). Plain ES5, no vendor script fetch, no collector host string
+// anywhere, no closing script-tag sequence (it is inlined verbatim into the
+// HTML). Order: the hostname gate first (preview and dev hosts render the
+// tag but send no RUM POST), the send last — once per page load, after
+// window load; navigator.sendBeacon with a JSON Blob preferred, fetch
+// keepalive with the response body cancelled as the fallback so
+// network-idle checks never hang (plan "Events" contract).
 const CF_BEACON_INLINE = `(function () {
   "use strict";
   var w = window, d = document, n = navigator;
-  var CF = "${CF_INSIGHTS_HOST}";
-  function hostOf(input) {
-    try {
-      var raw = typeof input === "string" ? input : input && typeof input.url === "string" ? input.url : String(input);
-      return new URL(raw, w.location.href).hostname;
-    } catch (e) { return ""; }
-  }
-  // endpoint guard: drop only cross-origin cloudflareinsights.com sends
-  if (!w.__cfRumGuardInstalled) {
-    w.__cfRumGuardInstalled = true;
-    var origFetch = w.fetch;
-    if (typeof origFetch === "function") {
-      w.fetch = function () {
-        if (hostOf(arguments[0]) === CF) return Promise.resolve(new Response(null, { status: 204 }));
-        return origFetch.apply(w, arguments);
-      };
-    }
-    if (typeof n.sendBeacon === "function") {
-      var origBeacon = n.sendBeacon;
-      n.sendBeacon = function (url, data) {
-        if (hostOf(url) === CF) return true;
-        return origBeacon.apply(n, arguments);
-      };
-    }
-    var xhrOpen = XMLHttpRequest.prototype.open;
-    var xhrSend = XMLHttpRequest.prototype.send;
-    XMLHttpRequest.prototype.open = function (method, url) {
-      try { if (hostOf(url) === CF) this.__cfRumBlocked = true; } catch (e) {}
-      return xhrOpen.apply(this, arguments);
-    };
-    XMLHttpRequest.prototype.send = function () {
-      if (this.__cfRumBlocked) return;
-      return xhrSend.apply(this, arguments);
-    };
-  }
   // first-party RUM: one same-origin POST per page load, apex + www only
   try { if (!/(^|\\.)tattooletter\\.site$/.test(w.location.hostname)) return; } catch (e) { return; }
   if (w.__cfRumSent) return;
@@ -126,7 +87,6 @@ declare global {
     gtag?: (...args: unknown[]) => void;
     clarity?: ((...args: unknown[]) => void) & { q?: unknown[] };
     __analyticsTagsInjected?: boolean;
-    __cfRumGuardInstalled?: boolean;
     __cfRumSent?: boolean;
   }
 }
@@ -144,67 +104,13 @@ function appendScript(src: string, attrs?: Record<string, string>) {
 }
 
 // Hydration-time fallback for the inline first-party beacon (see
-// CF_BEACON_INLINE): same guard, same endpoint, same token, same flags. It
-// only runs when the inline copy did not — the normal case is that the flags
-// are already set at parse time and this is a no-op — and it exists for the
-// environment static output cannot control: a script-src CSP without
-// 'unsafe-inline' refusing inline code while the app bundle still runs.
-// Called from the production effect only, so preview/dev builds never send.
+// CF_BEACON_INLINE): same endpoint, same token, same flag. It only runs
+// when the inline copy did not — the normal case is that the flag is already
+// set at parse time and this is a no-op — and it exists for the environment
+// static output cannot control: a script-src CSP without 'unsafe-inline'
+// refusing inline code while the app bundle still runs. Called from the
+// production effect only, so preview/dev builds never send.
 function installCfBeaconFallback() {
-  // Endpoint guard: drop only cloudflareinsights.com requests, whatever
-  // injected the vendor script (stale deploy, build template, zone
-  // auto-injection — all outside the readable scope).
-  if (!window.__cfRumGuardInstalled) {
-    window.__cfRumGuardInstalled = true;
-    const hostOf = (input: unknown): string => {
-      try {
-        const raw =
-          typeof input === "string"
-            ? input
-            : input && typeof (input as Request).url === "string"
-              ? (input as Request).url
-              : String(input);
-        return new URL(raw, window.location.href).hostname;
-      } catch {
-        return "";
-      }
-    };
-    const origFetch = window.fetch.bind(window);
-    window.fetch = (input: RequestInfo | URL, init?: RequestInit) =>
-      hostOf(input) === CF_INSIGHTS_HOST
-        ? Promise.resolve(new Response(null, { status: 204 }))
-        : origFetch(input, init);
-    if (typeof navigator.sendBeacon === "function") {
-      const origBeacon = navigator.sendBeacon.bind(navigator);
-      navigator.sendBeacon = (url: string | URL, data?: BodyInit | null) =>
-        hostOf(url) === CF_INSIGHTS_HOST ? true : origBeacon(url, data);
-    }
-    const xhrOpen = XMLHttpRequest.prototype.open;
-    XMLHttpRequest.prototype.open = function (
-      this: XMLHttpRequest,
-      method: string,
-      url: string | URL,
-      ...rest: unknown[]
-    ) {
-      try {
-        if (hostOf(url) === CF_INSIGHTS_HOST) {
-          (this as XMLHttpRequest & { __cfRumBlocked?: boolean }).__cfRumBlocked = true;
-        }
-      } catch {
-        // never break unrelated requests
-      }
-      return (xhrOpen as unknown as (...args: unknown[]) => void).apply(this, [method, url, ...rest]);
-    } as unknown as typeof XMLHttpRequest.prototype.open;
-    const xhrSend = XMLHttpRequest.prototype.send;
-    XMLHttpRequest.prototype.send = function (
-      this: XMLHttpRequest,
-      body?: Document | XMLHttpRequestBodyInit | null
-    ) {
-      if ((this as XMLHttpRequest & { __cfRumBlocked?: boolean }).__cfRumBlocked) return;
-      return xhrSend.call(this, body);
-    };
-  }
-
   // Sender: one same-origin POST per page load, hostname-gated like the
   // inline copy. sendBeacon preferred; fetch keepalive cancels the response
   // body so network-idle checks never hang (plan "Events" contract).
@@ -251,7 +157,7 @@ export default function AnalyticsTags() {
     // fallback. The static inline beacon in the JSX below is the primary
     // sender (parse-time, survives hydration failure); when a script-src CSP
     // without 'unsafe-inline' blocks inline code, this bundle still runs and
-    // carries the identical guard + sender (window flags keep it exclusive).
+    // carries the identical sender (window flags keep the two exclusive).
     installCfBeaconFallback();
 
     const tags = SITE.analyticsTags as
@@ -311,14 +217,13 @@ export default function AnalyticsTags() {
   // Cloudflare Web Analytics beacon — unconditional static output of the
   // layout's render chain: present in the initial HTML on every build,
   // independent of NEXT_PUBLIC_BUILD_ENV, hydration, and any config lookup.
-  // First-party by construction (chg-beacon-rum-reverify): the vendor script
-  // is not loaded from this markup at all, so nothing here can produce the
-  // cross-origin https://cloudflareinsights.com/cdn-cgi/rum POST the 13:20
-  // UTC reverify still saw. The inline script installs the endpoint guard and
-  // POSTs the pinned token once per page load to the site's own relative
-  // /cdn-cgi/rum — same-origin on apex and www, no CORS possible.
-  // data-cf-beacon stays on the element so tag checks still find
-  // script[data-cf-beacon] carrying the token in the initial HTML.
+  // First-party by construction: this markup loads no vendor script and
+  // names no vendor collector host anywhere — the inline script POSTs the
+  // pinned token once per page load to the site's own relative /cdn-cgi/rum,
+  // the RUM endpoint Cloudflare serves at the zone origin (same-origin on
+  // apex and www, no CORS possible). data-cf-beacon stays on the element so
+  // tag checks still find script[data-cf-beacon] carrying the token in the
+  // initial HTML.
   return (
     <script
       data-cf-beacon={JSON.stringify({ token: CF_BEACON_TOKEN })}
