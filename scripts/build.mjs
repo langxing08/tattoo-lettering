@@ -553,7 +553,8 @@ function gtag() {
 
 // 统计收尾：Microsoft Clarity + Google Tag Manager — 每个生产页面 <head> 注入。
 // id 仅来自 site.config.js（构建时可用环境变量覆盖），白名单格式校验后才内插；
-// 不使用任何其他不可信输入。GA4(gtag)/Plausible/Cloudflare 的注入逻辑保持不变。
+// 不使用任何其他不可信输入。GA4(gtag)/Plausible 的注入逻辑保持不变；Cloudflare
+// beacon 的渲染实现见下方 chg_75524c9d4b4c44b48ed9（已切第一方内联上报）。
 const CLARITY_ID = process.env.CLARITY_PROJECT_ID || SITE.clarityProjectId || '';
 const GTM_ID = process.env.GTM_CONTAINER_ID || SITE.gtmContainerId || '';
 const CLARITY_ID_RE = /^[a-z0-9]{6,20}$/i;   // Clarity project id: 字母数字
@@ -572,17 +573,60 @@ function analyticsTagsExtra() {
   return clarityTag() + '\n' + gtmTag();
 }
 
-// cf-beacon-restore (chg_39b9f1b0fe2342c78567): Cloudflare Web Analytics beacon —
-// unconditional static output in EVERY production page <head>, fixed in source.
+// chg_75524c9d4b4c44b48ed9 (repairs the cf-beacon-restore render, chg_39b9f1b0fe2342c78567):
+// that round made the beacon unconditional static output in EVERY production page <head>,
+// but rendered the VENDOR script tag — the vendor insights script from its CDN, whose own
+// RUM POST to the vendor collector host is cross-origin and kept getting blocked by CORS
+// (the console error this change roots out). This render now emits the identical
+// first-party inline beacon as components/AnalyticsTags.tsx (CF_BEACON_INLINE): same
+// pinned token, a relative same-origin /cdn-cgi/rum POST (no CORS possible), hostname
+// gating, and the shared window.__cfRumSent dedup flag so exactly one POST happens per
+// page load across both surfaces. Measured fact kept on record: this site's POST
+// /cdn-cgi/rum returns 404 (Cloudflare-side RUM endpoint not enabled) — documented in
+// docs/shipsite/changes/chg_75524c9d4b4c44b48ed9-notes.md; this change does NOT fabricate
+// that endpoint in the repo, the failed POST stays a silent best-effort.
+// data-cf-beacon stays on the element so tag checks still find script[data-cf-beacon]
+// carrying the token in the initial HTML.
 // Pinned token on purpose (the single deliberate exception components/AnalyticsTags.tsx
 // already documents): no env var, no site-config/site-secret lookup, no build-condition
-// branch — the beacon can no longer fail closed when a config key drifts, the recurring
-// production flap this change repairs (docs/shipsite/changes/cf-beacon-restore/).
+// branch — the beacon can no longer fail closed when a config key drifts.
 // Token is the existing value from lib/site-config.json (analyticsTags.cloudflare);
 // rotate it there, in AnalyticsTags.tsx and here in lockstep.
 const CF_BEACON_TOKEN = 'fadbdceee84a4c308c80ef20fdd43e0d';
+// Parse-time sender, plain ES5 — behaviorally identical to CF_BEACON_INLINE in
+// components/AnalyticsTags.tsx. Order: the hostname gate first (preview and dev hosts
+// render the tag but send no RUM POST), the send last — once per page load, after
+// window load; navigator.sendBeacon with a JSON Blob preferred, fetch keepalive with
+// the response body cancelled as the fallback so network-idle checks never hang.
+// No vendor script fetch, no vendor collector host string anywhere, no closing
+// script-tag sequence (it is inlined verbatim into the HTML).
+const CF_BEACON_INLINE = `(function () {
+  "use strict";
+  var w = window, d = document, n = navigator;
+  // first-party RUM: one same-origin POST per page load, apex + www only
+  try { if (!/(^|\\.)tattooletter\\.site$/.test(w.location.hostname)) return; } catch (e) { return; }
+  if (w.__cfRumSent) return;
+  w.__cfRumSent = true;
+  var sent = false;
+  var send = function () {
+    if (sent) return;
+    sent = true;
+    var body = JSON.stringify({ token: "${CF_BEACON_TOKEN}", path: w.location.pathname, at: new Date().toISOString() });
+    try {
+      if (typeof n.sendBeacon === "function" && n.sendBeacon("/cdn-cgi/rum", new Blob([body], { type: "application/json" }))) return;
+    } catch (e) {}
+    try {
+      fetch("/cdn-cgi/rum", { method: "POST", body: body, keepalive: true })
+        .then(function (r) { if (r && r.body && r.body.cancel) r.body.cancel(); })
+        .catch(function () {});
+    } catch (e) {}
+  };
+  if (d.readyState === "complete") send();
+  else w.addEventListener("load", send, { once: true });
+})();
+`;
 function cfBeaconTag() {
-  return `<script async src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${JSON.stringify({ token: CF_BEACON_TOKEN })}'></script>`;
+  return `<script data-cf-beacon='${JSON.stringify({ token: CF_BEACON_TOKEN })}'>${CF_BEACON_INLINE}</script>`;
 }
 
 // R17 (t_58e67ca1): breadcrumb, one line directly under the nav, nothing between.
