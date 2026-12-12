@@ -15,8 +15,9 @@
 // builds never inject them. Every id for those four is still read from
 // SITE.analyticsTags (src/site.config.js) and each is injected only when its
 // key is non-empty. The vendor bootstraps are ordinary code, never script
-// text; the only URLs named in this file are the vendor endpoints themselves —
-// Plausible's src and data-domain come from the config.
+// text; Plausible's src and data-domain come from the config, and the only
+// other URL in this file is the beacon's first-party /cdn-cgi/rum src (see
+// the JSX return below).
 import { useEffect } from "react";
 import { SITE } from "../src/site.config.js";
 
@@ -113,10 +114,17 @@ export default function AnalyticsTags() {
   // Cloudflare Web Analytics beacon — unconditional static output of the
   // layout's render chain: present in the initial HTML on every build,
   // independent of NEXT_PUBLIC_BUILD_ENV, hydration, and any config lookup.
+  // First-party loading: the vendor beacon picks its RUM report endpoint from
+  // the URL it is served from. Served from static.cloudflareinsights.com it
+  // POSTs cross-origin to https://cloudflareinsights.com/cdn-cgi/rum, which
+  // gets blocked and loses every hit; served from the zone's own /cdn-cgi/rum
+  // it reports to https://tattooletter.site/cdn-cgi/rum — same-origin, no
+  // CORS error. Relative src on purpose: apex and www both stay first-party,
+  // and the token below still attributes the hits to this site.
   return (
     <script
       async
-      src="https://static.cloudflareinsights.com/beacon.min.js"
+      src="/cdn-cgi/rum"
       data-cf-beacon={JSON.stringify({ token: CF_BEACON_TOKEN })}
     />
   );
