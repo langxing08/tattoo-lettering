@@ -3125,6 +3125,22 @@ copyFileSync(join(ROOT, 'public', 'apple-touch-icon.png'), join(DIST, 'apple-tou
 // BWT: Bing Webmaster Tools site verification file (served at /BingSiteAuth.xml)
 copyFileSync(join(ROOT, 'public', 'BingSiteAuth.xml'), join(DIST, 'BingSiteAuth.xml'));
 
+// analytics-404 (task_0d88e032b8e94fa3bd6f): public/** is copied selectively above
+// (fonts / og-image / indexnow key / favicons / BingSiteAuth) — public/analytics/track.js
+// was never in that list, so the previous round's source-only fix (the intentional
+// no-op placeholder, see its header comment) never reached dist/ and the homepage's
+// /analytics/track.js request kept 404ing in production. Copy the whole public/analytics
+// directory (same pattern as public/fonts) so every file referenced under /analytics/*
+// is real in the deploy artifact. Serving is the contract: the file stays a no-op —
+// no tracking added, no analytics tag or reference changed. Routing verified clean:
+// functions/api/_middleware.js only diverts /api/_site/events, and worker/worker.js's
+// JSON 404 only covers /api/* (track.js skips the trailing-slash 301 — it has a dot —
+// and flows straight to env.ASSETS.fetch), so no middleware/Worker pass-through needed.
+mkdirSync(join(DIST, 'analytics'), { recursive: true });
+for (const f of readdirSync(join(ROOT, 'public', 'analytics'))) {
+  copyFileSync(join(ROOT, 'public', 'analytics', f), join(DIST, 'analytics', f));
+}
+
 // tool.js + cp.js (client JS) + unicode-map.js (shared by SSG build and cp.js)
 copyFileSync(join(ROOT, 'src', 'tool.js'), join(DIST, 'tool.js'));
 copyFileSync(join(ROOT, 'src', 'cp.js'), join(DIST, 'cp.js'));
