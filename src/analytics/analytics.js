@@ -12,8 +12,10 @@
 //     when no build env is inlined, only the production hostnames qualify.
 //   - No ids in code: every value is read from siteConfig.analyticsTags and each
 //     tag is injected only when its key exists.
-//   - The only URLs named in this file are the vendor endpoints themselves;
-//     Plausible's src and domain are read from the config, never written.
+//   - Remaining vendor URLs in this file are the other tags' own endpoints
+//     (GA4/GTM/Clarity); Plausible's src and domain are read from the
+//     config, never written, and Cloudflare RUM POSTs this site's own
+//     first-party /cdn-cgi/rum — no vendor collector host is named or hit.
 //   - Vendor bootstraps are ordinary code (never script text); fail-closed when
 //     the config is absent.
 //
@@ -24,9 +26,21 @@
 // now retried once at DOMContentLoaded (still fail-closed if it never appears;
 // preview never reaches this path), and each vendor's injection is isolated in
 // its own try/catch so one vendor's failure can never suppress the others.
-// When the config is present the injected tags are identical to before:
-// GA4 / GTM / Clarity / Cloudflare / Plausible sources, attributes and
-// bootstrap code are untouched.
+// cf-rum-same-origin (task_56a9d9c59b7a4065bbf6): the Cloudflare branch used
+// to load the vendor beacon script
+// (https://static.cloudflareinsights.com/beacon.min.js). That vendor script
+// performs the RUM POST itself and sends it to its own collector host
+// (cloudflareinsights.com/cdn-cgi/rum); on this site the browser blocked
+// that cross-origin POST, so every Cloudflare report was lost even though
+// components/AnalyticsTags.tsx had already been switched to the first-party
+// sender. The branch now ships the same first-party sender as that
+// component: one same-origin POST per page load to the zone's own
+// /cdn-cgi/rum (sendBeacon → fetch keepalive fallback, hostname-gated,
+// deduped via window.__cfRumSent so the component's inline copy, its CSP
+// fallback and this loader can never double-send). script[data-cf-beacon]
+// still enters the DOM with the token from the config, so the Cloudflare
+// tag remains present in the page; GA4 / GTM / Clarity / Plausible branches
+// are untouched.
 (function () {
   'use strict';
   if (window.__tlgAnalyticsLoaded) return; // one loader per page
@@ -36,6 +50,49 @@
   var buildEnv = window.NEXT_PUBLIC_BUILD_ENV || window.BUILD_ENV || '';
   var isProductionHost = /(^|\.)tattooletter\.site$/i.test(window.location.hostname);
   if (buildEnv ? buildEnv !== 'production' : !isProductionHost) return;
+
+  // cf-rum-same-origin (task_56a9d9c59b7a4065bbf6): first-party Cloudflare
+  // RUM sender — the same sender components/AnalyticsTags.tsx ships inline
+  // and as its CSP fallback. One same-origin POST per page load to this
+  // site's own /cdn-cgi/rum (the RUM endpoint the zone serves at its own
+  // origin, so no CORS can apply): navigator.sendBeacon with a JSON Blob
+  // preferred, fetch keepalive with the response body cancelled as the
+  // fallback so network-idle checks never hang. Hostname-gated like the
+  // component (preview/dev hosts keep the tag but send no RUM POST) and
+  // deduped through window.__cfRumSent — the flag the component's copies
+  // set — so the inline copy, the CSP fallback and this loader can never
+  // double-send. Failures are swallowed: measurement must never break the
+  // page.
+  function sendCfRum(token) {
+    if (window.__cfRumSent) return;
+    try {
+      if (!/(^|\.)tattooletter\.site$/.test(window.location.hostname)) return;
+    } catch (e) { return; }
+    window.__cfRumSent = true;
+    var sent = false;
+    var send = function () {
+      if (sent) return;
+      sent = true;
+      var body = JSON.stringify({
+        token: token,
+        path: window.location.pathname,
+        at: new Date().toISOString(),
+      });
+      try {
+        if (
+          typeof navigator.sendBeacon === 'function' &&
+          navigator.sendBeacon('/cdn-cgi/rum', new Blob([body], { type: 'application/json' }))
+        ) return;
+      } catch (e) { /* fall through to fetch */ }
+      try {
+        fetch('/cdn-cgi/rum', { method: 'POST', body: body, keepalive: true })
+          .then(function (r) { if (r && r.body && r.body.cancel) r.body.cancel(); })
+          .catch(function () {});
+      } catch (e) { /* best effort */ }
+    };
+    if (document.readyState === 'complete') send();
+    else window.addEventListener('load', send, { once: true });
+  }
 
   function loadTags() {
     // analyticsTags comes from lib/site-config.json, surfaced to the page by the
@@ -87,12 +144,19 @@
       } catch (e) { /* one vendor failing must never block the others */ }
     }
 
-    // Cloudflare Web Analytics: beacon source with the token on data-cf-beacon.
+    // Cloudflare Web Analytics (cf-rum-same-origin): the tag stays in the
+    // page as script[data-cf-beacon] carrying the config token, but the
+    // vendor beacon script is no longer loaded — beacon.min.js performs the
+    // RUM POST itself and sends it to cloudflareinsights.com/cdn-cgi/rum, a
+    // cross-origin POST this site's browser blocks. Reporting goes through
+    // the same first-party sender as components/AnalyticsTags.tsx instead
+    // (sendCfRum above): one same-origin POST per page load to /cdn-cgi/rum.
     if (tags.cloudflare) {
       try {
-        appendTag('https://static.cloudflareinsights.com/beacon.min.js', {
-          'data-cf-beacon': JSON.stringify({ token: tags.cloudflare }),
-        });
+        var cfTag = document.createElement('script');
+        cfTag.setAttribute('data-cf-beacon', JSON.stringify({ token: tags.cloudflare }));
+        head.appendChild(cfTag);
+        sendCfRum(tags.cloudflare);
       } catch (e) { /* one vendor failing must never block the others */ }
     }
 
