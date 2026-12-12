@@ -1,17 +1,31 @@
 "use client";
 
-// AnalyticsTags — the layout's analytics tag loader (change: 统计标签收尾).
-// Renders nothing: mounted once in the root layout, it appends the owner's
-// analytics tags to <head> in a useEffect, on the production build only
-// (NEXT_PUBLIC_BUILD_ENV=production) — preview and dev builds never inject a
-// tag. src/site.config.js is the single source of truth: every id is read from
-// SITE.analyticsTags and each tag is injected only when its key is non-empty,
-// so a later id change needs no change here — and no id is hardcoded in this
-// file. The vendor bootstraps are ordinary code, never script text; the only
-// URLs named in this file are the vendor endpoints themselves — Plausible's
-// src and data-domain come from the config.
+// AnalyticsTags — the layout's analytics tag loader (changes: 统计标签收尾,
+// cf-beacon-restore). The Cloudflare Web Analytics beacon is the one tag this
+// component renders in its JSX: a static, unconditional <script> that ships in
+// the root layout's server-rendered HTML on every build — no env gate, no
+// config lookup, no useEffect timing — because the old fail-closed effect
+// branch dropped it from production three rounds in a row (see
+// docs/shipsite/changes/cf-beacon-restore/). Its token is pinned verbatim from
+// lib/site-config.json: the single deliberate exception to the old "no
+// hardcoded id" rule, made so the beacon can never fail closed again. The
+// other four tags (GA4, Clarity, GTM, Plausible) are unchanged: mounted once
+// in the root layout, they are appended to <head> in a useEffect, on the
+// production build only (NEXT_PUBLIC_BUILD_ENV=production) — preview and dev
+// builds never inject them. Every id for those four is still read from
+// SITE.analyticsTags (src/site.config.js) and each is injected only when its
+// key is non-empty. The vendor bootstraps are ordinary code, never script
+// text; the only URLs named in this file are the vendor endpoints themselves —
+// Plausible's src and data-domain come from the config.
 import { useEffect } from "react";
 import { SITE } from "../src/site.config.js";
+
+// Cloudflare Web Analytics beacon token, pinned verbatim from
+// lib/site-config.json (analyticsTags.cloudflare). A literal on purpose: the
+// beacon below renders unconditionally, so a missing/empty key in any config
+// source can never silence it again — the exact failure mode this change
+// repairs (cf-beacon-restore).
+const CF_BEACON_TOKEN = "fadbdceee84a4c308c80ef20fdd43e0d";
 
 declare global {
   interface Window {
@@ -81,12 +95,10 @@ export default function AnalyticsTags() {
       appendScript("https://www.googletagmanager.com/gtm.js?id=" + tags.gtm);
     }
 
-    // Cloudflare Web Analytics: beacon source with the token on data-cf-beacon.
-    if (tags.cloudflare) {
-      appendScript("https://static.cloudflareinsights.com/beacon.min.js", {
-        "data-cf-beacon": JSON.stringify({ token: tags.cloudflare }),
-      });
-    }
+    // Cloudflare Web Analytics: no longer injected here. The beacon is
+    // rendered unconditionally as a static <script> in this component's JSX
+    // (see the return below), so this runtime branch was removed to avoid a
+    // second, conditional injection on production builds.
 
     // Plausible: src and data-domain both come from the config, never written.
     if (tags.plausible && tags.plausible.src) {
@@ -98,5 +110,14 @@ export default function AnalyticsTags() {
     }
   }, [isProduction]);
 
-  return null;
+  // Cloudflare Web Analytics beacon — unconditional static output of the
+  // layout's render chain: present in the initial HTML on every build,
+  // independent of NEXT_PUBLIC_BUILD_ENV, hydration, and any config lookup.
+  return (
+    <script
+      async
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon={JSON.stringify({ token: CF_BEACON_TOKEN })}
+    />
+  );
 }
