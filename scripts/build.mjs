@@ -572,6 +572,19 @@ function analyticsTagsExtra() {
   return clarityTag() + '\n' + gtmTag();
 }
 
+// cf-beacon-restore (chg_39b9f1b0fe2342c78567): Cloudflare Web Analytics beacon —
+// unconditional static output in EVERY production page <head>, fixed in source.
+// Pinned token on purpose (the single deliberate exception components/AnalyticsTags.tsx
+// already documents): no env var, no site-config/site-secret lookup, no build-condition
+// branch — the beacon can no longer fail closed when a config key drifts, the recurring
+// production flap this change repairs (docs/shipsite/changes/cf-beacon-restore/).
+// Token is the existing value from lib/site-config.json (analyticsTags.cloudflare);
+// rotate it there, in AnalyticsTags.tsx and here in lockstep.
+const CF_BEACON_TOKEN = 'fadbdceee84a4c308c80ef20fdd43e0d';
+function cfBeaconTag() {
+  return `<script async src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${JSON.stringify({ token: CF_BEACON_TOKEN })}'></script>`;
+}
+
 // R17 (t_58e67ca1): breadcrumb, one line directly under the nav, nothing between.
 // .full = complete 3-layer string (desktop); .back = `‹ group` return link (≤640px).
 // parts = [[label, href|null], ...] — null marks the trailing current page (plain
@@ -854,6 +867,7 @@ function page(html) {
 <html lang="en">
 <head>
 ${html.head}
+${cfBeaconTag()}
 ${analyticsTagsExtra()}
 <style>${css}</style>
 </head>
@@ -3075,6 +3089,7 @@ ${footer()}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Page Not Found — ${esc(SITE.brand)}</title>
 <meta name="robots" content="noindex, follow">
+${cfBeaconTag()}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/favicon.ico" sizes="16x16 32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <script>if(!/\\.workers\\.dev$/.test(location.hostname)){var d=document,s=d.createElement('script');s.defer=true;s.setAttribute('data-domain','${SITE.domain}');s.src='https://plausible.shipsolo.io/js/script.js';d.head.appendChild(s);}</script>
