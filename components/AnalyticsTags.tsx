@@ -1,7 +1,16 @@
 "use client";
 
 // AnalyticsTags — the layout's analytics tag loader (changes: 统计标签收尾,
-// cf-beacon-restore, chg-beacon-rum-reverify, task_44d481c8fc034353ba55).
+// cf-beacon-restore, chg-beacon-rum-reverify, task_44d481c8fc034353ba55,
+// task_56a9d9c59b7a4065bbf6). That round found the residual injector of the
+// blocked cloudflareinsights.com/cdn-cgi/rum POST inside the repository: the
+// static-site loader src/analytics/analytics.js still loaded the vendor
+// beacon script, and beacon.min.js itself reports to that collector host.
+// That loader now runs this component's identical first-party sender and
+// shares window.__cfRumSent with it, so exactly one same-origin POST to
+// /cdn-cgi/rum happens per page load across both surfaces. This file needed
+// no functional change: every POST target here is already the first-party
+// relative /cdn-cgi/rum.
 // The Cloudflare Web Analytics beacon is the one tag this component renders
 // in its JSX: a static, unconditional inline <script> that ships in the root
 // layout's server-rendered HTML on every build — no env gate, no config
