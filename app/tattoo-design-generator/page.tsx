@@ -1,9 +1,9 @@
 import TattooDesignGenerator from "../../components/tattoo-design-generator/TattooDesignGenerator";
 
 export const metadata = {
-  title: "Tattoo Design Generator – Free Name Tattoo & Stencil Maker",
+  title: "Name Tattoo Fonts Generator — Free Tattoo Design Generator for Names",
   description:
-    "Free tattoo design generator: type a name, date or phrase, preview real tattoo fonts on canvas, then copy or download PNG/SVG. No sign-up needed.",
+    "Free name tattoo fonts generator: type any name, date or phrase, preview it in real tattoo fonts on canvas, then copy the text or download a print-ready PNG/SVG stencil. No sign-up needed.",
   alternates: { canonical: "/tattoo-design-generator" },
 };
 
@@ -27,13 +27,14 @@ export default function Page() {
       <style>{pageCss}</style>
 
       <header className="tdg-hero">
-        <h1>Tattoo Design Generator</h1>
+        <h1>Name Tattoo Fonts Generator — Free Tattoo Design Generator</h1>
         <p>
-          This free tattoo design generator turns any name, date, or short phrase into a
-          finished-looking lettering concept in seconds. It doubles as a name tattoo generator when
-          you are spelling out a person, a date, or a motto, and as a tattoo stencil maker when you
-          need a print-ready tattoo stencil to hand your artist. Pick a style, watch the live canvas
-          preview redraw it in real tattoo fonts, then copy the text or download a PNG or SVG.
+          This free name tattoo fonts generator shows you how any name looks in real tattoo fonts
+          before you commit it to ink. Type a name like “Emma”, “Liam” or “Sofia”, a date such as
+          “06.14.2019”, or a short phrase, pick a style, and the live canvas redraws your lettering
+          instantly in the same font families real shops use for mockups. When the preview feels
+          right, copy the styled text for quick sharing or download a print-ready PNG or SVG
+          stencil to hand your artist.
         </p>
       </header>
 
@@ -49,6 +50,24 @@ export default function Page() {
           <li>Fine-tune the font, ink color, background, and letter size until the composition feels right.</li>
           <li>Copy the text for your artist, or export the design as a PNG or SVG file.</li>
         </ol>
+
+        <h2>Name tattoo examples: match the name to the style</h2>
+        <p>
+          Not sure where to start? These pairings show how a name tattoo fonts generator is used
+          in practice — each name matched to the style that suits its length and placement:
+        </p>
+        <ul>
+          <li><strong>“Sofia” in Alex Brush script</strong> — short, romantic names shine in connected script; ideal for a forearm or rib piece.</li>
+          <li><strong>“Liam” in UnifrakturCook Old English</strong> — bold blackletter caps give a single short name real chest-piece weight.</li>
+          <li><strong>“Emma” in Sacramento fine cursive</strong> — delicate single-needle cursive keeps a small wrist or ankle name quiet and legible.</li>
+          <li><strong>“Carter” in Bungee bold caps</strong> — chunky display lettering that reads clearly from across the room.</li>
+          <li><strong>“06.14.2019” in Special Elite typewriter</strong> — dates and numerals in typewriter style stay crisp even at tiny sizes.</li>
+          <li><strong>“Semper Fi” in Cinzel classic serif</strong> — motto phrases in Roman capitals sit comfortably next to existing work.</li>
+        </ul>
+        <p>
+          Try each of your own candidates in the generator above, export the favorites, and
+          compare them at your real placement size before booking the appointment.
+        </p>
 
         <h2>Name tattoos: use it as a name tattoo generator</h2>
         <p>
@@ -103,6 +122,44 @@ export default function Page() {
           personal reference. If you need the outputs for commercial work, any plan options that
           cover that are presented at the export step, so you always know exactly what you are
           getting before you commit.
+        </p>
+
+        <h2>FAQ: generating name tattoo fonts</h2>
+        <h3>How do I generate name tattoo fonts?</h3>
+        <p>
+          Type the name into the generator above, pick a style preset such as Script, Old English,
+          or Fine Cursive, and the canvas renders the name in a real tattoo font immediately.
+          Adjust the ink color, background, and letter size, then copy the styled text or download
+          the PNG/SVG — no design software and no sign-up required.
+        </p>
+        <h3>What font is best for a name tattoo?</h3>
+        <p>
+          Script fonts like Alex Brush, Great Vibes, and Yellowtail are the classic choice for
+          name tattoos because connected lettering reads as personal and elegant at medium sizes.
+          For bold, traditional statements, Old English faces like UnifrakturCook work best in all
+          caps on roomier placements. Always test your exact name at the size you plan to wear — a
+          style that shines on a forearm can blur on a finger.
+        </p>
+        <h3>Can I preview my own name in several tattoo styles?</h3>
+        <p>
+          Yes. Switch style presets and individual fonts as often as you like; every change
+          redraws the preview live in your name. Export two or three favorites as PNG files and
+          compare them on paper at your real placement size before you choose one.
+        </p>
+        <h3>What works for a small name tattoo?</h3>
+        <p>
+          For wrist, ankle, or behind-the-ear placements, favor even stroke weight over
+          decoration: classic serif capitals like Cinzel or typewriter styles like Special Elite
+          stay legible under an inch, while hairline script needs a slightly larger size so the
+          fine joins do not blur together over time.
+        </p>
+        <h3>How do I share my generated name design?</h3>
+        <p>
+          For quick sharing — sending options to a partner or posting a wording draft — copy the
+          styled text with the Copy text button, or experiment with plain-text styling on the{" "}
+          <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a>.
+          For anything that touches skin, download the PNG or SVG instead: unicode copy-and-paste
+          fonts cannot be printed as a real stencil.
         </p>
 
         <h2>Related lettering styles</h2>
