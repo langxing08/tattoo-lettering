@@ -141,7 +141,9 @@ export default function Page() {
           3&nbsp;cm and up. Ribs and the back favor larger, flowing lines that follow the body. Use
           the size slider in the generator above to match the real dimensions, and remember the
           exported PNG and SVG are print-ready, so your artist can scale the file to your skin
-          without redrawing it.
+          without redrawing it. For arm-specific numbers — forearm singles, upper-arm widths and
+          full-sleeve wraps — see the{" "}
+          <a href="/tattoo-size-chart/arm">arm tattoo size chart</a>.
         </p>
 
         {/* ⑥ FAQ */}
