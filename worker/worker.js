@@ -49,8 +49,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // preserve the site's own bundled scripts and inline JSON-LD exactly as they
 // behaved before any policy existed.
 const PRODUCTION_CSP = [
-  "script-src 'self' 'unsafe-inline' www.googletagmanager.com *.google-analytics.com *.clarity.ms static.cloudflareinsights.com cloudflareinsights.com plausible.shipsolo.io",
-  "connect-src 'self' www.googletagmanager.com *.google-analytics.com *.clarity.ms static.cloudflareinsights.com cloudflareinsights.com plausible.shipsolo.io",
+  "script-src 'self' 'unsafe-inline' www.googletagmanager.com googletagmanager.com *.google-analytics.com *.clarity.ms www.clarity.ms static.cloudflareinsights.com cloudflareinsights.com plausible.shipsolo.io",
+  "connect-src 'self' www.googletagmanager.com googletagmanager.com *.google-analytics.com *.clarity.ms www.clarity.ms static.cloudflareinsights.com cloudflareinsights.com plausible.shipsolo.io",
 ].join('; ');
 
 async function sha256Hex(s) {
