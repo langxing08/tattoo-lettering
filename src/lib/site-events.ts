@@ -7,6 +7,13 @@
 //   - page_view 页面加载自举一次；window 旗标去重，双入口加载安全。
 // 加载方式无关: 本文件无 import/export——classic script、ES module、bundle 内联
 // 任一方式执行即自举；手动入口暴露在 window.siteEvents（track / pageView）。
+// Clarity 可选调用类型: window.clarity 由统计组件在生产页注入 clarity.js 后才
+// 存在。本文件无 import/export（script 形态），顶层 interface 与全局 Window
+// 合并，仅为下方 window.clarity?.(...) 提供类型；构建若不做类型检查则无影响。
+interface Window {
+  clarity?: (...args: unknown[]) => void;
+}
+
 (function () {
   'use strict';
 
@@ -55,8 +62,17 @@
     } catch (_e) { /* ignore */ }
   }
 
-  function track(type: EventType, detail?: TrackDetail): void {
-    send(eventBody(type, detail));
+  // change「统计装到正式站」第 3 条: 每个事件在站点记录之外，依次补 Clarity
+  // 漏斗标注——先 clarity("event", name)，再 clarity("set", "funnel_step", name)。
+  // page_view / copy / download 全部经 track() 这一个出口发出，故只需在此补充；
+  // Clarity 未加载（预览或未配置）时 optional chaining 短路为 no-op，try/catch
+  // 静默——既有上报语义、路径与主功能完全不变。
+  function track(name: EventType, detail?: TrackDetail): void {
+    send(eventBody(name, detail));
+    try {
+      window.clarity?.("event", name);
+      window.clarity?.("set", "funnel_step", name);
+    } catch (_e) { /* ignore */ }
   }
 
   var pageViewSent = false;
