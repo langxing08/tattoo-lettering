@@ -77,6 +77,15 @@ export default {
       return handleSiteEvent(request, env, headers);
     }
 
+    // site settings（change: 统计装到正式站, task_0e66d778ce934852ba28）— GET
+    // /api/_site/settings 在通用 /api/* 404 之前接管：把 D1 site_settings（binding DB，
+    // 建表与 clarity_id upsert 见 migrations/0002_shipsite_clarity.sql）以 JSON 提供给
+    // 页面，客户端分析装载器（components/AnalyticsTags.tsx）初始化 Clarity 时读真实 id，
+    // 不依赖打包配置文件。
+    if (url.pathname === '/api/_site/settings' && request.method === 'GET') {
+      return handleSiteSettings(env, headers);
+    }
+
     // /api/* never gets trailing-slash redirects or static fallback (R9.5 P1-2)
     if (url.pathname.startsWith('/api/')) {
       return new Response(JSON.stringify({ error: 'not_found' }), { status: 404, headers: JSON_HEADERS });
@@ -213,4 +222,25 @@ async function handleSiteEvent(request, env, outHeaders) {
     return new Response(JSON.stringify({ error: 'server_error' }), { status: 500, headers: outHeaders });
   }
   return new Response(JSON.stringify({ ok: true, id }), { status: 200, headers: outHeaders });
+}
+
+// ===== site settings（change: 统计装到正式站, task_0e66d778ce934852ba28）=====
+// GET /api/_site/settings — 把 D1 site_settings（binding DB）键值对以 JSON 提供给页面：
+//   → 200 { ok: true, settings: { clarity_id: 'zm54q263kj', … } }
+// 表由 migrations/0002_shipsite_clarity.sql 建立并 upsert Clarity 项目 id（key =
+// 'clarity_id'）；客户端分析装载器（components/AnalyticsTags.tsx）初始化 Clarity 时读
+// settings.clarity_id，不依赖 lib/site-config.json。设置值本就是随页面脚本公开的分析 id，
+// 无需鉴权；表尚未迁移（本地 dev/未跑迁移环境）或 D1 出错时返回空 settings（仍 200），
+// 设置读取绝不把页面统计装载搞成 5xx。响应内容只来自站点设置表，不含请求方任何数据。
+async function handleSiteSettings(env, outHeaders) {
+  outHeaders.set('Content-Type', 'application/json; charset=utf-8');
+  outHeaders.set('Cache-Control', 'public, max-age=60');
+  let settings = {};
+  try {
+    const rs = await env.DB.prepare('SELECT key, value FROM site_settings').all();
+    for (const row of rs.results || []) settings[String(row.key)] = String(row.value);
+  } catch (e) {
+    settings = {}; // 表缺失/存储不可用：空 settings，客户端装载器自行回退
+  }
+  return new Response(JSON.stringify({ ok: true, settings }), { status: 200, headers: outHeaders });
 }
