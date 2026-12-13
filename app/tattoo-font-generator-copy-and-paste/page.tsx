@@ -8,9 +8,9 @@
 // No prices are hand-written on this page; any pricing shown to visitors must
 // render live from the site plan catalog on the upgrade/export screen.
 export const metadata = {
-  title: "Tattoo Design Font Generator (Copy and Paste) — Free Tattoo Text Fonts",
+  title: "Tattoo Font Generator Copy and Paste — Free Tattoo Fonts & Ink-Ready Export",
   description:
-    "The tattoo design font generator workflow: type your text and generate instantly, pick a font by style, copy the styled text anywhere in three steps, then export an ink-ready PNG or SVG — with a style comparison, deep-dive navigation and FAQ.",
+    "Free tattoo font generator for copy and paste: type a name, date or phrase, preview it in real tattoo fonts instantly, copy the styled text anywhere in three steps, then export an ink-ready PNG or SVG — with a style comparison, deep-dive navigation and FAQ.",
   alternates: { canonical: "/tattoo-font-generator-copy-and-paste" },
 };
 
@@ -41,11 +41,13 @@ export default function Page() {
       <style>{pageCss}</style>
 
       <header className="tfc-hero">
-        <h1>Tattoo Design Font Generator — Copy and Paste</h1>
+        <h1>Tattoo Font Generator — Copy and Paste</h1>
         <p>
-          Type your wording and this tattoo font design generator renders it in real tattoo fonts
-          instantly — copy the styled text into bios, messages and quick drafts, then export a
-          real, ink-ready design file when you are happy with it.
+          This free tattoo font generator does the two things people search for in one place:
+          you type your wording and see it rendered in real tattoo fonts on the very first screen,
+          then you copy the styled text and paste it into bios, messages and quick drafts. When
+          the wording is settled, the same tattoo fonts export as a real, ink-ready PNG or SVG
+          your artist can trace — no sign-up, no watermark, and nothing leaves your browser.
         </p>
         <p className="tfc-hero-cta">
           <a className="tfc-button" href="/tattoo-design-generator/">Type your text and generate</a>
@@ -71,6 +73,18 @@ export default function Page() {
           some apps, and it can never be exported as a real design file. A tattoo needs true
           letterforms — exact curves, weight and spacing your artist can trace. That is why the
           workflow below starts in the generator, not in a unicode list.
+        </p>
+
+        <h2>What is a tattoo font generator copy and paste tool?</h2>
+        <p>
+          A tattoo font generator copy and paste tool is built around one quick iteration loop:
+          type your wording, see it in real tattoo fonts, copy the text, paste it wherever you
+          are sketching ideas. This page pairs that loop with a genuine rendering engine, so the
+          tattoo fonts you preview are the same ones a real design mock would use — script,
+          blackletter, serif, typewriter, graffiti and more — not approximations drawn from
+          whichever fonts your phone happens to have. The{" "}
+          <a href="/tattoo-design-generator/">tattoo design generator</a> behind this workflow
+          also doubles as a name tattoo generator when you are lettering a person's name.
         </p>
 
         <h2>How to choose a font for your design: style comparison</h2>
@@ -168,7 +182,7 @@ export default function Page() {
           </li>
         </ul>
 
-        <h2>Tattoo design font generator FAQ</h2>
+        <h2>Tattoo font generator FAQ</h2>
         <div className="tfc-faq">
           <h3>Is this tattoo font design generator free to use?</h3>
           <p>
@@ -203,6 +217,45 @@ export default function Page() {
             A high-resolution PNG or SVG of your exact wording on a plain background, shown at
             the size you plan to wear. Confirm spelling and lettercase out loud, then let your
             artist adapt stroke weights and details into the final stencil.
+          </p>
+          <h3>How does a tattoo font generator copy and paste workflow work?</h3>
+          <p>
+            In four moves: type your wording into the generator, watch the live preview redraw
+            it in real tattoo fonts, copy the styled text for bios and messages, and export the
+            ink-ready file once size and spacing read clearly at your placement. The copy step
+            is for sharing ideas fast; the export step is what actually goes to your artist.
+          </p>
+          <h3>Which tattoo fonts are best for name tattoos?</h3>
+          <p>
+            Script and fine cursive fonts are the default for name tattoos because they feel
+            personal and flow well — but they need a slightly larger size so hairline joins do
+            not blur. Classic serif and typewriter fonts hold legibility better at small sizes,
+            and Old English or blackletter suit bold, traditional name pieces in all caps. Test
+            your exact name in each family at the size you plan to wear before choosing.
+          </p>
+          <h3>Can I copy and paste tattoo fonts into Instagram, TikTok or WhatsApp?</h3>
+          <p>
+            Yes. The styled text this page generates is ordinary unicode text, so it pastes
+            into Instagram and TikTok bios, WhatsApp messages, phone notes and comment drafts.
+            Treat it as a quick way to share wording ideas — unicode imitations can break in
+            apps without matching glyphs, so always export a real design file before anything
+            is committed to skin.
+          </p>
+          <h3>Are copy-and-paste tattoo fonts good enough to take to my artist?</h3>
+          <p>
+            No — and this is the most common mistake with tattoo fonts. Unicode lettering is a
+            costume that depends on your device's fonts; it has no true letterforms, so it
+            cannot be printed or traced as a stencil. Bring your artist a high-resolution PNG
+            or SVG exported from the generator instead: exact curves, weight and spacing on a
+            plain background at the size you plan to wear.
+          </p>
+          <h3>What tattoo fonts does this generator include?</h3>
+          <p>
+            The same library that powers the rest of tattooletter.site: script staples like Alex
+            Brush, Great Vibes and Yellowtail; blackletter classics like UnifrakturCook and
+            Pirata One; heavy display faces like Bungee and Metal Mania; typewriter styles like
+            Special Elite; plus classic serif and graffiti families. Every one of them renders
+            locally in your browser, so what you preview is exactly what exports.
           </p>
         </div>
       </article>
