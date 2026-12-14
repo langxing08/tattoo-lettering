@@ -143,7 +143,10 @@ export default function Page() {
           exported PNG and SVG are print-ready, so your artist can scale the file to your skin
           without redrawing it. For arm-specific numbers — forearm singles, upper-arm widths and
           full-sleeve wraps — see the{" "}
-          <a href="/tattoo-size-chart/arm">arm tattoo size chart</a>.
+          <a href="/tattoo-size-chart/arm">arm tattoo size chart</a>, and for
+          narrower wrap-around placements the{" "}
+          <a href="/tattoo-size-chart/wrist">wrist tattoo size</a> chart covers
+          wrist-specific widths.
         </p>
 
         {/* ⑥ FAQ */}
