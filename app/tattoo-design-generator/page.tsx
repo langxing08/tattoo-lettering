@@ -43,18 +43,64 @@ export default function Page() {
       </section>
 
       <article className="tdg-article">
-        <h2>How to use this tattoo design generator</h2>
+        <h2>Name tattoo designs by style</h2>
+        <p>
+          Every name tattoo starts with one decision: the style. This name tattoo fonts generator
+          groups its library the way real shops do, so you can match the design language to the
+          name before you commit:
+        </p>
+        <ul>
+          <li><strong>Script and fine cursive</strong> — flowing, connected lettering (Alex Brush, Great Vibes, Sacramento) for names, dates, and one-word pieces with movement.</li>
+          <li><strong>Old English and blackletter</strong> — bold, traditional statements with gothic weight (UnifrakturCook, Pirata One, MedievalSharp).</li>
+          <li><strong>Classic serif</strong> — timeless Roman capitals (Cinzel, EB Garamond) that sit well around existing work.</li>
+          <li><strong>Typewriter</strong> — minimal matchstick-style lettering (Special Elite, Space Mono) for dates and tiny placements.</li>
+          <li><strong>Bold, metal, and graffiti</strong> — loud, contemporary wordmarks (Bungee, Metal Mania, Sedgwick Ave Display).</li>
+          <li><strong>Handwritten</strong> — personal, hand-penned notes (Caveat, Homemade Apple) for small phrase tattoos.</li>
+        </ul>
+        <p>
+          Still torn? Export two or three candidates and compare them on paper — the skin-tone
+          background swatch approximates how the ink will read before it settles into your skin.
+          Leaning connected and flowy? See <a href="/lettering-styles/">cursive tattoo lettering</a> for
+          when script works and where it clogs. Going bold and gothic? The same guide covers{" "}
+          <a href="/lettering-styles/">Old English lettering</a> and the placements that keep
+          blackletter legible.
+        </p>
+
+        <h2>Pick a font for your name</h2>
+        <p>
+          The font selector is grouped by family — Script, Fine Cursive, Old English, Handwriting,
+          Classic Serif, Typewriter, Bold, and Graffiti — with dozens of individual faces drawn
+          from the same font library the rest of tattooletter.site ships. A few picking rules that
+          hold up in practice:
+        </p>
+        <ul>
+          <li><strong>Short names (3–5 letters)</strong> take decoration well: connected script like Alex Brush or heavy blackletter caps like UnifrakturCook both read cleanly.</li>
+          <li><strong>Longer names (6+ letters)</strong> favor compact, even faces — Sacramento, Special Elite, or Cinzel — so the word does not sprawl.</li>
+          <li><strong>Names with tricky joins</strong> (double letters, awkward descenders) are worth checking in two styles; joins that blur in the preview will blur in skin.</li>
+          <li><strong>Dates and mixed numerals</strong> stay crisp in typewriter and serif styles. Inking digits? Pick characters from the <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a>, including the digits your generator preview renders.</li>
+        </ul>
+
+        <h2>Preview your name in the tool</h2>
+        <p>
+          Most name generators show generic system fonts. This tattoo name generator renders your
+          word in real tattoo fonts, live, right on this page:
+        </p>
         <ol>
           <li>Type the name, word, or date you want inked into the first field.</li>
           <li>Choose a style preset — script, Old English, bold street, classic serif, typewriter, graffiti, and more.</li>
           <li>Fine-tune the font, ink color, background, and letter size until the composition feels right.</li>
-          <li>Copy the text for your artist, or export the design as a PNG or SVG file.</li>
+          <li>Copy the styled text for quick sharing, or export the design as a print-ready PNG or SVG file.</li>
         </ol>
-
-        <h2>Name tattoo examples: match the name to the style</h2>
         <p>
-          Not sure where to start? These pairings show how a name tattoo fonts generator is used
-          in practice — each name matched to the style that suits its length and placement:
+          Every change redraws the canvas instantly, and each face loads from the site's own font
+          library, so what you preview is a real design mock, not an approximation. Switch presets
+          and fonts as often as you like; nothing leaves your browser, and there is no sign-up.
+        </p>
+
+        <h2>Popular name fonts and pairings</h2>
+        <p>
+          These pairings show how the generator is used in practice — each name matched to the
+          style that suits its length and placement:
         </p>
         <ul>
           <li><strong>“Sofia” in Alex Brush script</strong> — short, romantic names shine in connected script; ideal for a forearm or rib piece.</li>
@@ -69,62 +115,38 @@ export default function Page() {
           compare them at your real placement size before booking the appointment.
         </p>
 
-        <h2>Name tattoos: use it as a name tattoo generator</h2>
+        <h2>Name placement and size ideas</h2>
+        <ul>
+          <li><strong>Forearm</strong> — the roomiest everyday spot: script names at 2–4 inches, blackletter caps, or short phrases.</li>
+          <li><strong>Chest</strong> — bold Old English or classic serif capitals give a single name real weight; all caps read better at a distance.</li>
+          <li><strong>Wrist, ankle, behind the ear</strong> — favor even stroke weight over decoration: Cinzel capitals or Special Elite stay legible under an inch.</li>
+          <li><strong>Finger</strong> — only the shortest names in the simplest styles; hairline script blurs here first.</li>
+          <li><strong>Rib</strong> — script and fine cursive follow the body line; keep the size generous so the fine joins survive.</li>
+        </ul>
         <p>
-          Most name generators show you generic system fonts. This tattoo name generator renders
-          your word in the same library the rest of tattooletter.site ships: script staples like Alex
-          Brush, Great Vibes, and Yellowtail, blackletter classics like UnifrakturCook and Pirata
-          One, heavy display faces like Bungee and Metal Mania, and typewriter styles like Special
-          Elite. That real-font library is also what makes it work as a name tattoo fonts generator —
-          what you preview here is what a real design mock would look like, not an approximation.
-          No signup, no watermark, and nothing leaves your browser, because every render happens
-          locally.
+          Whatever you pick, always test your exact name at the size you plan to wear — a style
+          that shines on a forearm can blur on a finger. Use the generator's size slider to match
+          your real placement, export the favorite, and print it at 1:1 before booking.
         </p>
 
-        <h2>From preview to stencil: export files your artist can print</h2>
+        <h2>From design to your tattoo artist</h2>
         <p>
           The PNG downloads at double resolution, so it stays crisp on shop printers. The SVG is
           true vector with the font embedded inside the file — scale it from a wrist-sized word to a
           full chest piece without losing a single edge. Print it, mirror it, and trace it with
-          transfer paper, and this page doubles as a lightweight tattoo stencil maker: the exported
-          file is a clean tattoo stencil your artist can print, size, and work from directly.
+          transfer paper, and the exported file works as a clean stencil your artist can print,
+          size, and work from directly.
         </p>
         <p>
-          The path is simple: use the tool, get your result on the canvas, then export it. Copy and
-          PNG/SVG downloads work right here; any plan options the site offers are shown only at the
-          export step, so you always see your finished design before anything is asked of you.
+          <strong>What to send your artist:</strong> both exports. The SVG is the one your artist
+          will thank you for — vector, the font travels inside the file, and it scales to any
+          stencil size without blurring. The PNG is the quick visual reference for placement and
+          ink color. Copy and PNG/SVG downloads work right here on the page; any plan options the
+          site offers are shown only at the export step, so you always see your finished design
+          before anything is asked of you.
         </p>
 
-        <h2>Which style fits which name or phrase?</h2>
-        <ul>
-          <li><strong>Script and fine cursive</strong> — names, dates, and one-word pieces with movement.</li>
-          <li><strong>Old English and blackletter</strong> — bold, traditional statements with gothic weight.</li>
-          <li><strong>Classic serif</strong> — timeless Roman capitals that sit well around existing work.</li>
-          <li><strong>Typewriter</strong> — minimal, matchstick-style lettering for small placements.</li>
-          <li><strong>Bold, metal, and graffiti</strong> — loud, contemporary wordmarks with attitude.</li>
-        </ul>
-        <p>
-          Still torn? Export two or three candidates and compare them on paper — the skin-tone
-          background swatch approximates how the ink will read before it settles into your skin.
-        </p>
-
-        <h2>FAQ: sending files and usage rights</h2>
-        <h3>What should I send my artist?</h3>
-        <p>
-          Send both exports. The SVG is the one your artist will thank you for — it is vector, the
-          font travels inside the file, and it scales to any stencil size without blurring. The PNG
-          is the quick visual reference for placement and ink color. Together they are everything a
-          shop needs to print, mirror, and trace your tattoo stencil.
-        </p>
-        <h3>Can I use the files I export?</h3>
-        <p>
-          Yes — what you export is yours to use: bring it to your artist, print it, or keep it as a
-          personal reference. If you need the outputs for commercial work, any plan options that
-          cover that are presented at the export step, so you always know exactly what you are
-          getting before you commit.
-        </p>
-
-        <h2>FAQ: generating name tattoo fonts</h2>
+        <h2>FAQ</h2>
         <h3>How do I generate name tattoo fonts?</h3>
         <p>
           Type the name into the generator above, pick a style preset such as Script, Old English,
@@ -153,36 +175,21 @@ export default function Page() {
           stay legible under an inch, while hairline script needs a slightly larger size so the
           fine joins do not blur together over time.
         </p>
+        <h3>Can I use the files I export?</h3>
+        <p>
+          Yes — what you export is yours to use: bring it to your artist, print it, or keep it as
+          a personal reference. Any plan options that cover commercial use are presented only at
+          the export step, so you always know exactly what you are getting before you commit.
+        </p>
         <h3>How do I share my generated name design?</h3>
         <p>
           For quick sharing — sending options to a partner or posting a wording draft — copy the
           styled text with the Copy text button, or experiment with plain-text styling on the{" "}
           <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a>.
           For anything that touches skin, download the PNG or SVG instead: unicode copy-and-paste
-          fonts cannot be printed as a real stencil.
+          fonts cannot be printed as a real stencil. For deeper style reading, browse all{" "}
+          <a href="/lettering-styles/">lettering styles</a> with examples for every family.
         </p>
-
-        <h2>Related lettering styles</h2>
-        <ul>
-          <li>
-            Leaning connected and flowy? See <a href="/lettering-styles/">cursive tattoo lettering</a> for
-            when script works and where it clogs.
-          </li>
-          <li>
-            Going bold and gothic? The same page covers <a href="/lettering-styles/">Old English lettering</a>
-            and the placements that keep blackletter legible.
-          </li>
-          <li>
-            Inking dates or numerals? Pick characters from the <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a>,
-            including the digits your generator preview renders.
-          </li>
-          <li>
-            Need plain-text fonts too? Try the <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a>.
-          </li>
-          <li>
-            Browse all <a href="/lettering-styles/">lettering styles</a> with examples for every family.
-          </li>
-        </ul>
       </article>
 
       <footer className="tdg-footer">
