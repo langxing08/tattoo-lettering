@@ -1,19 +1,20 @@
-// Tattoo font generator (copy and paste) — reworked for strat-2026-12-14-11e558e5
-// (rebuilt batch on base 359836fc37ab). The copy-paste tool lives on this page
-// again: the visitor types a word once, sees it rendered as fancy unicode
-// characters in eight styles by the same src/unicode-map.js the SSG build uses
-// for the server-rendered .cprow text, and copies any row with one tap — no
-// jump off the page. Live typing and per-row copy come from /cp.js, whose
-// contract this markup follows exactly (#txt input capped at 30 chars, .cprow
-// rows with data-style/data-label plus .txt and .copy, default example
-// "Maria"). Section order per the strategy: hero says up front that what you
-// copy is text, not a tattoo draft -> on-page tool -> copy-paste-ready fonts ->
-// how the tool works -> rewritten straight-to-a-tattoo-artist Q -> merged
-// copied-text-vs-generated-image roles -> which devices show tofu boxes ->
-// readable font picks -> steps (type, copy, export) -> style examples -> FAQ
-// -> one-click entry to the main generator. The two Q&As that overlapped the
-// homepage word-for-word are rewritten, the old boxes answer became the
-// devices section, and no price copy exists anywhere on this page.
+// Tattoo font generator (copy and paste) — expanded for strat-2026-12-14-80d263d8
+// (on base 2468da60fdc1). The copy-paste tool lives on this page: the visitor
+// types a word once, sees it rendered as fancy unicode characters in eight
+// styles by the same src/unicode-map.js the SSG build uses for the
+// server-rendered .cprow text, and copies any row with one tap — choose a
+// font, render the wording, copy the text and take it away. Live typing and
+// per-row copy come from /cp.js, whose contract this markup follows exactly
+// (#txt input capped at 30 chars, .cprow rows with data-style/data-label plus
+// .txt and .copy, default example "Maria"). Section order per the strategy:
+// hero says up front that what you copy is text, not a tattoo draft -> on-page
+// tool -> copy-paste-ready tattoo fonts -> how the copy-and-paste tool works
+// -> what copied text can and cannot do for a real tattoo (the straight-to-
+// artist answer, the copied-text-vs-generated-image roles and the tofu-box/
+// device coverage notes live here as h3 sub-parts) -> fonts that stay readable
+// when copied -> steps (choose, render, copy) -> style examples -> FAQ ->
+// one-click entry to the main generator. No price copy, no paywall and no
+// upgrade pitch anywhere on this page.
 import { unicodeStyle } from "../../src/unicode-map.js";
 
 export const metadata = {
@@ -34,6 +35,7 @@ const pageCss = `
 .tfc-article a.tfc-button{color:#fff}
 .tfc-article h2{font-size:26px;margin:36px 0 10px;line-height:1.25}
 .tfc-article p{margin:0 0 14px}
+.tfc-article h3{font-size:20px;margin:26px 0 8px;line-height:1.3}
 .tfc-article ol,.tfc-article ul{margin:0 0 16px;padding-left:22px}
 .tfc-article li{margin:0 0 8px}
 .tfc-tool{margin:26px 0 8px;border:1px solid #d9d2c0;border-radius:12px;background:#fffdf6;padding:18px 16px;scroll-margin-top:24px}
@@ -163,7 +165,7 @@ export default function Page() {
           every character redraw instantly instead of touching any buttons.
         </p>
 
-        <h2>Can you take copied text straight to a tattoo artist?</h2>
+        <h2>What copied text can and cannot do for a real tattoo</h2>
         <p>
           No — that is the one rule worth remembering before you fall in love
           with a style. The rows above are ordinary unicode characters wearing
@@ -174,7 +176,7 @@ export default function Page() {
           what gets inked.
         </p>
 
-        <h2>What the copied text and the generated image each do</h2>
+        <h3>What the copied text and the generated image each do</h3>
         <p>
           The copied text is the thinking tool. It travels anywhere plain text
           goes — notes, Instagram and TikTok bios, direct messages, comment
@@ -196,7 +198,7 @@ export default function Page() {
           walks through the characters A to Z.
         </p>
 
-        <h2>Which devices show boxes, and what to do about them</h2>
+        <h3>Which devices show boxes, and what to do about them</h3>
         <p>
           The empty squares — typesetters call them tofu — show up when a
           device has no font covering the styled characters. Most phones and
@@ -239,27 +241,32 @@ export default function Page() {
           travels well.
         </p>
 
-        <h2>Steps: type, copy, export</h2>
+        <h2>Steps: choose, render, copy</h2>
         <ol>
           <li>
-            <strong>Type.</strong> Enter your wording — a name, date or short
-            phrase, spelling and lettercase included — in the tool at the top
-            of this page. Every style row redraws your exact letters as you
-            type, up to about thirty characters, the sweet spot for a tattoo
-            line.
+            <strong>Choose.</strong> Pick the style family that fits the
+            wording — script and fraktur for names and single words, bold or
+            sans bold italic for dates, coordinates and short phrases. The
+            eight rows in the tool above render at once, so you are choosing
+            between real renders of your wording, not thumbnails.
+          </li>
+          <li>
+            <strong>Render.</strong> Type your wording — a name, date or
+            short phrase, spelling and lettercase included — in the tool at
+            the top of this page. Every style row redraws your exact letters
+            as you type, up to about thirty characters, the sweet spot for a
+            tattoo line.
           </li>
           <li>
             <strong>Copy.</strong> Tap copy beside the styles you like and
-            paste them into notes, bios and messages to see how the wording
-            feels out in the world. Grab two or three versions of the same
-            line and compare them side by side before choosing.
-          </li>
-          <li>
-            <strong>Export.</strong> When the wording is final, open the{" "}
-            <a href="/tattoo-design-generator/">tattoo design generator</a> —
-            the same styles drive a live canvas there, where you set ink
-            color, size and letter spacing for your real placement — roughly
-            one inch for a wrist, two to three for a forearm — and download a
+            take the text away — paste it into notes, bios and messages to
+            see how the wording feels out in the world, and grab two or three
+            versions of the same line to compare side by side. When the
+            wording is final, open the{" "}
+            <a href="/tattoo-design-generator/">tattoo design generator</a>,
+            where the same styles drive a live canvas — you set ink color,
+            size and letter spacing for your real placement, roughly one inch
+            for a wrist, two to three for a forearm — and download a
             high-resolution PNG or SVG your artist can trace as a stencil.
           </li>
         </ol>
