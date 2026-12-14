@@ -1,5 +1,5 @@
 // Tattoo lettering alphabet — reworked for strat-2026-12-14-8fdd8894 to own the
-// "tattoo lettering alphabet" query with exactly seven sections, deduplicated
+// "tattoo lettering alphabet" query with the eight required sections, deduplicated
 // from the greek/kanji/hangul/arabic/rune alphabet coverage that lives on the
 // writing-systems pages. The on-page preview renders the A–Z in 30+ Latin
 // showcase styles straight from src/fonts.js; every card's "Try this style"
@@ -46,6 +46,11 @@ const pageCss = `
 .tla-card-cat{font-size:12px;color:#8a8271;text-transform:capitalize}
 .tla-sample{margin:0 0 8px;font-size:17px;line-height:1.5;overflow-wrap:anywhere}
 .tla-try{font-size:14px}
+.tla-preview{margin:0 0 18px}
+.tla-live-label{display:block;font-size:15px;font-weight:700;margin:0 0 8px}
+.tla-live-input{width:100%;max-width:420px;padding:10px 12px;font-size:17px;border:1px solid #b9ac8d;border-radius:6px;background:#fffdf6;color:#1c1a16;margin:0 0 16px;font-family:inherit}
+.tla-word-sample{border-top:1px dashed #d9d2c0;padding-top:8px}
+.tla-word-sample::before{content:"Your word:";font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:12px;color:#8a8271;display:block;margin-bottom:2px}
 .tla-button{display:inline-block;background:#6d4a1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-size:16px}
 .tla-button:hover{background:#583a17}
 .tla-article a.tla-button{color:#fff}
@@ -55,22 +60,77 @@ const pageCss = `
 .tla-footer a{color:#6d4a1f}
 `;
 
+const GENERATOR_PATH = "/tattoo-design-generator/";
+
+// Inline, framework-free preview script: the page stays a server component
+// (metadata export requires it and no sibling client-component file is in
+// scope), so the live word preview is plain DOM — the input re-renders every
+// card's word line and rewrites each Try link to carry the word into the
+// generator. Without JS the cards simply show the default word.
+const previewScript = `
+(function(){
+  var input=document.querySelector('[data-tla-word]');
+  if(!input)return;
+  var words=document.querySelectorAll('[data-tla-word-out]');
+  var tries=document.querySelectorAll('[data-tla-try]');
+  function render(){
+    var v=(input.value||'').trim()||'Ink';
+    words.forEach(function(el){el.textContent=v;});
+    tries.forEach(function(a){
+      a.setAttribute('href','${GENERATOR_PATH}?font='+a.getAttribute('data-font')+'&text='+encodeURIComponent(v));
+    });
+  }
+  input.addEventListener('input',render);
+  render();
+})();
+`;
+
 function AlphabetPreview() {
   return (
-    <ul className="tla-grid">
-      {showcaseStyles.map((f) => (
-        <li className="tla-card" key={f.id}>
-          <div className="tla-card-head">
-            <span className="tla-card-name">{f.name}</span>
-            <span className="tla-card-cat">{f.cat}</span>
-          </div>
-          <p className="tla-sample" style={{ fontFamily: f.family, fontWeight: f.weight || 400 }}>
-            ABCDEFGHIJKLMNOPQRSTUVWXYZ<br />abcdefghijklmnopqrstuvwxyz
-          </p>
-          <a className="tla-try" href="/tattoo-design-generator/">Try this style →</a>
-        </li>
-      ))}
-    </ul>
+    <div className="tla-preview">
+      <label className="tla-live-label" htmlFor="tla-word-input">
+        Type your word — every alphabet below redraws it instantly:
+      </label>
+      <input
+        id="tla-word-input"
+        className="tla-live-input"
+        type="text"
+        defaultValue="Ink"
+        maxLength={24}
+        autoComplete="off"
+        spellCheck={false}
+        data-tla-word="true"
+      />
+      <ul className="tla-grid">
+        {showcaseStyles.map((f) => (
+          <li className="tla-card" key={f.id}>
+            <div className="tla-card-head">
+              <span className="tla-card-name">{f.name}</span>
+              <span className="tla-card-cat">{f.cat}</span>
+            </div>
+            <p className="tla-sample" style={{ fontFamily: f.family, fontWeight: f.weight || 400 }}>
+              ABCDEFGHIJKLMNOPQRSTUVWXYZ<br />abcdefghijklmnopqrstuvwxyz
+            </p>
+            <p
+              className="tla-sample tla-word-sample"
+              style={{ fontFamily: f.family, fontWeight: f.weight || 400 }}
+              data-tla-word-out
+            >
+              Ink
+            </p>
+            <a
+              className="tla-try"
+              href={`${GENERATOR_PATH}?font=${f.id}`}
+              data-tla-try
+              data-font={f.id}
+            >
+              Try this style →
+            </a>
+          </li>
+        ))}
+      </ul>
+      <script dangerouslySetInnerHTML={{ __html: previewScript }} />
+    </div>
   );
 }
 
@@ -100,9 +160,10 @@ export default function Page() {
         </p>
         <p>
           Below, the classic tattoo style families are each drawn out A to Z in their real
-          letterforms — over twenty styles on the page, no app or sign-up needed. When one feels
-          right, its <strong>Try this style</strong> link carries you straight into the generator
-          with that family ready to preview on your own wording.
+          letterforms — over twenty styles on the page, no app or sign-up needed. Type your own
+          word into the box and every alphabet redraws it instantly; when one feels right, its{" "}
+          <strong>Try this style</strong> link carries your word straight into the generator with
+          that family loaded and ready.
         </p>
         <AlphabetPreview />
 
@@ -152,10 +213,8 @@ export default function Page() {
         <h2>Test your letters before inking</h2>
         <p>
           Charts tell you the letterforms; your own wording tells you whether they work. Type your
-          name, date or phrase into the{" "}
-          <a href="/tattoo-design-generator/">tattoo design generator</a>, switch between the
-          style presets above, and watch every A-to-Z character redraw live in real tattoo fonts.
-          Then run the squint test at your real placement size — roughly one inch tall for a wrist
+          name, date or phrase into the preview box above and watch every A-to-Z alphabet redraw
+          it live in real tattoo fonts. Then run the squint test at your real placement size — roughly one inch tall for a wrist
           line, two to three for a forearm — and check the confused pairs from the list above in
           your actual letters. When it reads right, copy the text or download the PNG and take it
           straight to your artist. Torn between two families? Compare them side by side on the{" "}
