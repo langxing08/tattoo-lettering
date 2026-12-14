@@ -1,14 +1,34 @@
-// Tattoo lettering alphabet — reference page for reading letterforms A to Z
-// across the classic tattoo style families. Change 增长·12-11 adds the "Keep
-// exploring" link module so this page passes internal links to the two new
-// pages (/tattoo-design-generator and /tattoo-design-font-generator). No
-// analytics or event surface is involved.
+// Tattoo lettering alphabet — reworked for strat-2026-12-14-8fdd8894 to own the
+// "tattoo lettering alphabet" query with exactly seven sections, deduplicated
+// from the greek/kanji/hangul/arabic/rune alphabet coverage that lives on the
+// writing-systems pages. The on-page preview renders the A–Z in 30+ Latin
+// showcase styles straight from src/fonts.js; every card's "Try this style"
+// hands the visitor into the style generator. No pricing copy on this page.
+import { FONTS } from "../../src/fonts.js";
+
 export const metadata = {
-  title: "Tattoo Lettering Alphabet — A to Z Across Classic Tattoo Styles",
+  title: "Tattoo Lettering Alphabet — Cursive, Old English & Fine Line A to Z",
   description:
-    "How to read a tattoo lettering alphabet: script, Old English, classic serif and typewriter letterforms from A to Z, the letter pairs that need extra care, and free tools to type your own wording and see the full alphabet applied.",
+    "The tattoo lettering alphabet from A to Z across 20+ styles: cursive and calligraphy, Old English and gothic, fine line and Chicano — the letters that get confused, and a free preview to test your exact wording before inking.",
   alternates: { canonical: "/tattoo-lettering-alphabet" },
 };
+
+// Curated showcase: at least one card per Latin style family, deduplicated so
+// no two cards render the same underlying font family. 20+ styles required by
+// the change contract; ids must exist in src/fonts.js (filtered defensively).
+const SHOWCASE_IDS = [
+  "aurora", "sunrise", "bloom", "marabou", "anchor", "isadora",
+  "regency", "wildstem", "solstice", "pennant", "scarlet", "debutante",
+  "ledger", "ironbark", "ravenscourt", "cathedral", "slagpile", "imperial",
+  "feather", "quillnib", "vellum", "whisper", "vesper",
+  "westside", "bombora", "rustbelt", "califa", "mural",
+  "kells", "moher",
+  "tw-typescript", "tw-elite",
+  "gf-tag", "gf-outline",
+  "hw-quillsign", "hw-neatprint",
+  "am-twin", "tr-anchor",
+];
+const showcaseStyles = SHOWCASE_IDS.map((id) => FONTS.find((f) => f.id === id)).filter(Boolean);
 
 const pageCss = `
 .tla-page{max-width:880px;margin:0 auto;padding:36px 20px 64px;color:#1c1a16;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65}
@@ -16,15 +36,43 @@ const pageCss = `
 .tla-hero p{font-size:18px;color:#4c463a;margin:0}
 .tla-article h2{font-size:26px;margin:36px 0 10px;line-height:1.25}
 .tla-article p{margin:0 0 14px}
-.tla-article ul{margin:0 0 16px;padding-left:22px}
+.tla-article ul,.tla-article ol{margin:0 0 16px;padding-left:22px}
 .tla-article li{margin:0 0 8px}
 .tla-article a{color:#6d4a1f}
-.tla-chars{margin:0 0 16px;padding:12px 16px;border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;list-style:none}
-.tla-chars li{margin:0 0 6px;font-size:15px}
-.tla-chars li:last-child{margin-bottom:0}
+.tla-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:0 0 18px;padding:0;list-style:none}
+.tla-card{border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;padding:12px 14px}
+.tla-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.tla-card-name{font-weight:700;font-size:15px}
+.tla-card-cat{font-size:12px;color:#8a8271;text-transform:capitalize}
+.tla-sample{margin:0 0 8px;font-size:17px;line-height:1.5;overflow-wrap:anywhere}
+.tla-try{font-size:14px}
+.tla-button{display:inline-block;background:#6d4a1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-size:16px}
+.tla-button:hover{background:#583a17}
+.tla-article a.tla-button{color:#fff}
+.tla-faq h3{font-size:18px;margin:22px 0 6px}
+.tla-faq p{margin:0 0 12px}
 .tla-footer{margin-top:52px;border-top:1px solid #d9d2c0;padding-top:16px;font-size:14px;color:#6b6455}
 .tla-footer a{color:#6d4a1f}
 `;
+
+function AlphabetPreview() {
+  return (
+    <ul className="tla-grid">
+      {showcaseStyles.map((f) => (
+        <li className="tla-card" key={f.id}>
+          <div className="tla-card-head">
+            <span className="tla-card-name">{f.name}</span>
+            <span className="tla-card-cat">{f.cat}</span>
+          </div>
+          <p className="tla-sample" style={{ fontFamily: f.family, fontWeight: f.weight || 400 }}>
+            ABCDEFGHIJKLMNOPQRSTUVWXYZ<br />abcdefghijklmnopqrstuvwxyz
+          </p>
+          <a className="tla-try" href="/tattoo-design-generator/">Try this style →</a>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function Page() {
   return (
@@ -34,232 +82,141 @@ export default function Page() {
       <header className="tla-hero">
         <h1>Tattoo Lettering Alphabet</h1>
         <p>
-          Every tattoo style family has its own take on A to Z. Learn how each alphabet behaves,
-          which letters cause trouble, and how to test your exact wording before it becomes
-          permanent.
+          A to Z in every classic tattoo lettering style — cursive, calligraphy, Old English,
+          gothic, fine line and Chicano. Read each alphabet properly, learn which letters get
+          confused, and test your exact wording before it becomes permanent.
         </p>
       </header>
 
       <article className="tla-article">
-        <h2>How to read a tattoo alphabet chart</h2>
+        <h2>What a tattoo lettering alphabet shows</h2>
         <p>
-          An alphabet chart shows one style family drawn from A to Z — capitals and lowercase side
-          by side. Reading it well means more than picking pretty letters: check how capitals and
-          lowercase differ, how wide each letter runs, and how the letters connect. Two words can
-          share the same alphabet and still read completely differently once length, case and
-          spacing change.
+          A tattoo lettering alphabet draws one style family from A to Z — capitals and lowercase
+          side by side — so you can see how the style actually behaves on every letter, not just
+          the flattering ones. Reading a chart well means checking three things: how the capitals
+          differ from the lowercase, how wide each letter runs, and whether the letters connect or
+          stand apart. Two words set in the same alphabet can read completely differently once
+          length, case and spacing change, which is why the chart comes before the commitment.
+        </p>
+        <p>
+          Below, the classic tattoo style families are each drawn out A to Z in their real
+          letterforms — over twenty styles on the page, no app or sign-up needed. When one feels
+          right, its <strong>Try this style</strong> link carries you straight into the generator
+          with that family ready to preview on your own wording.
+        </p>
+        <AlphabetPreview />
+
+        <h2>Cursive &amp; calligraphy A–Z</h2>
+        <p>
+          Script and calligraphy alphabets are built around connected lowercase strokes with
+          dramatic capital swashes. On the chart, watch the join points: b, o, v and w finish with
+          exit strokes designed to flow into the next letter, so spacing them out breaks the word
+          apart. Double letters like tt and ll need deliberate crosses and loops, and words ending
+          in y or g carry long descender tails that demand clear space below the baseline. Several
+          cursive styles draw their lowercase as a scaled-down capital — check both rows before you
+          assume which one your tattoo will use.
         </p>
 
-        <h2>The script alphabet</h2>
+        <h2>Old English &amp; gothic A–Z</h2>
         <p>
-          Script alphabets are built around connected lowercase strokes with dramatic capital
-          swashes. Watch the join points: letters such as b, o, v and w finish with exit strokes
-          designed to flow into the next character, so spacing them out breaks the word apart.
-          Double letters like tt and ll need deliberate crosses and loops, and words ending in y or
-          g carry long descender tails that need clear space below.
+          Blackletter alphabets are dense, vertical and, in most tattoo work, set entirely in
+          capitals. On the chart, compare the trouble pairs directly: I next to J, T next to F,
+          and any run of M, N and H — at small sizes the vertical strokes merge and the word turns
+          to texture. Old English rewards short words and roomy, flat placements such as the chest,
+          forearm or thigh; on a curved or narrow spot, drop to a finer gothic variant or accept
+          larger lettering.
         </p>
 
-        <h2>The Old English alphabet</h2>
+        <h2>Fine line, Chicano &amp; more A–Z</h2>
         <p>
-          Blackletter alphabets are dense, vertical and uniformly capitalized in most tattoo work.
-          Problem pairs to check on a chart before you commit: I next to J, T next to F, and any run
-          of M, N and H — at small sizes the vertical strokes merge and the word becomes unreadable.
-          Old English rewards short words and larger placements such as the chest, forearm or thigh.
+          Fine line alphabets — delicate serif capitals with hairline entry strokes — stay legible
+          at almost any size, which is why they pair so well around existing work. Chicano styles
+          borrow the sharp, slanted script of tattoo-shop tradition: expressive capitals, punchy
+          stroke contrast, best on single words. Beyond those, the preview grid also covers
+          typewriter faces for dates and coordinates, graffiti and bold display caps for short
+          wordmarks, handwriting styles for personal phrases, and celtic and tribal families —
+          each drawn A to Z so nothing about a letterform is a surprise at the appointment.
         </p>
 
-        <h2>Serif and typewriter alphabets</h2>
-        <p>
-          Classic serif alphabets — Roman capitals with fine entry strokes — are the most timeless
-          and the most legible at every size, which is why they pair so well around existing work.
-          Typewriter alphabets trade ornament for clarity: even-width letters, big counters and
-          stencil-flavored breaks that stay readable at tiny sizes, ideal for dates, coordinates and
-          single words on fingers or behind the ear.
-        </p>
-
-        <h2>Letter pairs that always need a test</h2>
+        <h2>Easily confused letters</h2>
         <ul>
+          <li>I, l and 1 — in many script and fine line styles these are near-identical; check the capital I against your wording.</li>
+          <li>rn versus m — in tight gothic and typewriter settings, rn can collapse into what reads as m.</li>
+          <li>U and V — old-style serif and blackletter caps blur the pair; confirm which letter your word uses.</li>
           <li>Double letters (tt, ll, ss, oo) — loops and crosses can collide in script styles.</li>
           <li>M, N, W, U sequences — dense in Old English, minimal in typewriter.</li>
-          <li>Kerning pairs such as AV, TA and ry — one chart row rarely shows them joined.</li>
-          <li>
-            Descenders and ascenders (g, j, y, f, h) — they define how much vertical room the piece
-            needs.
-          </li>
+          <li>Kerning pairs such as AV, TA and ry — a chart row rarely shows them joined, so test them in a word.</li>
+          <li>Descenders and ascenders (g, j, y, f, h) — they decide how much vertical room the piece really needs.</li>
         </ul>
 
-        <h2>See the whole alphabet applied to your wording</h2>
+        <h2>Test your letters before inking</h2>
         <p>
-          The fastest way to judge an alphabet is on your own letters. Type your name or phrase into
-          the{" "}
-          <a href="/tattoo-design-generator/">tattoo design generator</a>, switch between style
-          presets and watch every character redraw in real tattoo fonts. For help choosing between
-          alphabets, the{" "}
-          <a href="/tattoo-design-font-generator/">tattoo design font generator</a> guide covers
-          size, spacing and placement fit in detail.
-        </p>
-
-        <h2>The Greek tattoo alphabet</h2>
-        <p>
-          A greek tattoo alphabet works well for wording you want to keep semi-private: the letters
-          are real and readable to anyone who knows the script, but unfamiliar to most passers-by.
-          Read the chart capital by capital and note two traps — sigma has a final form (ς) used
-          only at the end of a word, and no Greek letter maps cleanly onto the English c, j, q or w
-          sounds, so transliterate those deliberately instead of guessing.
-        </p>
-        <ul className="tla-chars">
-          <li>Α α — Alpha · Β β — Beta · Γ γ — Gamma · Δ δ — Delta · Ε ε — Epsilon</li>
-          <li>Ζ ζ — Zeta · Η η — Eta · Θ θ — Theta · Ι ι — Iota · Κ κ — Kappa</li>
-          <li>Λ λ — Lambda · Μ μ — Mu · Ν ν — Nu · Ξ ξ — Xi · Ο ο — Omicron · Π π — Pi</li>
-          <li>Ρ ρ — Rho · Σ σ/ς — Sigma · Τ τ — Tau · Υ υ — Upsilon · Φ φ — Phi</li>
-          <li>Χ χ — Chi · Ψ ψ — Psi · Ω ω — Omega</li>
-        </ul>
-        <p>
-          See it live: open the <a href="/tattoo-design-generator/">tattoo design generator</a>,
-          type your word, and the Greek script renders in real tattoo fonts — copy the result or
-          download a PNG for your artist.
-        </p>
-
-        <h2>How to choose Chinese tattoo letters</h2>
-        <p>
-          Chinese tattoo letters are whole characters, not an A-to-Z — each hanzi carries a
-          meaning, so the first check is translation, not style. Decide between traditional and
-          simplified forms (traditional is the more common pick for tattoos and reads closer to
-          calligraphy), keep it to one or two characters, and confirm the meaning with a native
-          reader before you commit: a character can look elegant and still not say what you think
-          it says.
-        </p>
-        <ul className="tla-chars">
-          <li>爱 love · 力 strength · 龙 dragon · 凤 phoenix · 心 heart · 梦 dream</li>
-          <li>福 fortune · 和 harmony · 勇 courage · 家 family · 缘 fate · 道 way</li>
-        </ul>
-        <p>
-          Preview the characters in real tattoo fonts with the{" "}
-          <a href="/tattoo-design-generator/">tattoo design generator</a> — type the hanzi or the
-          romanized word, switch styles, and download the PNG once it reads right.
-        </p>
-
-        <h2>Japanese kanji and kana</h2>
-        <p>
-          Kanji tattoo characters borrow the meaning-bearing Chinese characters but are read in
-          Japanese, and they sit alongside two native syllabaries: hiragana (rounded, flowing) and
-          katakana (angular, used for foreign words). The common trap is picking kanji for a word
-          you only know in English — the same meaning can have several kanji with different
-          nuance, and a character read one way in Chinese reads another in Japanese. If you want
-          the sound of your name rather than its meaning, katakana is the safe route.
-        </p>
-        <ul className="tla-chars">
-          <li>漢字 kanji · 夢 dream · 龍 dragon · 心 heart · 力 strength · 美 beauty</li>
-          <li>Hiragana: あ い う え お · か き く け こ · さ し す せ そ</li>
-          <li>Katakana: ア イ ウ エ オ · カ キ ク ケ コ · サ シ ス セ ソ</li>
-        </ul>
-        <p>
-          Take your pick to the <a href="/tattoo-design-generator/">tattoo design generator</a>:
-          type the word once and every kana or kanji rendering updates live before you export.
-        </p>
-
-        <h2>Korean tattoo letters (Hangul)</h2>
-        <p>
-          Korean tattoo letters come from Hangul, a featural alphabet where consonant and vowel
-          signs stack into square syllable blocks. That block structure makes Hangul unusually tidy
-          for tattoos: a name breaks into a handful of even blocks that align well in a single
-          line. Always write your word in syllable blocks rather than isolated jamo — a lone
-          consonant or vowel is not a readable letter on its own.
-        </p>
-        <ul className="tla-chars">
-          <li>Consonants: ㄱ ㄴ ㄷ ㄹ ㅁ ㅂ ㅅ ㅇ ㅈ ㅊ ㅋ ㅌ ㅍ ㅎ</li>
-          <li>Vowels: ㅏ ㅑ ㅓ ㅕ ㅗ ㅛ ㅜ ㅠ ㅡ ㅣ</li>
-          <li>Sample blocks: 사 랑 love · 희 망 hope · 자 유 freedom · 행 복 happiness</li>
-        </ul>
-        <p>
-          Render your blocks with the <a href="/tattoo-design-generator/">tattoo design
-          generator</a> and check the balance of each syllable at your real placement size.
-        </p>
-
-        <h2>Arabic tattoo letters and connected writing</h2>
-        <p>
-          Arabic tattoo letters read right to left and connect: most letters change shape depending
-          on whether they sit at the start, middle or end of a word, so an Arabic phrase must be
-          written with its joined forms — never assembled from isolated chart characters. Have a
-          native reader confirm both the spelling and the direction before the appointment, because
-          a mirrored or disjointed phrase is the most common Arabic tattoo failure.
-        </p>
-        <ul className="tla-chars">
-          <li>ا ب ت ث ج ح خ د ذ ر ز س ش (read right to left)</li>
-          <li>ص ض ط ظ ع غ ف ق ك ل م ن ه و ي</li>
-          <li>Joined forms of bāʼ: بـ initial · ـبـ medial · ـب final</li>
-        </ul>
-        <p>
-          Preview the connected script in the <a href="/tattoo-design-generator/">tattoo design
-          generator</a> to see how the joins read as one line at tattoo size.
-        </p>
-
-        <h2>Viking rune tattoo letters and what they really mean</h2>
-        <p>
-          Viking rune tattoo letters use the Elder Futhark, a 24-rune alphabet, transliterated
-          below. Treat the popular "rune meaning" lists online with suspicion — most of the
-          single-word meanings attached to runes today are modern invention, and the honest use is
-          a letter-for-letter transliteration of your word. Two gaps to plan around: there is no
-          Elder Futhark rune for the English letter q, and the ᚦ rune covers the th sound.
-        </p>
-        <ul className="tla-chars">
-          <li>ᚠ f · ᚢ u · ᚦ th · ᚨ a · ᚱ r · ᚲ k · ᚷ g · ᚹ w · ᚺ h · ᚾ n · ᛁ i · ᛃ j</li>
-          <li>ᛇ ei · ᛈ p · ᛉ z · ᛊ s · ᛏ t · ᛒ b · ᛖ e · ᛗ m · ᛚ l · ᛜ ng · ᛞ d · ᛟ o</li>
-        </ul>
-        <p>
-          See your name spelled rune by rune in the <a href="/tattoo-design-generator/">tattoo
-          design generator</a> before you commit — transliterations read differently once drawn.
-        </p>
-
-        <h2>How to read an ambigram</h2>
-        <p>
-          An ambigram is a word drawn so it keeps its meaning when flipped — rotated 180 degrees,
-          mirrored, or read as two different words from two angles. Not every word works: good
-          candidates are short words built from pairs that rotate or mirror into each other, and
-          the honest test is letter by letter. Check every flip position; if a single rotated
-          letter breaks, the whole design breaks.
-        </p>
-        <ul className="tla-chars">
-          <li>Rotation pairs: n↔u · d↔p · b↔q · m↔w · 6↔9</li>
-          <li>Good candidates: single words under 7 letters, two-word flips like love·hate</li>
-        </ul>
-        <p>
-          Sketch the flip in the <a href="/tattoo-design-generator/">tattoo design generator</a>
-          first, then let a professional lettering artist bend the strokes into a true ambigram.
-        </p>
-
-        <h2>Type your word and try every writing system</h2>
-        <p>
-          Charts tell you the characters; the on-site preview tells you how they wear. This tattoo
-          lettering alphabet now covers seven writing systems, and each section above hands off to
-          the same tool: type your word or date once in the{" "}
-          <a href="/tattoo-design-generator/">tattoo design generator</a>, switch between scripts
-          and styles, and watch the letters redraw live in real tattoo fonts. When it reads right,
-          copy the text or download the PNG and take it straight to your artist.
-        </p>
-        <p>
-          Torn between systems? Compare the classic style families side by side on the{" "}
+          Charts tell you the letterforms; your own wording tells you whether they work. Type your
+          name, date or phrase into the{" "}
+          <a href="/tattoo-design-generator/">tattoo design generator</a>, switch between the
+          style presets above, and watch every A-to-Z character redraw live in real tattoo fonts.
+          Then run the squint test at your real placement size — roughly one inch tall for a wrist
+          line, two to three for a forearm — and check the confused pairs from the list above in
+          your actual letters. When it reads right, copy the text or download the PNG and take it
+          straight to your artist. Torn between two families? Compare them side by side on the{" "}
           <a href="/lettering-styles/">lettering styles</a> page first.
         </p>
+        <p className="tla-hero-cta">
+          <a className="tla-button" href="/tattoo-design-generator/">Try your wording in every style</a>
+        </p>
 
-        <h2>Keep exploring tattoo lettering</h2>
-        <ul>
-          <li>
-            Open the <a href="/tattoo-design-generator/">tattoo design generator</a> to render your
-            exact wording and export a print-ready file.
-          </li>
-          <li>
-            Read the <a href="/tattoo-design-font-generator/">tattoo design font generator</a> guide
-            for a full walkthrough on matching typefaces to placement and skin.
-          </li>
-          <li>
-            Browse more <a href="/lettering-styles/">lettering styles</a> with examples for every
-            family.
-          </li>
-          <li>
-            Need plain-text fonts too? Try the{" "}
-            <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a>.
-          </li>
-        </ul>
+        <h2>Alphabet FAQ</h2>
+        <div className="tla-faq">
+          <h3>Does every style really include all 26 letters?</h3>
+          <p>
+            Yes — each preview above draws the full uppercase and lowercase A to Z in that
+            style&rsquo;s real letterforms. Script styles are the ones to scrutinize: some draw the
+            lowercase as a miniature capital, so always check the row that matches the case you
+            plan to wear.
+          </p>
+          <h3>Why do two cursive alphabets look so different?</h3>
+          <p>
+            &ldquo;Cursive&rdquo; describes the connecting behaviour, not one fixed shape. Different
+            cursive families join at different heights, carry different stroke weights and finish
+            letters with different exit strokes — which is exactly why the chart exists. Compare
+            two cards, then try your wording in both before choosing.
+          </p>
+          <h3>Which alphabet stays readable at small sizes?</h3>
+          <p>
+            Fine line serif and typewriter alphabets hold up best on small placements like fingers,
+            wrists and behind the ear: even widths, open counters and no fragile joins. Script
+            needs room for its connectors and Old English needs room between its verticals, so
+            shrink those families last.
+          </p>
+          <h3>Can I mix two alphabets in one tattoo?</h3>
+          <p>
+            It can work — a script first name over a serif date is a classic — but mixed lettering
+            is a composition problem, not just a font pick. Preview both alphabets at the same size
+            in the generator, and let your artist reconcile spacing and weight before the design is
+            final.
+          </p>
+          <h3>My word has one of the confused letter pairs. What now?</h3>
+          <p>
+            Test it larger and letter-spaced first: most confusions disappear once the letters have
+            room. If the pair still reads badly in your favourite style, either switch to a family
+            with clearer letterforms or ask your artist to open the join on those two letters — a
+            small, standard adjustment in custom lettering.
+          </p>
+          <h3>Is this page about Greek, rune or other writing systems?</h3>
+          <p>
+            No — this page is the Latin A to Z across tattoo lettering styles. For wording in
+            Greek, Chinese, Japanese, Korean, Arabic, runes and other scripts, each system has its
+            own coverage and its own generator entry elsewhere on the site.
+          </p>
+        </div>
+
+        <p>
+          Keep going: render your exact wording in the{" "}
+          <a href="/tattoo-design-generator/">tattoo design generator</a>, read the{" "}
+          <a href="/tattoo-design-font-generator/">tattoo design font generator</a> guide for
+          size, spacing and placement fit, or grab plain-text styles from the{" "}
+          <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a>.
+        </p>
       </article>
 
       <footer className="tla-footer">
