@@ -133,6 +133,9 @@ export default function Page() {
           <li>Browse more <a href="/lettering-styles/">lettering styles</a> with examples for every family.</li>
           <li>Pick characters from the <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a>.</li>
           <li>Need plain-text fonts too? Try the <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a>.</li>
+          <li>
+            Going narrower? Check the <a href="/tattoo-size-chart/wrist">wrist tattoo size</a> chart for wrap-around wrist widths.
+          </li>
         </ul>
       </article>
 
