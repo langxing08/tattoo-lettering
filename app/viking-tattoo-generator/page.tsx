@@ -151,7 +151,7 @@ export default function Page() {
           <span className="vtg-runes">ᚠ</span> (fehu) and{" "}
           <span className="vtg-runes">ᚦ</span> (thurisaz) have carried associations for
           centuries. Before you wear one, read the{" "}
-          <a href="/rune-tattoo-meanings">rune tattoo meanings</a> guide so the letters you
+          <a href="/rune-tattoo-meanings/">rune tattoo meanings</a> guide so the letters you
           choose say what you intend.
         </p>
 
