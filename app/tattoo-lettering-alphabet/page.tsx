@@ -210,12 +210,24 @@ export default function Page() {
           </p>
         </div>
 
+        <h2>Try your text in every style</h2>
         <p>
-          Keep going: render your exact wording in the{" "}
-          <a href="/tattoo-design-generator/">tattoo design generator</a>, read the{" "}
-          <a href="/tattoo-design-font-generator/">tattoo design font generator</a> guide for
-          size, spacing and placement fit, or grab plain-text styles from the{" "}
-          <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a>.
+          The chart told you what each alphabet looks like; your own wording decides which one
+          earns the ink. Open the <a href="/tattoo-design-generator/">tattoo design generator</a>,
+          type your exact name, date or phrase, and cycle through every style family above — the
+          A-to-Z letterforms you just read become your letters, live, in the site's own style
+          generator. Compare your top two side by side, run the squint test at your real placement
+          size, and when one reads right, copy the text or export the print-ready PNG or SVG
+          stencil for your artist.
+        </p>
+        <p>
+          Before you go: the <a href="/tattoo-design-font-generator/">tattoo design font
+          generator</a> guide walks through size, spacing and placement fit family by family, and
+          the <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and
+          paste)</a> gives you plain styled text for bios and drafts while you decide.
+        </p>
+        <p className="tla-hero-cta">
+          <a className="tla-button" href="/tattoo-design-generator/">Try your text in every style</a>
         </p>
       </article>
 
