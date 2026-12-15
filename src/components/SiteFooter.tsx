@@ -40,6 +40,9 @@ export default function SiteFooter() {
         <a href="/old-english-tattoo-lettering/" style={linkStyle}>
           Old English Lettering
         </a>
+        <a href="/fine-line-tattoo-lettering" style={linkStyle}>
+          Fine Line Tattoo Lettering
+        </a>
       </nav>
       <p style={badgeWrapperStyle}>
         <a
