@@ -2,6 +2,10 @@ export type ContentSection = {
   heading: string;
   paragraphs: string[];
   table?: { columns: string[]; rows: string[][] };
+  // Optional per-section callout: rendered as its own paragraph ending in an
+  // on-site link, used to send readers to the font generator with the width
+  // they measured.
+  cta?: { text: string; label: string; href: string };
 };
 
 export const meta = {
@@ -101,6 +105,56 @@ export const sections: ContentSection[] = [
     heading: "Pain and Healing on the Arm: What Each Spot Means Before and After",
     paragraphs: [
       "Size and placement decisions are easier when you know what each spot feels like, both during the session and while it heals. On the pain scale for lettering placements: the outer forearm is one of the gentlest spots on the body — mostly muscle and fat, low pain. The inner forearm steps up mildly: thinner skin, more nerve endings, but still very manageable for a 10–15 minute word. The inner elbow crease is the sharp spike on the arm — thin skin over nerves plus constant joint movement makes it genuinely uncomfortable, so keep text just above or below the crease rather than on it. The outer upper arm is low to moderate pain, and the inner upper arm rises toward the armpit, where skin is thinner and more sensitive.\n\nHealing follows the same map. Surface healing takes about 2 to 4 weeks everywhere on the arm, but the outer forearm — easy to keep uncovered, rarely rubbed — heals fastest and most predictably. The inner elbow and wrist-adjacent zones heal slower because the skin flexes constantly; expect more scabbing and cracking there, and wear loose sleeves for the first two weeks. Standard aftercare applies everywhere: wash gently, moisturize with a fragrance-free product, avoid soaking and direct sun, and skip gym sessions that stretch the fresh lines for the first few days.\n\nOne long-term note that connects back to sizing: inner-arm tattoos see more friction from sleeves and more sun exposure cycles, so they soften slightly faster than outer-arm work. If you are choosing between two sizes for an inner placement, take the larger one — the extra 0.5 cm (0.2 in) of stroke width is what keeps the lettering readable in year ten.",
+    ],
+  },
+  {
+    heading: "What Fits on the Forearm: Forearm Tattoo Size by Word Count",
+    paragraphs: [
+      "Count the words first, then read the chart. The forearm tattoo size that fits a single word — one name, one date, one short motto — runs 5 to 10 cm (2–4 in) long and 2.5 to 5 cm (1–2 in) tall on most adults. Two short words, or a name plus a date on one line, need 8 to 13 cm (3–5 in) of length. A three-to-five-word phrase in script or condensed serif runs 13 to 18 cm (5–7 in). Beyond five words you are into wrap or band territory, where spacing and curvature start to matter more than raw length.\n\nWord count is only half the check — letter count is the other half. Divide your available length by the number of letters and confirm each letter gets at least 0.9 cm (0.35 in) for serif or minimalist styles, 1.3 cm (0.5 in) for script, and 1.5 cm (0.6 in) for gothic or ornamental caps. A nine-letter word in script, for example, needs about 12 cm (4.7 in) just for the letters before any spacing — which is why long names rarely work as a single small line on the inner forearm.",
+    ],
+  },
+  {
+    heading: "Inner Arm and Bicep Widths: Inner Arm Tattoo Size and Bicep Tattoo Size",
+    paragraphs: [
+      "The inner forearm is the narrower face of the limb: on most adults the flat width across it is only 4 to 6 cm (1.5–2.5 in). That caps the inner arm tattoo size at roughly 2.5 to 4 cm (1–1.5 in) of lettering height — remember the 60% rule from the measuring section, which keeps the line from curling over the muscle edge. Inner-arm skin is also thinner and moves more, so treat the inner arm as half-size territory: whatever the chart allows on the outer forearm, subtract about a centimeter (0.4 in) of height near the wrist or the elbow crease.\n\nThe bicep runs the opposite way: shorter usable length, more circumference. A bicep tattoo size that works as a statement line is 5 to 8 cm (2–3 in) tall and up to 15 cm (6 in) wide on the outer face; a bicep wrap band circles 25 to 36 cm (10–14 in). Because the upper arm curves in every direction, keep straight bicep lines under 15 cm (6 in) of total width and let anything longer become a designed arc or a two-line stack — an accidental wrap reads wavy within months.",
+    ],
+  },
+  {
+    heading: "Wraparound and Band Tattoos",
+    paragraphs: [
+      "A wrap lives or dies on one number: your arm's circumference at the exact spot of the text. Subtract about 2.5 cm (1 in) of gap at each end, and what remains is your maximum line length — roughly 18 to 25 cm (7–10 in) on a forearm and 20 to 31 cm (8–12 in) on a bicep for most adults. Band-style tattoos — a text ring circling the limb — usually sit 2 to 3 cm (0.8–1.2 in) tall for forearm bands and 5 to 8 cm (2–3 in) for a bicep band, with the words evenly spaced so the ring stays balanced from every angle.\n\nWraps punish dense fonts, angular letterforms and uneven word lengths, because the eye travels around the limb and any crowding breaks the circle. Choose script or clean serif with generous, even letter spacing, and write down your measured circumference before you design: it, not the dictionary, decides how many words fit. To preview a band, wrap a paper strip of the exact line length around your arm, tape it, and read it while turning your wrist and shoulder — the strip test catches crowding that a flat print never shows.",
+    ],
+  },
+  {
+    heading: "Name and Date Sizing on the Arm",
+    paragraphs: [
+      "Names and dates are the most common arm lettering, and both size by the same per-letter math. A five-letter name like Maria in script needs about 1.3 cm (0.5 in) per letter, so around 6.5 to 8 cm (2.5–3 in) of line — comfortable on the inner forearm at 2.5 to 4 cm (1–1.5 in) tall. A nine-letter name roughly doubles that. Dates are easier: a four-digit year in bold runs 4 to 6 cm (1.5–2.5 in) long at 1.5 to 2.5 cm (0.6–1 in) tall, and pairs well stacked above or below a name. These numbers, checked against your own measured length and width and the per-letter minimums above, decide your arm tattoo size more than any chart row does.",
+    ],
+    cta: {
+      text:
+        "Once you have your measured width in hand, do not guess the look: type the exact name or phrase into the",
+      label:
+        "tattoo font generator, set the size to your measurement, and preview the name or phrase at true scale before you print",
+      href: "/tattoo-design-generator",
+    },
+  },
+  {
+    heading: "How to Test the Size at Home",
+    paragraphs: [
+      "You need three things, all free: a soft tape or paper strip for length, a string or the same strip for circumference, and a printer. Mark the start and end of the text path on your arm with a pen, lay the paper strip along it, and read the length against a ruler. For a wrap, pass the strip or string all the way around and note the circumference. Sanity-check height with a coin or a bank card's short edge — the reference table above gives the exact dimensions. Then bend the joint with the strip taped on: if the text path crosses the elbow crease or wraps the bicep, watch where the paper puckers, because the ink will pucker there too.",
+    ],
+    cta: {
+      text:
+        "The final check is a life-size print — the step-by-step preview below covers printing at 100% scale — but settle the style first: type the wording into the",
+      label:
+        "tattoo font generator (copy and paste), compare script against gothic against bold in one tap, then come back and print your pick at the measured size",
+      href: "/tattoo-font-generator-copy-and-paste",
+    },
+  },
+  {
+    heading: "Sizing Mistakes to Avoid",
+    paragraphs: [
+      "Most arm lettering regrets trace back to five avoidable mistakes. First, shrinking below the legibility floor: script under 2.5 cm (1 in) tall looks delicate on day one and reads as a smudge by year five — simplify the style before you shrink the size. Second, ignoring curvature: a straight line wider than 15 cm (6 in) across a round bicep will look bent, so break it into two lines or design the arc deliberately. Third, wrapping without measuring circumference — the chart range is not your arm, and a wrap that comes up 3 cm short either gaps awkwardly or squeezes the last word into a crowd.\n\nFourth, trusting a screen: a word that fills a phone at arm's length is not a size, and screen zoom lies about proportions. Fifth, testing only once — the people who land the right size almost always print, adjust and reprint at least twice. Avoid all five and the remaining decisions are taste, not repair: pick the placement, take the measured width to the generator, prove it in paper on your own arm, and book the appointment with the size already settled.",
     ],
   },
 ];
