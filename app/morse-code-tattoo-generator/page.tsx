@@ -4,6 +4,8 @@ import {
   intro,
   sections,
   checklist,
+  letterChart,
+  placements,
   embed,
   faqHeading,
   faqs,
@@ -32,6 +34,13 @@ const pageCss = `
 .mctg-tool{margin:18px 0 8px;scroll-margin-top:24px}
 .mctg-footer{margin-top:52px;border-top:1px solid #d9d2c0;padding-top:16px;font-size:14px;color:#6b6455}
 .mctg-footer a{color:#6d4a1f}
+.mctg-chart{width:100%;border-collapse:collapse;margin:0 0 18px}
+.mctg-chart td{border:1px solid #d9d2c0;padding:6px 10px;text-align:center;font-size:15px}
+.mctg-placements{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:0 0 16px;padding:0;list-style:none}
+.mctg-placements li{border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;padding:14px 16px}
+.mctg-placements strong{display:block;margin-bottom:8px}
+.mctg-line{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:2px;font-size:18px;margin:0 0 8px;overflow-wrap:anywhere}
+.mctg-placements span{display:block;font-size:14px;color:#6b6455}
 `;
 
 // Stored guide paragraphs may contain blank-line separated blocks; render each
@@ -82,6 +91,43 @@ export default function Page() {
         <ul>
           {checklist.items.map((item) => (
             <li key={item}>{item}</li>
+          ))}
+        </ul>
+
+        <h2>{letterChart.heading}</h2>
+        <p>{letterChart.intro}</p>
+        <table className="mctg-chart" aria-label="Morse code letter chart">
+          <tbody>
+            {letterChart.letters.map((row, rowIndex) => (
+              <tr key={`letter-${rowIndex}`}>
+                {row.map((cell, cellIndex) => (
+                  <td key={cellIndex}>{cell}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <table className="mctg-chart" aria-label="Morse code number chart">
+          <tbody>
+            {letterChart.digits.map((row, rowIndex) => (
+              <tr key={`digit-${rowIndex}`}>
+                {row.map((cell, cellIndex) => (
+                  <td key={cellIndex}>{cell}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <h2>{placements.heading}</h2>
+        <p>{placements.intro}</p>
+        <ul className="mctg-placements">
+          {placements.items.map((item) => (
+            <li key={item.name}>
+              <strong>{item.name}</strong>
+              <p className="mctg-line">{item.pattern}</p>
+              <span>{item.note}</span>
+            </li>
           ))}
         </ul>
 

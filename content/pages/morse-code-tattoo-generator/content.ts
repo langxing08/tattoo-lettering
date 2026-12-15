@@ -91,15 +91,74 @@ export const checklist = {
   ],
 };
 
+export const letterChart = {
+  heading: "Morse Code Tattoo Alphabet: Letter and Number Dot–Dash Chart",
+  intro:
+    "Every letter and digit a morse code tattoo can express, with its standard dot-and-dash pattern. Encode from this chart rather than from memory, and check the output of any tool against it mark by mark — dots are the short marks, dashes are the long ones, and each pattern below is exactly one letter or digit of code.",
+  letters: [
+    ["A", "·–", "B", "–···", "C", "–·–·"],
+    ["D", "–··", "E", "·", "F", "··–·"],
+    ["G", "––·", "H", "····", "I", "··"],
+    ["J", "·–––", "K", "–·–", "L", "·–··"],
+    ["M", "––", "N", "–·", "O", "–––"],
+    ["P", "·––·", "Q", "––·–", "R", "·–·"],
+    ["S", "···", "T", "–", "U", "··–"],
+    ["V", "···–", "W", "·––", "X", "–··–"],
+    ["Y", "–·––", "Z", "––··", "", ""],
+  ],
+  digits: [
+    ["0", "–––––", "1", "·––––", "2", "··–––"],
+    ["3", "···––", "4", "····–", "5", "·····"],
+    ["6", "–····", "7", "––···", "8", "–––··"],
+    ["9", "––––·", "", "", "", ""],
+  ],
+};
+
+export const placements = {
+  heading: "Wrist, Spine and Collarbone: Three Morse Code Tattoo Layouts",
+  intro:
+    "The same dots and dashes read differently depending on where the line sits. These three previews show how the encoding is laid out in the placements people choose most — match your own message to the shape of the space before you finalize the size.",
+  items: [
+    {
+      name: "Wrist",
+      pattern: "·–·· / ––– / ···– / ·",
+      note:
+        "One horizontal run along the inner wrist or forearm. A four-letter word needs roughly two to three inches at comfortable spacing, marks even-weighted, separators never compressed.",
+    },
+    {
+      name: "Spine",
+      pattern: "–·– · · ·––– / ––· ––– ·· –· ––·",
+      note:
+        "A vertical run stacking letter above letter down the spine. The spine has the most vertical room, so slightly longer messages still sit elegantly — keep word gaps the widest breaks.",
+    },
+    {
+      name: "Collarbone",
+      pattern: "–– / ·· / ·–",
+      note:
+        "A short, slim line following the collarbone. Two to four letters or initials work best here; keep the marks delicate so the code reads as a whisper of linework rather than a band.",
+    },
+  ],
+};
+
 export const embed = {
-  heading: "Encode Your Word on This Page, Then Render It in Real Fonts",
+  heading: "Morse Code Tattoo Generator: Instant Dot-and-Dash Preview",
   body:
-    "Everything above gives you the verified pattern; the generator below gives you the preview. Type your word, name or date exactly as you decided it, switch the background swatch to Skin tone, and set the size slider to your real placement dimensions to see how the line reads on skin. The generator renders with the site's real font files and exports a print-ready PNG or SVG — pair it with your dot-and-dash line, or hand your artist both files on appointment day.",
+    "This is where the page stops being theory. The generator below is the site's built-in morse code tattoo preview: type your wording and the dots and dashes render instantly as you type — no buttons, no waiting. A morse code name tattoo appears letter by letter as you enter each character, and a morse code date tattoo encodes every digit the moment you add it, so a wrong mark is caught on screen instead of on skin. The preview is laid out for the three placements most people choose — a horizontal line for the wrist, a vertical run for the spine, and a short slim line for the collarbone — so you can judge the spacing at the real placement rather than guessing. Once the pattern looks right, switch the background swatch to Skin tone and set the size slider to your real dimensions; the generator renders with the site's real font files and exports a print-ready PNG or SVG your artist can stencil directly.",
 };
 
 export const faqHeading = "Morse Code Tattoo FAQ";
 
 export const faqs = [
+  {
+    question: "How private is a morse code tattoo, really?",
+    answer:
+      "A morse code tattoo is private by design, but it is not invisible. To anyone without the chart, your design reads as abstract minimal linework; to anyone who knows the code — and more people than you would expect can read simple patterns — it decodes plainly. The honest framing is discreet rather than secret. If privacy matters to you, follow three habits: leave the decoded word off the skin, because a morse code name tattoo with the name printed underneath gives the code away instantly; keep the separators clean so the pattern only ever decodes to your intended message; and pick wording you would still be comfortable having decoded. A morse code date tattoo is the most naturally private of all — a row of encoded digits means nothing to a stranger even after they transcribe it.",
+  },
+  {
+    question: "How do I check my dots and dashes letter by letter?",
+    answer:
+      "Mark by mark, letter by letter, always against a chart — never from memory. Put the alphabet chart above beside your design and work through the line: point at the first mark, decide whether it is a dot or a dash, match that full pattern to exactly one letter, then confirm the gap before the next letter is visibly about three times the gap inside the letter. Repeat until the whole line decodes. Then run it backwards: cover the original wording, read the pattern off the design, and write down what it says. If the two readings disagree — or if the output of any morse code tattoo generator handed you one flat string with no separators — re-encode the wording yourself from the verified chart above before the design goes anywhere near skin.",
+  },
   {
     question: "Do I need to memorize the morse alphabet to design a morse code tattoo?",
     answer:
