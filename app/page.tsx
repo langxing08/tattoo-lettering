@@ -126,6 +126,12 @@ export default function Page() {
           <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a>.
         </p>
         <p>
+          Leaning toward flowing, connected strokes for your name? The{" "}
+          <a href="/cursive-tattoo-lettering">cursive tattoo lettering</a> guide
+          compares script fonts that stay legible as name tattoos at real
+          placement sizes.
+        </p>
+        <p>
           Already have your wording picked? The{" "}
           <a href="/tattoo-design-generator/">tattoo design generator</a> renders it
           in real tattoo fonts and exports a print-ready file your artist can trace.
