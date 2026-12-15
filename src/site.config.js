@@ -25,4 +25,14 @@ export const SITE = {
   contactEmail: 'support@tattooletter.site', // P0 单一 support 口径（墨帅 2026-10-08 拍板）；上线前须在 CF Email Routing 实开此地址，否则 mailto 死信
   operatorLine: 'an independent developer (sole proprietor)', // no personal name/address on public pages
 };
+// relatedTools — 站点导航/相关工具推荐唯一配置处（strat-2026-12-15-41438e46）：
+// 页面可从这里读取推荐入口，避免逐页散改。锚文本按策划落位。
+export const RELATED_TOOLS = [
+  {
+    href: '/fine-line-tattoo-lettering',
+    anchorText: 'Fine Line Tattoo Lettering',
+    context: 'Fine line lettering style guide: delicate single-needle script and minimalist wording.',
+  },
+];
+
 export const absUrl = p => SITE.baseUrl + (p === '/' ? '/' : p.startsWith('/') ? p : '/' + p);
