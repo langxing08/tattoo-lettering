@@ -7,15 +7,15 @@ export type ContentSection = {
 export const meta = {
   title: "Arm Tattoo Size Chart: Forearm and Upper Arm Lettering Sizes",
   description:
-    "A practical arm tattoo size chart: forearm tattoo size for single words and full sleeves, upper arm tattoo size and how curvature affects wide lettering, how to measure along your arm, which widths fit which wording, and how to print a true-size preview before you commit.",
+    "A practical arm tattoo size chart in centimeters and inches: forearm tattoo size for single words and full wraps, upper arm tattoo size and how curvature affects wide lettering, how to measure arm length and circumference, everyday reference objects like coins and banknotes, pain and healing notes for each spot, and how to print a true-size preview before you commit.",
 };
 
-export const lastModified = "2026-12-13";
+export const lastModified = "2026-12-15";
 
 export const hero = {
   heading: "Arm Tattoo Size Chart: How Big Should Your Forearm or Upper Arm Lettering Be?",
   subheading:
-    "Real forearm tattoo size and upper arm tattoo size ranges for single words, dates, phrases and full wraps — plus how to measure along your own arm and print a true-size preview you can tape on before booking.",
+    "Real forearm tattoo size and upper arm tattoo size ranges in centimeters and inches for single words, dates, phrases and full wraps — plus how to measure length and circumference on your own arm, gauge size with coins and banknotes, and print a true-size preview you can tape on before booking.",
   cta: {
     label: "Print your wording at true size and try it on your arm",
     href: "/tattoo-design-generator",
@@ -25,82 +25,82 @@ export const hero = {
 export const intro = {
   heading: "Using This Arm Tattoo Size Chart",
   paragraphs: [
-    "The arm is the most common placement for lettering, and it is also the placement where size guesses go wrong most often. A word that reads perfectly on a phone screen can be a blurred smudge at one inch on the inner forearm, or a stretched, warped line when it wraps a curved upper arm. This arm tattoo size chart gives you the numbers that matter: how wide and how tall your lettering can be at each spot on the arm, how much text each width actually fits, and where the long-term legibility limits sit.
-
-Everything here is written for text tattoos — names, dates, short phrases, script lines — rather than illustrative pieces. If you are sizing a single word on the forearm, start with section one. If you are planning a wrap or half-sleeve built around lettering, the same chart covers both. And before you commit to any number, use the measurement and true-size print preview steps further down the page: measuring your own arm takes two minutes and removes almost all of the guesswork.",
+    "The arm is the most common placement for lettering, and it is also the placement where size guesses go wrong most often. A word that reads perfectly on a phone screen can be a blurred smudge at one inch (2.5 cm) on the inner forearm, or a stretched, warped line when it wraps a curved upper arm. This arm tattoo size chart gives you the numbers that matter: how wide and how tall your lettering can be at each spot on the arm, how much text each width actually fits, and where the long-term legibility limits sit.\n\nEvery measurement on this page is given in both centimeters and inches, so you can work in whichever unit your tape measure, your printer dialog, and your artist use. Everything here is written for text tattoos — names, dates, short phrases, script lines — rather than illustrative pieces. If you are sizing a single word on the forearm, start with the forearm chart. If you are planning a wrap or half-sleeve built around lettering, the upper arm chart and the circumference measuring method cover both.\n\nAnd before you commit to any number, use the tools further down the page: the measuring section takes two minutes and removes almost all of the guesswork, the everyday reference objects table lets you sanity-check sizes with nothing more than a coin or a bank card, and the true-size print preview proves the final number on your actual arm before you book.",
   ],
 };
 
 export const sections: ContentSection[] = [
   {
-    heading: "Forearm Single Pieces vs. Full Arm Wraps: Size at a Glance",
+    heading: "Forearm Tattoo Size Chart: Centimeters and Inches Side by Side",
     paragraphs: [
-      "The forearm is a long, relatively flat canvas, which is why it suits horizontal lettering better than almost any other spot. A single word or date usually sits between 1 and 2 inches tall and runs 2 to 5 inches wide along the forearm. A short phrase in script can run 5 to 7 inches. A full forearm wrap — text that circles the whole limb — needs 8 to 10 inches of continuous line and only works with short, evenly spaced wording.
-
-A full arm sleeve built around lettering is a different project entirely. Text bands stacked from wrist to elbow typically use 2 to 3 inch tall lines with 1 to 2 inch gaps, while a single statement line across the upper arm or shoulder runs larger: 3 to 4 inches tall. Use the table below as the quick reference, then confirm against your own arm with the measuring method in section three.",
+      "The forearm is a long, relatively flat canvas, which is why it suits horizontal lettering better than almost any other spot. A single word or date usually sits between 2.5 and 5 cm (1–2 in) tall and runs 5 to 10 cm (2–4 in) long along the forearm. A short phrase in script can run 13 to 18 cm (5–7 in). A full forearm wrap — text that circles the whole limb — needs 20 to 25 cm (8–10 in) of continuous line and only works with short, evenly spaced wording.\n\nA half-sleeve built from stacked text bands follows different rules: each band is typically 5 to 8 cm (2–3 in) tall with 2.5 to 5 cm (1–2 in) gaps between bands, wrapping 15 to 23 cm (6–9 in) around the limb. Use the table below as the quick reference, then confirm against your own arm with the measuring method in the next section.",
     ],
     table: {
       columns: ["Placement", "Typical lettering height", "Typical width / length", "What fits comfortably"],
       rows: [
-        ["Inner forearm, single word", "1–2 in (2.5–5 cm)", "2–4 in long", "One word or a date in script or serif"],
-        ["Outer forearm, single line", "1.5–2.5 in", "3–5 in long", "A word, or two short words in one line"],
-        ["Forearm wrap (full circle)", "1.5–3 in", "8–10 in around", "One short phrase, evenly spaced, simple letterforms"],
-        ["Upper arm, statement line", "2–4 in", "4–7 in long", "A phrase in bold script, gothic or roman caps"],
-        ["Full sleeve text band", "2–3 in per band", "6–9 in around", "One line per band; 1–2 in between bands"],
-        ["Inner elbow / wrist-adjacent", "0.5–1 in", "1.5–3 in long", "A single small word only — see the small-text section below"],
+        ["Inner forearm, single word", "1–2 in (2.5–5 cm)", "2–4 in (5–10 cm) long", "One word or a date in script or serif"],
+        ["Outer forearm, single line", "1.5–2.5 in (4–6 cm)", "3–5 in (8–13 cm) long", "A word, or two short words in one line"],
+        ["Forearm wrap (full circle)", "1.5–3 in (4–8 cm)", "8–10 in (20–25 cm) around", "One short phrase, evenly spaced, simple letterforms"],
+        ["Half-sleeve text band", "2–3 in (5–8 cm) per band", "6–9 in (15–23 cm) around", "One line per band; 1–2 in (2.5–5 cm) between bands"],
+        ["Inner forearm near wrist", "0.5–1 in (1.3–2.5 cm)", "1.5–3 in (4–8 cm) long", "A single small bold word only — see the small-text limit below"],
       ],
     },
   },
   {
-    heading: "Upper Arm Size and Why Curvature Punishes Wide Lettering",
+    heading: "Upper Arm Size Chart: Bicep and Shoulder Lettering in Centimeters and Inches",
     paragraphs: [
-      "Upper arm tattoo size works by different rules than forearm size. The upper arm is shorter and noticeably rounder: roughly 10 to 14 inches of circumference on most adults, but only 5 to 7 inches of usable flat length between shoulder and elbow. That combination — less length, more curve — means wide lettering degrades faster here than anywhere else on the arm.
-
-When a line of text wraps a curved surface, the letters at the edges compress and the letters in the middle stretch, so a phrase that looks even on paper reads wavy on skin. As a working rule: keep upper arm lines to 6 inches or less of total width if you want them to read flat, and keep the height at 2 inches or more so the curvature distortion stays proportionally small. Anything wider should either break into two stacked lines or be curved deliberately by the artist as a designed arc — a planned arc holds its shape; an accidental wrap just looks bent.
-
-Upper arms also change over time. Muscle gain and loss stretch and shrink the canvas, which favors lettering with even stroke weights and a little extra letter spacing: those designs tolerate small dimensional shifts without fusing or cracking.",
+      "Upper arm tattoo size works by different rules than forearm size. The upper arm is shorter and noticeably rounder: roughly 25 to 36 cm (10–14 in) of circumference on most adults, but only 13 to 18 cm (5–7 in) of usable flat length between shoulder and elbow. That combination — less length, more curve — means wide lettering degrades faster here than anywhere else on the arm.\n\nWhen a line of text wraps a curved surface, the letters at the edges compress and the letters in the middle stretch, so a phrase that looks even on paper reads wavy on skin. As a working rule: keep upper arm lines to 15 cm (6 in) or less of total width if you want them to read flat, and keep the height at 5 cm (2 in) or more so the curvature distortion stays proportionally small. Anything wider should either break into two stacked lines or be curved deliberately by the artist as a designed arc — a planned arc holds its shape; an accidental wrap just looks bent.\n\nUpper arms also change over time. Muscle gain and loss stretch and shrink the canvas, which favors lettering with even stroke weights and a little extra letter spacing: those designs tolerate small dimensional shifts without fusing or cracking.",
     ],
+    table: {
+      columns: ["Placement", "Typical lettering height", "Typical width / length", "What fits comfortably"],
+      rows: [
+        ["Outer upper arm, statement line", "2–4 in (5–10 cm)", "4–7 in (10–18 cm) long", "A phrase in bold script, gothic or roman caps"],
+        ["Inner upper arm", "2–3 in (5–8 cm)", "3–5 in (8–13 cm) long", "A word or two-word line; shaded spot that ages well"],
+        ["Bicep wrap band", "2–3 in (5–8 cm)", "10–14 in (25–36 cm) around", "One short line, evenly spaced, circling the limb"],
+        ["Shoulder cap arc", "3–4 in (8–10 cm)", "6–8 in (15–20 cm) arc", "A single word or name curved over the deltoid"],
+        ["Just above the elbow", "1–2 in (2.5–5 cm)", "2–4 in (5–10 cm) long", "One word; expect more distortion as the joint bends"],
+      ],
+    },
   },
   {
-    heading: "Measure Along Your Arm: What to Measure with a Soft Tape or Paper Strip",
+    heading: "How to Measure Your Arm: Length, Flat Width, and Circumference",
     paragraphs: [
-      "Charts give ranges; your arm gives the real numbers. You need three measurements, and a soft tailor's tape or a strip of paper plus a ruler both work.
-
-First, length: sit with your arm relaxed and measure along the limb — not around it — from where you want the text to start to where you want it to end. For a forearm word this is usually 3 to 5 inches; note the exact number. Second, width: measure across the flat face of the forearm or upper arm where the text will sit, from one edge of the muscle to the other. Your lettering height should stay within roughly 60% of this width, or the line will curl over the edges. Third, circumference, only if you are planning a wrap: pass the tape all the way around the limb at the widest point of the text's path. That number, minus an inch of breathing room at each end, is the maximum total length of your line.
-
-If you are using a paper strip, mark the start and end points with a pen, lay the strip flat against a ruler, and read the distance. Write all three numbers down — they are exactly what you will enter into the true-size preview in section six.",
+      "Charts give ranges; your arm gives the real numbers. You need three measurements, and a soft tailor's tape or a strip of paper plus a ruler both work. Measure in centimeters if your tape is metric and convert to inches by dividing by 2.54 (so 10 cm ≈ 3.9 in), or work in inches and multiply by 2.54 to get centimeters.\n\nFirst, length: sit with your arm relaxed and measure along the limb — not around it — from where you want the text to start to where you want it to end. For a forearm word this is usually 8 to 13 cm (3–5 in); note the exact number. Second, flat width: measure across the flat face of the forearm or upper arm where the text will sit, from one edge of the muscle to the other. Your lettering height should stay within roughly 60% of this width, or the line will curl over the edges. Third, circumference — the number that decides whether a wrap is possible: pass the tape all the way around the limb at the widest point of the text's path. Most forearms measure 23 to 30 cm (9–12 in) around and most upper arms 25 to 36 cm (10–14 in). That circumference, minus about 2.5 cm (1 in) of breathing room at each end, is the maximum total length of your wrap line.\n\nIf you are using a paper strip, mark the start and end points with a pen, lay the strip flat against a ruler, and read the distance. Write all three numbers down — they are exactly what you will enter into the true-size preview at the bottom of this page.",
     ],
   },
   {
     heading: "Which Width Fits Which Wording — and Which Direction It Should Run",
     paragraphs: [
-      "Once you know your available length, match the wording to it. As a rough capacity guide per line: up to 2 inches fits a single short word (one to five letters) or initials; 3 to 5 inches fits most single words, a date, or two short words; 5 to 7 inches fits a short phrase of three to five words in script or condensed serif; 8 inches or more (wrap or sleeve band territory) fits a full short sentence, but only in sturdy, evenly spaced letterforms.
-
-Direction matters as much as width. On the forearm, text reads best running lengthwise along the limb, oriented so you can read it when your arm hangs naturally — think about who the tattoo is for when choosing that orientation. On the upper arm, a single line under 6 inches runs straight across the outer face; anything longer becomes a deliberate arc or a two-line stack. Script with long connectors and cursive tails handles a gentle arc well; angular gothic and geometric sans-serif do not, so keep those styles to straight, shorter lines.
-
-A simple test before you commit: count the letters, divide your available length by the letter count, and check that each letter gets at least 0.35 inches of width for clean serif or minimalist styles, at least 0.5 inches for script, and at least 0.6 inches for gothic or ornamental caps. Below those per-letter minimums, letters start touching — and touching letters are the first step to a blurred tattoo.",
+      "Once you know your available length, match the wording to it. As a rough capacity guide per line: up to 5 cm (2 in) fits a single short word (one to five letters) or initials; 8 to 13 cm (3–5 in) fits most single words, a date, or two short words; 13 to 18 cm (5–7 in) fits a short phrase of three to five words in script or condensed serif; 20 cm (8 in) or more — wrap or sleeve band territory — fits a full short sentence, but only in sturdy, evenly spaced letterforms.\n\nDirection matters as much as width. On the forearm, text reads best running lengthwise along the limb, oriented so you can read it when your arm hangs naturally — think about who the tattoo is for when choosing that orientation. On the upper arm, a single line under 15 cm (6 in) runs straight across the outer face; anything longer becomes a deliberate arc or a two-line stack. Script with long connectors and cursive tails handles a gentle arc well; angular gothic and geometric sans-serif do not, so keep those styles to straight, shorter lines.\n\nA simple test before you commit: count the letters, divide your available length by the letter count, and check that each letter gets at least 0.9 cm (0.35 in) of width for clean serif or minimalist styles, at least 1.3 cm (0.5 in) for script, and at least 1.5 cm (0.6 in) for gothic or ornamental caps. Below those per-letter minimums, letters start touching — and touching letters are the first step to a blurred tattoo.",
     ],
+  },
+  {
+    heading: "Everyday Reference Objects: Coins, Banknotes, and Cards at True Size",
+    paragraphs: [
+      "No ruler within reach? Everyday objects have fixed, standardized dimensions, which makes them reliable size gauges you can hold directly against your arm. A coin gives you a height check for a single word; a bank card or a banknote gives you a length check for a phrase. Hold the object flat against the spot where the tattoo will go and picture your lettering inside or beside it.\n\nTwo cautions when using this table. First, banknote sizes differ by country and denomination — a US bill is 15.6 × 6.6 cm, a €5 note is 12 × 6.2 cm, a £5 note is 13 × 6.9 cm — so measure the actual note you are holding rather than assuming. Second, coins are diameter gauges, not height targets for script: a quarter-sized 2.4 cm (just under 1 in) word is only survivable in bold, simple letterforms, as the small-text limit below explains.",
+    ],
+    table: {
+      columns: ["Everyday object", "Metric size", "Imperial size", "Good for estimating"],
+      rows: [
+        ["US quarter (25¢ coin)", "2.4 cm across", "0.96 in across", "The minimum height for simple, bold single-word lettering"],
+        ["€1 or £1 coin", "2.3 cm across", "0.9 in across", "The same minimum-height check on metric-first coins"],
+        ["1-cent / 1p coin", "1.9 cm across", "0.75 in across", "The height below which most lettering starts to blur within a few years"],
+        ["Credit or bank card", "8.6 × 5.4 cm", "3.4 × 2.1 in", "Short edge ≈ 5 cm (2 in): an ideal word-height gauge; long edge for short-phrase length"],
+        ["US dollar bill", "15.6 × 6.6 cm", "6.1 × 2.6 in", "Whole note for phrase length; folded lengthwise, a 3.3 cm (1.3 in) strip for word height"],
+        ["AA battery", "5 cm long, 1.4 cm thick", "2 in long, 0.55 in thick", "A quick 5 cm (2 in) length check in any drawer"],
+      ],
+    },
   },
   {
     heading: "The Under-1-Inch Limit: Where Small Arm Lettering Stops Being Legible",
     paragraphs: [
-      "There is a hard boundary on this chart, and it sits at about one inch. Lettering under 1 inch tall can look crisp for the first year, but skin is not paper: ink particles sit under the skin and disperse slightly over time, so fine lines thicken and hairline connectors fill in. On a half-inch-tall script word, that spread is enough to fuse the letters into a soft dark mark within a few years. This is not a technique problem — every artist's small work softens the same way.
-
-The limits in practice: below 1 inch, only bold, simple, widely spaced letterforms survive — think a clean sans-serif word or block initials, no script, no fine serifs, no ornament. Between 1 and 1.5 inches, simplified script and clean serif become workable but still need generous letter spacing. Above 1.5 inches, most styles open up, with ornate gothic and decorative script wanting 2 inches or more to keep their detail.
-
-The inner forearm near the wrist and the inner elbow are the least forgiving spots on the arm: skin there is thinner and moves more, so treat those zones as half-size territory — if the chart says a word works at 1.5 inches elsewhere on the forearm, give it 2 inches near the wrist or elbow crease.",
+      "There is a hard boundary on this chart, and it sits at about 2.5 cm (1 in). Lettering under that height can look crisp for the first year, but skin is not paper: ink particles sit under the skin and disperse slightly over time, so fine lines thicken and hairline connectors fill in. On a 1.3 cm (half-inch) script word, that spread is enough to fuse the letters into a soft dark mark within a few years. This is not a technique problem — every artist's small work softens the same way.\n\nThe limits in practice: below 2.5 cm (1 in), only bold, simple, widely spaced letterforms survive — think a clean sans-serif word or block initials, no script, no fine serifs, no ornament. Between 2.5 and 4 cm (1–1.5 in), simplified script and clean serif become workable but still need generous letter spacing. Above 4 cm (1.5 in), most styles open up, with ornate gothic and decorative script wanting 5 cm (2 in) or more to keep their detail.\n\nThe inner forearm near the wrist and the inner elbow are the least forgiving spots on the arm: skin there is thinner and moves more, so treat those zones as half-size territory — if the chart says a word works at 4 cm (1.5 in) elsewhere on the forearm, give it 5 cm (2 in) near the wrist or elbow crease.",
     ],
   },
   {
-    heading: "Print a True-Size Preview and Tape It On",
+    heading: "Pain and Healing on the Arm: What Each Spot Means Before and After",
     paragraphs: [
-      "The single most reliable way to answer “how big should a forearm tattoo be” for your arm is to look at the answer at full scale. Screens lie by zoom; paper does not. The workflow takes ten minutes:",
-    ],
-  },
-  {
-    heading: "Arm Size FAQ",
-    paragraphs: [
-      "Answers to the sizing questions that come up most often for forearm and upper arm lettering.",
+      "Size and placement decisions are easier when you know what each spot feels like, both during the session and while it heals. On the pain scale for lettering placements: the outer forearm is one of the gentlest spots on the body — mostly muscle and fat, low pain. The inner forearm steps up mildly: thinner skin, more nerve endings, but still very manageable for a 10–15 minute word. The inner elbow crease is the sharp spike on the arm — thin skin over nerves plus constant joint movement makes it genuinely uncomfortable, so keep text just above or below the crease rather than on it. The outer upper arm is low to moderate pain, and the inner upper arm rises toward the armpit, where skin is thinner and more sensitive.\n\nHealing follows the same map. Surface healing takes about 2 to 4 weeks everywhere on the arm, but the outer forearm — easy to keep uncovered, rarely rubbed — heals fastest and most predictably. The inner elbow and wrist-adjacent zones heal slower because the skin flexes constantly; expect more scabbing and cracking there, and wear loose sleeves for the first two weeks. Standard aftercare applies everywhere: wash gently, moisturize with a fragrance-free product, avoid soaking and direct sun, and skip gym sessions that stretch the fresh lines for the first few days.\n\nOne long-term note that connects back to sizing: inner-arm tattoos see more friction from sleeves and more sun exposure cycles, so they soften slightly faster than outer-arm work. If you are choosing between two sizes for an inner placement, take the larger one — the extra 0.5 cm (0.2 in) of stroke width is what keeps the lettering readable in year ten.",
     ],
   },
 ];
@@ -110,7 +110,8 @@ export const printPreview = {
   steps: [
     "Open the tattoo design generator and type your exact wording — real spelling, real lettercase.",
     "Pick a font style and generate the design.",
-    "Set the export or print size to the dimensions from your measurements (for example, 4 in × 1.5 in), then print at 100% scale — make sure your printer dialog is not set to “fit to page” or “shrink to fit”.",
+    "Set the export or print size to the dimensions from your measurements — in centimeters or inches, whichever your printer dialog uses (for example, 10 × 4 cm, or 4 × 1.5 in).",
+    "Print at 100% scale — make sure the printer dialog is not set to “fit to page” or “shrink to fit”. Then calibrate the printout: hold a credit or bank card against the paper; its short edge must measure 5.4 cm (2.1 in). If it does not, the printer scaled your file — reprint with scaling off.",
     "Cut out the printed design, tape it to your arm at the exact spot, and check it three ways: read it from arm's length, look at it in a mirror, and watch it move as you bend the joint.",
     "If it feels too small or too wide, adjust the dimensions, reprint, and repeat. Two iterations usually land on the right size.",
   ],
@@ -122,43 +123,59 @@ export const printPreview = {
     "The generator renders your wording in real tattoo fonts and exports a clean file, so what you print is what your artist will stencil — same design, same proportions, at the size you proved on your arm.",
 };
 
+export const faqHeading = "Arm Tattoo Size FAQ";
+
+// page.tsx historically imported the FAQ heading under this name; keep it as an
+// alias so either import resolves to the same heading string.
+export const faqHeadingPlaceholder = faqHeading;
+
 export const faqs = [
   {
     question: "How big should a forearm tattoo be for a single word?",
     answer:
-      "For most adults, a single word reads best at 1 to 2 inches tall and 2 to 5 inches long on the forearm. Shorter words can sit at the lower end; longer words (eight letters or more) need the upper end, or a slightly condensed but sturdy font. Stay under about 60% of the flat width of your forearm so the line does not curl over the muscle edge, and keep any cursive at 1.5 inches or taller so the connectors survive ink spread.",
+      "For most adults, a single word reads best at 2.5 to 5 cm (1–2 in) tall and 5 to 10 cm (2–4 in) long on the forearm. Shorter words can sit at the lower end; longer words (eight letters or more) need the upper end, or a slightly condensed but sturdy font. Stay under about 60% of the flat width of your forearm so the line does not curl over the muscle edge, and keep any cursive at 4 cm (1.5 in) or taller so the connectors survive ink spread.",
   },
   {
     question: "What is a good upper arm tattoo size for a phrase?",
     answer:
-      "Keep the line under 6 inches wide and at least 2 inches tall so curvature distortion stays minor, or split a longer phrase into two stacked lines of 2 to 3 inch tall text. The upper arm is rounder than the forearm, so wide single lines read wavy — a deliberate arc designed by your artist holds up far better than a straight line that accidentally wraps.",
+      "Keep the line under 15 cm (6 in) wide and at least 5 cm (2 in) tall so curvature distortion stays minor, or split a longer phrase into two stacked lines of 5 to 8 cm (2–3 in) tall text. The upper arm is rounder than the forearm, so wide single lines read wavy — a deliberate arc designed by your artist holds up far better than a straight line that accidentally wraps.",
+  },
+  {
+    question: "How many centimeters is a 2 inch tattoo?",
+    answer:
+      "2 inches is 5.08 cm — call it 5 cm. The conversion works both ways: multiply inches by 2.54 to get centimeters, and divide centimeters by 2.54 to get inches. So a 1 inch word is about 2.5 cm, a 3 inch phrase line is about 7.6 cm, and a 10 inch full wrap is about 25 cm. Pick one unit, use it for measuring, printing, and talking to your artist, and convert only when a tool speaks the other language.",
   },
   {
     question: "Can a forearm tattoo be too small?",
     answer:
-      "Yes — below about 1 inch tall, only bold, simple, widely spaced letterforms stay legible long-term. Fine script and detailed serifs at half an inch usually fuse into an unreadable mark within a few years as ink spreads under the skin. If you want a tiny tattoo, simplify the style before you shrink the size.",
+      "Yes — below about 2.5 cm (1 in) tall, only bold, simple, widely spaced letterforms stay legible long-term. Fine script and detailed serifs at 1.3 cm (half an inch) usually fuse into an unreadable mark within a few years as ink spreads under the skin. If you want a tiny tattoo, simplify the style before you shrink the size.",
   },
   {
     question: "How much text fits in a full forearm wrap?",
     answer:
-      "Measure your arm's circumference at the spot — most forearms are 9 to 12 inches around. After leaving an inch of gap at each end, you have roughly 7 to 10 inches of line, which fits one short phrase of three to six words in simple, evenly spaced letterforms. Wraps punish dense or angular fonts, so script or clean serif works best.",
+      "Measure your arm's circumference at the spot — most forearms are 23 to 30 cm (9–12 in) around. After leaving a 2.5 cm (1 in) gap at each end, you have roughly 18 to 25 cm (7–10 in) of line, which fits one short phrase of three to six words in simple, evenly spaced letterforms. Wraps punish dense or angular fonts, so script or clean serif works best.",
+  },
+  {
+    question: "Where does an arm tattoo hurt the most?",
+    answer:
+      "The inner elbow crease — thin skin over nerves plus constant joint movement — is the most painful lettering spot on the arm, with the inner wrist-adjacent zone close behind. The outer forearm is among the least painful spots on the body, and the outer upper arm is mild, rising toward the armpit. If you are pain-sensitive, keep text off the crease itself: place it just above or below the elbow where the skin is thicker and healing is simpler.",
   },
   {
     question: "Should arm lettering follow the muscle or stay straight?",
     answer:
-      "On the forearm, straight lines along the limb read cleanest. On the upper arm, a gentle designed arc that follows the muscle can look intentional and ages well, while a straight line wider than 6 inches tends to look bent once it wraps the curve. Decide deliberately: planned arc or genuinely straight — never an in-between compromise.",
+      "On the forearm, straight lines along the limb read cleanest. On the upper arm, a gentle designed arc that follows the muscle can look intentional and ages well, while a straight line wider than 15 cm (6 in) tends to look bent once it wraps the curve. Decide deliberately: planned arc or genuinely straight — never an in-between compromise.",
   },
   {
     question: "How do I check the size before booking?",
     answer:
-      "Print your exact wording at true size and tape it to your arm — the step-by-step preview workflow earlier on this page walks through it. Reading a life-size paper version from arm's length, in a mirror, while you bend the joint, tells you more in five minutes than any chart, including this one.",
+      "Print your exact wording at true size and tape it to your arm — the step-by-step preview workflow at the bottom of this page walks through it, including a card-based check that your printer did not scale the file. Reading a life-size paper version from arm's length, in a mirror, while you bend the joint, tells you more in five minutes than any chart, including this one.",
   },
 ];
 
 export const outro = {
   heading: "Measure, Print, Compare — Then Book",
   body:
-    "Pick the row that matches your placement, measure your own arm to confirm it, and prove the size with a true-size print before any ink. Ten minutes of paper preview prevents the two most common arm lettering regrets: text that is too small to survive, and text that wraps where it should not.",
+    "Pick the row that matches your placement, sanity-check it against a coin or a bank card, measure your own arm to confirm it, and prove the size with a true-size print before any ink. Ten minutes of paper preview prevents the two most common arm lettering regrets: text that is too small to survive, and text that wraps where it should not.",
   ctaHref: "/tattoo-design-generator",
   ctaLabel: "Open the tattoo design font generator",
 };
