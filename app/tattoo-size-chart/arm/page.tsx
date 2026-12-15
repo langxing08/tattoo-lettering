@@ -4,6 +4,8 @@ import {
   sections,
   printPreview,
   faqHeadingPlaceholder,
+  faqs,
+  outro,
 } from "../../../content/pages/tattoo-size-chart-arm/content";
 
 export const metadata = {
@@ -92,6 +94,12 @@ export default function Page() {
                   ))}
                 </tbody>
               </table>
+            ) : null}
+            {section.cta ? (
+              <p>
+                {section.cta.text}{" "}
+                <a href={section.cta.href}>{section.cta.label}</a>.
+              </p>
             ) : null}
           </div>
         ))}
