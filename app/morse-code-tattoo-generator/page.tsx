@@ -1,10 +1,10 @@
+import TattooDesignGenerator from "../../components/tattoo-design-generator/TattooDesignGenerator";
 import {
   hero,
   intro,
   sections,
   checklist,
-  examples,
-  embedPlaceholder,
+  embed,
   faqHeading,
   faqs,
   outro,
@@ -29,10 +29,7 @@ const pageCss = `
 .mctg-article ul{margin:0 0 16px;padding-left:22px}
 .mctg-article li{margin:0 0 8px}
 .mctg-article a{color:#6d4a1f}
-.mctg-examples{list-style:none;padding:0;margin:0 0 16px}
-.mctg-examples li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;padding:10px 14px;margin:0 0 8px;background:#f5f1e6;border-radius:8px}
-.mctg-examples .mctg-word{font-weight:700;min-width:110px}
-.mctg-examples .mctg-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:17px;letter-spacing:1px;color:#33302a}
+.mctg-tool{margin:18px 0 8px;scroll-margin-top:24px}
 .mctg-footer{margin-top:52px;border-top:1px solid #d9d2c0;padding-top:16px;font-size:14px;color:#6b6455}
 .mctg-footer a{color:#6d4a1f}
 `;
@@ -72,7 +69,7 @@ export default function Page() {
           <Paragraphs key={index} text={paragraph} />
         ))}
 
-n        {sections.map((section) => (
+        {sections.map((section) => (
           <div key={section.heading}>
             <h2>{section.heading}</h2>
             {section.paragraphs.map((paragraph, index) => (
@@ -81,17 +78,6 @@ n        {sections.map((section) => (
           </div>
         ))}
 
-        <h2>{examples.heading}</h2>
-        <p>{examples.intro}</p>
-        <ul className="mctg-examples">
-          {examples.items.map((item) => (
-            <li key={item.label}>
-              <span className="mctg-word">{item.label}</span>
-              <span className="mctg-code">{item.code}</span>
-            </li>
-          ))}
-        </ul>
-
         <h2>{checklist.heading}</h2>
         <ul>
           {checklist.items.map((item) => (
@@ -99,11 +85,11 @@ n        {sections.map((section) => (
           ))}
         </ul>
 
-        <h2>{embedPlaceholder.heading}</h2>
-        <p>{embedPlaceholder.body}</p>
-        <a className="mctg-cta" href={embedPlaceholder.embedHref}>
-          {embedPlaceholder.embedLabel}
-        </a>
+        <h2>{embed.heading}</h2>
+        <p>{embed.body}</p>
+        <div id="morse-preview" className="mctg-tool" aria-label="Tattoo design generator">
+          <TattooDesignGenerator />
+        </div>
 
         <h2>{faqHeading}</h2>
         {faqs.map((faq) => (
