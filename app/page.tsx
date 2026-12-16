@@ -136,6 +136,12 @@ export default function Page() {
           <a href="/tattoo-design-generator/">tattoo design generator</a> renders it
           in real tattoo fonts and exports a print-ready file your artist can trace.
         </p>
+        <p>
+          Drawn to dense, gothic caps instead? The{" "}
+          <a href="/old-english-tattoo-lettering">old english lettering tattoo</a>{" "}
+          guide breaks down blackletter styles, sizing and placement so the
+          lettering stays readable on skin.
+        </p>
 
         {/* ⑤ Size and placement advice */}
         <h2>Size and placement advice for name tattoos</h2>
