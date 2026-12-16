@@ -89,7 +89,7 @@ export const RUNE_PAGE = {
       ['Pick the word, not the rune.', 'A name, a value, a date — full inscriptions read as lettering, which is also the more reliable register (see <a href="#rune-context">the context section</a>).'],
       ['Spell it letter by letter.', 'Use the letter mapping on the <a href="/viking-tattoo-generator/">viking tattoo generator</a> page — the same 24 runes documented above.'],
       ['Read both columns for every rune you will wear.', 'For strength, Uruz (raw vitality) and Tiwaz (victory, resolve) come up most; for family, Berkanan (growth, new life) and Othala (heritage, home) — examples, not rankings. The same 24 runes work for everyone; the for-him / for-her difference is really about scale and placement, not a different letter set. Whatever you pick, be able to explain both columns in your own words.'],
-      ['Render at final size and bring it to your artist.', '<a href="/viking-tattoo-generator/">Preview your word in runes</a>, then check the minimum readable size for single runes on the <a href="/tattoo-size-chart/">tattoo size chart</a> before your appointment.'],
+      ['Render at final size and bring it to your artist.', '<a href="/viking-tattoo-generator/">Preview your word in runes</a>, then check the minimum readable size for single runes on the <a href="/tattoo-size-chart/">tattoo size chart</a> before your appointment. If you want a gothic counterpart to your rune piece, the <a href="/old-english-tattoo-lettering/">Old English tattoo lettering</a> guide covers the blackletter styles that pair with runic work.'],
     ],
   },
   faq: [
