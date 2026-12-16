@@ -1,4 +1,7 @@
-// Tattoo lettering alphabet — reworked for strat-2026-12-14-8fdd8894 to own the
+// Tattoo lettering alphabet — reworked for strat-2026-12-16-8fdd8894: the fourteen
+// style subtitles below describe each family's glyph behaviour (joins, stroke
+// contrast, skeleton) with a generator entry inside every style section body.
+// Previously reworked for strat-2026-12-14-8fdd8894 to own the
 // "tattoo lettering alphabet" query with the eight required sections, deduplicated
 // from the greek/kanji/hangul/arabic/rune alphabet coverage that lives on the
 // writing-systems pages. The on-page preview renders the A–Z in 30+ Latin
@@ -38,6 +41,7 @@ const pageCss = `
 .tla-article p{margin:0 0 14px}
 .tla-article ul,.tla-article ol{margin:0 0 16px;padding-left:22px}
 .tla-article li{margin:0 0 8px}
+.tla-article h3{font-size:19px;margin:26px 0 8px;line-height:1.3}
 .tla-article a{color:#6d4a1f}
 .tla-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:0 0 18px;padding:0;list-style:none}
 .tla-card{border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;padding:12px 14px}
@@ -168,35 +172,112 @@ export default function Page() {
         <AlphabetPreview />
 
         <h2>Cursive &amp; calligraphy A–Z</h2>
+        <h3>Script — every lowercase ends in an exit stroke built to join the next letter</h3>
         <p>
-          Script and calligraphy alphabets are built around connected lowercase strokes with
-          dramatic capital swashes. On the chart, watch the join points: b, o, v and w finish with
-          exit strokes designed to flow into the next letter, so spacing them out breaks the word
-          apart. Double letters like tt and ll need deliberate crosses and loops, and words ending
-          in y or g carry long descender tails that demand clear space below the baseline. Several
-          cursive styles draw their lowercase as a scaled-down capital — check both rows before you
-          assume which one your tattoo will use.
+          Script is the purest connected family among tattoo alphabet letters: the joins at b, o,
+          v and w are part of the letterforms themselves, not decoration, so spacing the letters
+          apart breaks the word apart. Words ending in y or g carry long descender tails that need
+          clear space below the baseline. <a href={GENERATOR_PATH}>Try script in the generator</a>.
+        </p>
+
+        <h3>Fine cursive — hairline connectors that taper at both ends</h3>
+        <p>
+          Fine cursive keeps script's joins but thins every connector to a tapered hairline, and
+          that near-invisible upstroke against the heavier downstroke is exactly what to check
+          before committing to a wrist or inner-arm size.{" "}
+          <a href={GENERATOR_PATH}>Try fine cursive in the generator</a>.
+        </p>
+
+        <h3>Calligraphy — thick angled downstrokes against near-invisible upstrokes</h3>
+        <p>
+          Calligraphy alphabets are defined by stroke contrast: heavy, angled downstrokes set
+          against entry strokes so thin they almost disappear. Double letters like tt and ll need
+          deliberate, separate crosses and loops — a collapsed cross is the tell that the style is
+          too small. <a href={GENERATOR_PATH}>Try calligraphy in the generator</a>.
+        </p>
+
+        <h3>Handwriting — an irregular baseline and letters that never repeat exactly</h3>
+        <p>
+          Handwriting styles trade polish for a natural skeleton: uneven baselines, open loops and
+          small imperfections that read like a real pen note, so check the specific letters of your
+          phrase survive the wobble. <a href={GENERATOR_PATH}>Try handwriting in the generator</a>.
         </p>
 
         <h2>Old English &amp; gothic A–Z</h2>
+        <h3>Old English — a dense vertical skeleton where M, N and H nearly touch</h3>
         <p>
-          Blackletter alphabets are dense, vertical and, in most tattoo work, set entirely in
-          capitals. On the chart, compare the trouble pairs directly: I next to J, T next to F,
-          and any run of M, N and H — at small sizes the vertical strokes merge and the word turns
-          to texture. Old English rewards short words and roomy, flat placements such as the chest,
-          forearm or thigh; on a curved or narrow spot, drop to a finer gothic variant or accept
-          larger lettering.
+          Old English packs tattoo letters a to z onto heavy, upright verticals so densely that at
+          small sizes any run of M, N and H merges into texture. Short words on flat, roomy
+          placements — chest, forearm, thigh — show that skeleton at its best.{" "}
+          <a href={GENERATOR_PATH}>Try Old English in the generator</a>.
+        </p>
+
+        <h3>Gothic — angular diamond-tipped strokes and hard corner joints</h3>
+        <p>
+          Gothic cuts sharpen the blackletter skeleton with diamond-shaped stroke ends and hard
+          corners instead of curves, giving every capital a spiky edge. Compare the trouble pairs
+          directly on the chart: I next to J, and T next to F.{" "}
+          <a href={GENERATOR_PATH}>Try gothic in the generator</a>.
+        </p>
+
+        <h3>Simplified blackletter — the same skeleton with the spurs stripped off</h3>
+        <p>
+          Simplified blackletter keeps the dense gothic proportions but removes the ornamental
+          spurs and pointed serifs, so the stroke ends stay clean and the letters hold up on curved
+          or narrow spots where full Old English would blur.{" "}
+          <a href={GENERATOR_PATH}>Try simplified blackletter in the generator</a>.
         </p>
 
         <h2>Fine line, Chicano &amp; more A–Z</h2>
+        <h3>Fine line — single-weight hairline strokes over a light serif skeleton</h3>
         <p>
-          Fine line alphabets — delicate serif capitals with hairline entry strokes — stay legible
-          at almost any size, which is why they pair so well around existing work. Chicano styles
-          borrow the sharp, slanted script of tattoo-shop tradition: expressive capitals, punchy
-          stroke contrast, best on single words. Beyond those, the preview grid also covers
-          typewriter faces for dates and coordinates, graffiti and bold display caps for short
-          wordmarks, handwriting styles for personal phrases, and celtic and tribal families —
-          each drawn A to Z so nothing about a letterform is a surprise at the appointment.
+          Fine line alphabets draw every stroke at one even, hairline weight over a delicate serif
+          skeleton, so nothing blurs or fills in — they stay legible at almost any size and pair
+          cleanly around existing work. <a href={GENERATOR_PATH}>Try fine line in the generator</a>.
+        </p>
+
+        <h3>Chicano — a sharp, slanted script with hard thick-to-thin stroke flips</h3>
+        <p>
+          Chicano styles borrow the slanted, hand-steadied script of tattoo-shop tradition:
+          expressive capitals, long connecting underlines and punchy stroke contrast, best kept to
+          single words. <a href={GENERATOR_PATH}>Try Chicano in the generator</a>.
+        </p>
+
+        <h3>Typewriter — an even-width monospace grid where every letter gets the same box</h3>
+        <p>
+          Typewriter faces sit every letter on the same fixed-width grid, with slightly rough edges
+          and big open counters, so the skeleton stays readable at the smallest sizes — the reason
+          they dominate dates and coordinates.{" "}
+          <a href={GENERATOR_PATH}>Try typewriter in the generator</a>.
+        </p>
+
+        <h3>Graffiti — letters that lean, overlap and flow into one another</h3>
+        <p>
+          Graffiti alphabets slant every letter forward and let them overlap and connect like a
+          hand-thrown tag, trading letter separation for movement — best kept to short
+          wordmarks. <a href={GENERATOR_PATH}>Try graffiti in the generator</a>.
+        </p>
+
+        <h3>Bold display caps — chunky, even-weight capitals with no thin strokes to lose</h3>
+        <p>
+          Bold display alphabets build each capital from uniform, heavy strokes on a simple
+          geometric skeleton, so there are no hairlines to blur as the tattoo ages — the whole
+          family holds its shape longest.{" "}
+          <a href={GENERATOR_PATH}>Try bold display caps in the generator</a>.
+        </p>
+
+        <h3>Celtic — interlaced knots woven through an upright skeleton</h3>
+        <p>
+          Celtic alphabets weave over-under knotwork bands through an otherwise upright skeleton,
+          and the crossings are where legibility is won or lost — check the interleaving in your
+          actual wording, not on the chart row. <a href={GENERATOR_PATH}>Try celtic in the generator</a>.
+        </p>
+
+        <h3>Tribal — sweeping curves that taper from thick midsections to sharp points</h3>
+        <p>
+          Tribal letterforms shape each letter around sweeping, blade-like strokes that taper from
+          a heavy midsection to a sharp point, bending the skeleton to the sweep rather than the
+          other way round. <a href={GENERATOR_PATH}>Try tribal in the generator</a>.
         </p>
 
         <h2>Easily confused letters</h2>
