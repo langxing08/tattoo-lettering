@@ -132,6 +132,16 @@ export default function Page() {
           placement sizes.
         </p>
         <p>
+          Prefer carved, formal capitals? The{" "}
+          <a href="/old-english-tattoo-lettering">old english tattoo lettering</a>{" "}
+          guide covers blackletter legibility, while{" "}
+          <a href="/calligraphy-tattoo-lettering">calligraphy tattoo lettering</a>{" "}
+          shows pen-drawn flourish styles up close. And if a rune caught your
+          eye, check its symbol in the{" "}
+          <a href="/rune-tattoo-meanings">rune tattoo meanings</a> reference
+          before committing it to skin.
+        </p>
+        <p>
           Already have your wording picked? The{" "}
           <a href="/tattoo-design-generator/">tattoo design generator</a> renders it
           in real tattoo fonts and exports a print-ready file your artist can trace.
@@ -151,8 +161,10 @@ export default function Page() {
           full-sleeve wraps — see the{" "}
           <a href="/tattoo-size-chart/arm">arm tattoo size chart</a>, and for
           narrower wrap-around placements the{" "}
-          <a href="/tattoo-size-chart/wrist">wrist tattoo size</a> chart covers
-          wrist-specific widths.
+          <a href="/tattoo-size-chart/wrist">wrist tattoo size chart</a> covers
+          wrist-specific widths — the same{" "}
+          <a href="/tattoo-size-chart/wrist">tattoo size chart</a> lists the
+          other placements too.
         </p>
 
         {/* ⑥ FAQ */}
