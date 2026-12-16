@@ -230,7 +230,11 @@ export default function Page() {
           Still choosing a typeface rather than a script? Compare families on
           the <a href='/lettering-styles/'>tattoo lettering styles</a> page, or
           browse letter by letter in the{' '}
-          <a href='/tattoo-lettering-alphabet/'>tattoo lettering alphabet</a>.
+          <a href='/tattoo-lettering-alphabet/'>tattoo lettering alphabet</a>. For the
+          Latin-letter styles themselves, there are dedicated guides to{' '}
+          <a href='/old-english-tattoo-lettering/'>Old English tattoo lettering</a> and{' '}
+          <a href='/fine-line-tattoo-lettering/'>fine line tattoo lettering</a> — sizing,
+          spacing and how each style behaves once inked.
         </p>
       </article>
 

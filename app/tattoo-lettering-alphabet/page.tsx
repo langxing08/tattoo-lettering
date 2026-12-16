@@ -248,7 +248,12 @@ export default function Page() {
           line, two to three for a forearm — and check the confused pairs from the list above in
           your actual letters. When it reads right, copy the text or download the PNG and take it
           straight to your artist. Torn between two families? Compare them side by side on the{" "}
-          <a href="/lettering-styles/">lettering styles</a> page first.
+          <a href="/lettering-styles/">lettering styles</a> page first. If one family
+          already feels right, go deeper: the{' '}
+          <a href="/old-english-tattoo-lettering/">Old English tattoo lettering</a> guide
+          covers blackletter placement and sizing, and the{' '}
+          <a href="/fine-line-tattoo-lettering/">fine line tattoo lettering</a> guide
+          walks through single-needle script, letter spacing and how it ages on skin.
         </p>
         <p className="tla-hero-cta">
           <a className="tla-button" href="/tattoo-design-generator/">Try your wording in every style</a>
