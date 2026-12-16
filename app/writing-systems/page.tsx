@@ -1,306 +1,240 @@
-// Writing systems hub — rebuilt (change 增长·2026-12-14, strat-2026-12-14-060082e2)
-// around the primary keyword "tattoo writing systems". This page is a hub: it
-// compares the eight writing systems this site renders and hands each visitor to
-// that system's own generator. Copy is deduplicated against the homepage — no
-// style blurbs, step lists or FAQ answers are reused here; the FAQ on this page
-// answers per-system verification questions only. No price appears on this page:
-// pricing, if ever shown, is rendered from the site's plan contract, never
-// hardcoded here.
+// Writing systems hub — reworked (change 增长·2026-12-16, strat-2026-12-16-060082e2)
+// around the primary keyword 'tattoo writing systems', naturally carrying
+// 'kanji tattoo lettering' and 'viking rune tattoo letters'. Every section
+// subtitle is reworded — none is duplicated from the homepage — and each major
+// system gets a section structured as 何时用 / 怎么核对 / 常见坑 with that
+// system's generator entry embedded in the section body. No price appears on
+// this page: pricing, if ever shown, is rendered from the site's plan contract,
+// never hardcoded here.
 
 export const metadata = {
-  title: "Tattoo Writing Systems — Eight Scripts, One Rule: Bring Verified Text",
+  title: 'Tattoo Writing Systems — When to Use Each Script, How to Verify It',
   description:
-    "Eight tattoo writing systems compared in one hub: what text you must bring already verified, what the generator renders, which system suits a name and which a date, plus a direct entry into each system's generator.",
-  alternates: { canonical: "/writing-systems" },
+    'Tattoo writing systems compared: when to use Chinese characters, Japanese kanji, Greek, Arabic, runes and more, how to verify each script before inking, the pitfalls that ruin most script tattoos, and a generator entry for every system.',
+  alternates: { canonical: '/writing-systems' },
 };
 
 const pageCss = `
-.ws-page{max-width:880px;margin:0 auto;padding:36px 20px 64px;color:#1c1a16;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65}
+.ws-page{max-width:880px;margin:0 auto;padding:36px 20px 64px;color:#1c1a16;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;line-height:1.65}
 .ws-hero h1{font-size:40px;line-height:1.18;margin:0 0 12px}
 .ws-hero p{font-size:18px;color:#4c463a;margin:0}
 .ws-article h2{font-size:26px;margin:36px 0 10px;line-height:1.25}
-.ws-article h3{font-size:17px;margin:20px 0 6px}
+.ws-article h3{font-size:16px;margin:16px 0 4px;color:#4c463a}
 .ws-article p{margin:0 0 14px}
-.ws-article ol,.ws-article ul{margin:0 0 16px;padding-left:22px}
-.ws-article li{margin:0 0 10px}
 .ws-article a{color:#6d4a1f}
 .ws-table-wrap{overflow-x:auto;margin:0 0 16px}
-.ws-table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+.ws-table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
 .ws-table th,.ws-table td{border:1px solid #d9d2c0;padding:9px 11px;text-align:left;vertical-align:top;background:#fffdf6}
 .ws-table th{font-weight:700;background:#f3edda}
 .ws-table td:first-child{white-space:nowrap;font-weight:700}
-.ws-entries{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
-.ws-entries li{border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;padding:12px 14px}
-.ws-entries a{font-weight:700;color:#1c1a16;text-decoration:none}
-.ws-entries a:hover{text-decoration:underline}
-.ws-entries span{display:block;font-size:14px;color:#6b6455;margin-top:2px}
+.ws-entry{border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;padding:12px 14px}
+.ws-entry a{font-weight:700;color:#1c1a16;text-decoration:none}
+.ws-entry a:hover{text-decoration:underline}
+.ws-faq h3{font-size:17px;margin:20px 0 6px}
 .ws-footer{margin-top:52px;border-top:1px solid #d9d2c0;padding-top:16px;font-size:14px;color:#6b6455}
 `;
 
-// Eight writing systems the site renders. Every entry is a link-only hub card:
-// system-specific body copy lives on each system's own page/generator, not here.
-const SYSTEMS = [
+// Major systems, each with its own when-to-use / how-to-verify / pitfalls
+// section and an embedded generator entry. Order follows the hub brief:
+// Chinese, Japanese, Greek, Arabic, runes.
+const SYSTEM_SECTIONS = [
   {
-    name: "Latin (English)",
-    href: "/tattoo-design-generator/",
-    bring: "Your exact English wording, spelled and punctuated the way you want it inked.",
-    render: "Every lettering font in the site's library, from cursive script to blackletter.",
-    fits: "Names, dates and short phrases — the widest font choice of all eight.",
-    verify: "read the wording back to someone else once",
+    id: 'chinese-hanzi',
+    name: 'Chinese characters (hanzi)',
+    href: '/chinese-tattoo-generator/',
+    entryLabel: 'Open the Chinese tattoo generator',
+    entryNote: 'it renders your verified hanzi in a CJK-capable font, exactly as given.',
+    when: 'One to four characters — a single virtue, a two-character word, or a short idiom. Chinese is the densest script here, so a longer English idea should be condensed by a bilingual person, not pasted through a translator.',
+    verify: 'Ask a Chinese reader to confirm each character alone and in combination — a character that means one thing by itself can mean another in a pair. Settle simplified versus traditional up front, because the generator renders exactly the forms you bring.',
+    pitfalls: 'Choosing characters for their look alone is the classic failure: a graceful glyph can carry an awkward or vulgar meaning. Machine translation comes second — it ignores idiom and register — and stacking four characters in the hope they read as a sentence almost never works.',
   },
   {
-    name: "Greek",
-    href: "/greek-tattoo-generator/",
-    bring: "Greek text in the correct alphabet — including final-form sigma (ς vs σ) and any accents you want kept.",
-    render: "Your verified Greek string in the Greek-capable fonts, letter for letter.",
-    fits: "Single meaningful words and short names; dates are usually written as numerals instead.",
-    verify: "have a Greek reader confirm the spelling, especially sigma forms",
+    id: 'japanese-kanji',
+    name: 'Japanese (kanji and kana)',
+    href: '/japanese-tattoo-generator/',
+    entryLabel: 'Open the Japanese tattoo generator',
+    entryNote: 'it renders your verified kanji and kana string in a Japanese-capable font.',
+    when: 'Kanji for concepts — strength, love, a single-word motto — and katakana for foreign names. This kanji/kana split is what makes kanji tattoo lettering its own craft: the characters overlap with Chinese, but the reading and the script choice follow Japanese rules.',
+    verify: 'Decide the script with a Japanese reader before rendering — kanji for meaning, katakana for names, hiragana for softness — and have the reading confirmed too. A character shared with Chinese can carry a different reading in Japanese.',
+    pitfalls: 'Assuming the Chinese meaning transfers unchanged is the top mistake. Switching script after previewing is the second — that is re-verification, not restyling. And mixed kanji-katakana strings that no Japanese reader has checked read as gibberish to exactly the people who will recognize them.',
   },
   {
-    name: "Cyrillic (Russian)",
-    href: "/russian-tattoo-generator/",
-    bring: "Cyrillic text in Russian orthography — ё vs е, hard/soft signs and word stress choices settled in advance.",
-    render: "Your verified Cyrillic string in fonts that cover the full Cyrillic set.",
-    fits: "Names, single words and short mottoes; transcribed English names must be verified twice.",
-    verify: "have a native reader check both letters and word boundaries",
+    id: 'greek',
+    name: 'Greek',
+    href: '/greek-tattoo-generator/',
+    entryLabel: 'Open the Greek tattoo generator',
+    entryNote: 'it renders your verified Greek string letter for letter, final sigma and accents intact.',
+    when: 'Single meaningful words and short names — freedom, wisdom, a family name spelled natively. Dates are usually written as numerals rather than translated into Greek words.',
+    verify: 'Have a Greek reader confirm the spelling, paying attention to sigma: ς ends words and σ appears everywhere else, and swapping them is instantly visible to anyone who reads the language. Decide together whether you are keeping accents.',
+    pitfalls: 'Machine transliteration of English names produces plausible-looking but wrong letter sequences. All-caps or all-lowercase styling that misplaces ς comes next, followed by random accent marks added purely for looks.',
   },
   {
-    name: "Arabic",
-    href: "/arabic-tattoo-generator/",
-    bring: "Verified Arabic script, ideally already shaped (connected letter forms) from a source you trust.",
-    render: "The verified Arabic string right-to-left in an Arabic-capable font.",
-    fits: "Names and short phrases; machine-translated English into Arabic is the top source of bad tattoos.",
-    verify: "have an Arabic reader confirm meaning and letter connection",
+    id: 'arabic',
+    name: 'Arabic',
+    href: '/arabic-tattoo-generator/',
+    entryLabel: 'Open the Arabic tattoo generator',
+    entryNote: 'it renders your verified Arabic string right-to-left in an Arabic-capable font.',
+    when: 'Names and short phrases set right-to-left. The calligraphic tradition makes even one word carry weight, which is why Arabic is a popular pick — and why errors are so visible.',
+    verify: 'An Arabic reader must confirm both the meaning and that the letters connect into properly shaped words: Arabic letters change form by position, and rendering without proper shaping prints broken, disconnected forms.',
+    pitfalls: 'Machine-translated English is the single biggest source of bad Arabic tattoos. Reversed or disconnected letterforms come next — the piece can look decorative while being unreadable. Religious phrases carry extra weight, so never bring one unverified.',
   },
   {
-    name: "Hebrew",
-    href: "/hebrew-tattoo-generator/",
-    bring: "Hebrew text in the Hebrew alphabet, right-to-left, with vowel points only if you deliberately want them.",
-    render: "Your verified Hebrew string in a Hebrew-capable font, no automatic vowel insertion.",
-    fits: "Names, single words and short phrases; everyday Hebrew — not random 'mystical' strings.",
-    verify: "have a Hebrew reader confirm spelling and that no letters are mirrored",
+    id: 'runes',
+    name: 'Runes (Elder and Younger Futhark)',
+    href: '/viking-tattoo-generator/',
+    entryLabel: 'Open the viking rune tattoo generator',
+    entryNote: 'it converts your Latin text with a letter-by-letter rune mapping you can verify on the page.',
+    when: 'Heritage and coded-look pieces: a name or short word spelled in a futhark row. Viking rune tattoo letters spell sounds the way an alphabet does — runes are a writing system, not a symbol language.',
+    verify: 'Check the conversion letter by letter against the mapping table on the rune page, in the exact futhark row you chose. Rune sets do not cover every English sound, so the mapping for letters like q or x is an approximation — confirm the compromises are ones you accept.',
+    pitfalls: 'Expecting translation instead of spelling: runes will not turn a modern word into a Norse concept, they only spell its letters. Mixing rows from different centuries in one word, and inventing bind runes with no historical basis, are the other two.',
+  },
+];
+
+// The remaining systems the site renders, condensed into one table with their
+// generator entries embedded in the rows.
+const OTHER_SYSTEMS = [
+  {
+    name: 'Latin (English)',
+    href: '/tattoo-design-generator/',
+    bring: 'Your exact English wording, spelled and punctuated the way you want it inked.',
+    render: 'Every lettering font in the site library, from cursive script to blackletter.',
   },
   {
-    name: "Chinese",
-    href: "/chinese-tattoo-generator/",
-    bring: "The exact characters (hanzi), confirmed to mean what you intend — one character can carry several meanings.",
-    render: "The verified characters in a CJK-capable font, exactly as given.",
-    fits: "One to four characters: single words, virtues and short idioms — not full sentences.",
-    verify: "have a Chinese reader confirm each character's meaning in isolation and in combination",
+    name: 'Cyrillic (Russian)',
+    href: '/russian-tattoo-generator/',
+    bring: 'Cyrillic text in Russian orthography — ё vs е and the hard/soft signs settled in advance.',
+    render: 'Your verified Cyrillic string in fonts covering the full Cyrillic set.',
   },
   {
-    name: "Japanese",
-    href: "/japanese-tattoo-generator/",
-    bring: "Verified Japanese text and a decision on script: kanji for meaning, hiragana for softness, katakana for foreign names.",
-    render: "Your verified kanji/kana string in a Japanese-capable font.",
-    fits: "Foreign names in katakana, short concepts in kanji; mixed scripts must be decided before rendering.",
-    verify: "have a Japanese reader confirm script choice and reading",
+    name: 'Hebrew',
+    href: '/hebrew-tattoo-generator/',
+    bring: 'Hebrew text right-to-left, with vowel points only if you deliberately want them.',
+    render: 'Your verified Hebrew string in a Hebrew-capable font, nothing added.',
   },
   {
-    name: "Korean",
-    href: "/korean-tattoo-generator/",
-    bring: "Verified Hangul syllable blocks — the letters combine into blocks, so wrong blocks change the word.",
-    render: "Your verified Hangul string in a Korean-capable font, blocks intact.",
-    fits: "Names and short phrases; romanized Korean must be converted and re-verified before inking.",
-    verify: "have a Korean reader confirm syllable blocks and spelling",
+    name: 'Korean',
+    href: '/korean-tattoo-generator/',
+    bring: 'Verified Hangul syllable blocks — a wrong block is a wrong word, not a typo.',
+    render: 'Your verified Hangul string in a Korean-capable font, blocks intact.',
   },
 ];
 
 export default function Page() {
   return (
-    <main className="ws-page">
+    <main className='ws-page'>
       <style>{pageCss}</style>
 
-      <header className="ws-hero">
+      <header className='ws-hero'>
         <h1>Tattoo Writing Systems</h1>
         <p>
-          Eight writing systems, one hub. Whatever script you are planning to ink, the
-          rule is the same: bring text you have already verified, and the generator
-          renders exactly those characters in a real tattoo font.
+          Every script you might ink — hanzi, kanji, Greek letters, Arabic, runes
+          and more — compared in one hub. The rule never changes: bring text you
+          have already verified, and the generator renders exactly those
+          characters in a real tattoo font.
         </p>
       </header>
 
-      <article className="ws-article">
-        {/* ① The rule that defines this hub */}
-        <h2>Eight systems, one rule: bring verified text</h2>
+      <article className='ws-article'>
+        <h2>What the tattoo writing systems on this site actually do</h2>
         <p>
-          This site renders eight writing systems: Latin (English), Greek, Cyrillic
-          (Russian), Arabic, Hebrew, Chinese, Japanese and Korean. Across all of them
-          the rule never changes — <strong>the generator renders what you bring, and
-          nothing else</strong>. It does not translate, transliterate, invent or
-          "suggest" wording. That is deliberate: most failed writing-system tattoos
-          start with text that was guessed — a machine translation pasted from a
-          search result, a name transliterated by ear, a character picked because it
-          looked good. A font renderer cannot fix wrong text; it can only make wrong
-          text look confident.
+          This hub covers the eight writing systems the site renders plus the
+          rune page, and every section below answers the same three questions in
+          the same order: <strong>when to use the script</strong>,{' '}
+          <strong>how to verify your text before inking</strong>, and{' '}
+          <strong>the common pitfalls</strong> that ruin most writing-system
+          tattoos. The generator entry sits inside each section, so you go
+          straight from reading to rendering. None of the tools translate: each
+          one maps the verified characters you bring into a real tattoo font,
+          letter for letter.
         </p>
-        <ol>
-          <li>
-            <strong>Decide the exact wording first</strong> — meaning, spelling and
-            script — and have a reader of that language confirm it.
-          </li>
-          <li>
-            <strong>Bring that verified string</strong> to the system's generator
-            listed below.
-          </li>
-          <li>
-            <strong>Render, preview and export</strong> the design with the font
-            embedded, then hand the file to your artist.
-          </li>
-        </ol>
 
-        {/* ② Bring vs render, compared across all eight */}
-        <h2>Compared: what you bring vs what we render</h2>
+        {SYSTEM_SECTIONS.map((s) => (
+          <section key={s.id} id={s.id}>
+            <h2>{s.name}</h2>
+            <h3>When to use it</h3>
+            <p>{s.when}</p>
+            <h3>How to verify it before inking</h3>
+            <p>{s.verify}</p>
+            <h3>Common pitfalls</h3>
+            <p>{s.pitfalls}</p>
+            <p className='ws-entry'>
+              <a href={s.href}>{s.entryLabel}</a> — {s.entryNote}
+            </p>
+          </section>
+        ))}
+
+        <h2>The remaining systems at a glance</h2>
         <p>
-          Each system puts a different burden on you before the tool does anything.
-          The table below is the whole hub in one view: your responsibility on the
-          left, the renderer's guarantee on the right.
+          Latin, Cyrillic, Hebrew and Korean follow the same three-part logic —
+          decide the exact wording, verify it with a native reader, avoid the
+          known pitfalls — condensed here with their entries:
         </p>
-        <div className="ws-table-wrap">
-          <table className="ws-table">
+        <div className='ws-table-wrap'>
+          <table className='ws-table'>
             <thead>
               <tr>
-                <th scope="col">System</th>
-                <th scope="col">What you bring (verified)</th>
-                <th scope="col">What we render</th>
+                <th scope='col'>System</th>
+                <th scope='col'>What you bring (verified)</th>
+                <th scope='col'>What we render</th>
+                <th scope='col'>Generator entry</th>
               </tr>
             </thead>
             <tbody>
-              {SYSTEMS.map((s) => (
+              {OTHER_SYSTEMS.map((s) => (
                 <tr key={s.name}>
                   <td>{s.name}</td>
                   <td>{s.bring}</td>
                   <td>{s.render}</td>
+                  <td>
+                    <a href={s.href}>open generator</a>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p>
-          Notice the pattern: the renderer's side is always the same — your exact
-          characters in a real font file. Only your side of the table changes. That
-          is why the verification step is yours, and why every system below names
-          the specific check a reader of that language should do.
-        </p>
 
-        {/* ③ Name vs date routing */}
-        <h2>Which system suits a name, which a date</h2>
-        <p>
-          Names and dates stress different systems. A name must be identifiable, so
-          it favors scripts with an established way to write foreign names; a date is
-          numeric or calendrical, so it often should not enter a foreign script at
-          all.
-        </p>
-        <ul>
-          <li>
-            <strong>Latin</strong> carries both without conversion — any name and any
-            date format works as typed.
-          </li>
-          <li>
-            <strong>Greek, Cyrillic, Arabic, Hebrew, Korean</strong> handle names
-            well once transliteration is verified; for dates, prefer numerals in the
-            recipient's own convention rather than translating the calendar.
-          </li>
-          <li>
-            <strong>Japanese</strong> splits the job: foreign names go in katakana,
-            concepts in kanji — decide which before rendering.
-          </li>
-          <li>
-            <strong>Chinese</strong> suits verified single words and short idioms;
-            dates as characters require choosing a calendar and format first, which
-            is a decision, not a translation.
-          </li>
-        </ul>
-        <p>
-          If your wording is a date in numbers, size matters more than script — the
-          arm and wrist charts have the measurements:
-          <a href="/tattoo-size-chart/arm">arm</a> and{" "}
-          <a href="/tattoo-size-chart/wrist#wrist-tattoo-size">wrist</a>.
-        </p>
-
-        {/* ④ Page-specific FAQ: per-system verification questions only */}
-        <h2>Hub FAQ: per-system verification questions only</h2>
-        <p>
-          Every question below is the one verification question that matters for its
-          system — the check that catches the most failed tattoos. General how-it-
-          works questions live on the generator pages, not here.
-        </p>
-        <div>
-          <h3>Greek: how do I verify sigma and accents before a tattoo?</h3>
+        <h2>Tattoo writing systems FAQ</h2>
+        <div className='ws-faq'>
+          <h3>Which writing system is the safest choice for a tattoo?</h3>
           <p>
-            Have a Greek reader check the word with final sigma (ς) in its correct
-            position and confirm whether you are keeping accents. The generator will
-            not place ς for you — it renders the character you brought.
+            Whichever one you or a trusted native reader can verify. The script
+            itself is not the risk — unverified text is. A misspelled English
+            word and a wrong hanzi character fail for the same reason: nobody
+            checked before inking.
           </p>
-          <h3>Cyrillic: what should a Russian reader check first?</h3>
+          <h3>Do these generators translate my text?</h3>
           <p>
-            Word boundaries and the е/ё distinction. Handwritten-style transliteration
-            often merges or splits words, and ё is frequently dropped — both change
-            meaning on skin.
+            No — deliberately. Every generator on this site renders exactly the
+            characters you bring, in a real font. Translation is where most
+            writing-system tattoos go wrong, so the decision stays yours and a
+            native reader confirms it before rendering.
           </p>
-          <h3>Arabic: why does machine-translated Arabic fail so often?</h3>
+          <h3>Do I need a native reader for every script?</h3>
           <p>
-            Because automatic translation ignores context and letter connection. An
-            Arabic reader must confirm both the meaning and that the characters form
-            connected words before the string goes into the generator.
+            For any script you cannot read fluently yourself, yes — that covers
+            Greek sigma forms, Cyrillic е/ё, Arabic letter connection, Hebrew
+            vowel points and kanji readings. One short check catches the
+            mistakes that would otherwise last forever on skin.
           </p>
-          <h3>Hebrew: should the tattoo include vowel points (nikkud)?</h3>
+          <h3>Can I get the look of a script without its meaning?</h3>
           <p>
-            Usually no — everyday Hebrew omits them. Decide deliberately, then bring
-            the string with or without points exactly as verified; the renderer adds
-            nothing.
-          </p>
-          <h3>Chinese: how many characters is safe to bring?</h3>
-          <p>
-            One to four, each verified alone and in combination. A character that
-            means one thing alone can mean another in a pair — that combination check
-            is the verification step.
-          </p>
-          <h3>Japanese: who decides between kanji, hiragana and katakana?</h3>
-          <p>
-            You do, with a Japanese reader, before rendering. Katakana is the default
-            for foreign names; switching script after previewing means re-verifying,
-            not just restyling.
-          </p>
-          <h3>Korean: what breaks when Hangul is typed incorrectly?</h3>
-          <p>
-            The syllable blocks. Korean letters combine into blocks, so a wrong block
-            is a wrong word, not a typo. A Korean reader should read the blocks back
-            before the string is rendered.
-          </p>
-          <h3>Latin: does English still need verification?</h3>
-          <p>
-            Only lightly, but it does: read the exact wording, spelling and
-            punctuation back to one other person before exporting. Misspelled English
-            is the most common permanent mistake of all.
+            Not with these systems — they render real characters, so the meaning
+            comes with them. If you want decorative letterforms rather than a
+            foreign script, compare families on the lettering styles page
+            instead.
           </p>
         </div>
 
-        {/* ⑤ Entries into each system's generator */}
-        <h2>Entries to each system's generator</h2>
         <p>
-          Bring your verified text straight in. Each entry opens that system's
-          generator, where the font, preview and export tools live:
-        </p>
-        <ul className="ws-entries">
-          {SYSTEMS.map((s) => (
-            <li key={s.name}>
-              <a href={s.href}>{s.name} tattoo generator</a>
-              <span>
-                Before you render: {s.verify}. Best fit: {s.fits}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p>
-          Still choosing a typeface rather than a script? Compare families on the{" "}
-          <a href="/lettering-styles/">tattoo lettering styles</a> page, or browse
-          letter by letter in the{" "}
-          <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a>.
+          Still choosing a typeface rather than a script? Compare families on
+          the <a href='/lettering-styles/'>tattoo lettering styles</a> page, or
+          browse letter by letter in the{' '}
+          <a href='/tattoo-lettering-alphabet/'>tattoo lettering alphabet</a>.
         </p>
       </article>
 
-      <footer className="ws-footer">
+      <footer className='ws-footer'>
         Part of tattooletter.site — free tattoo lettering tools and references.
       </footer>
     </main>
