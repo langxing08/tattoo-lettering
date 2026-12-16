@@ -30,4 +30,20 @@
   // R15: tool.js ran first and rendered raw Latin (tlgRunes not yet defined);
   // ask it to re-render now that the mapping tables exist.
   if (typeof window.tlgRerender === 'function') window.tlgRerender();
+  // strat-2026-12-16-c9a7c20e: in-body cross-link on /rune-tattoo-meanings only.
+  // runes.js is this task's single writable surface for the rune page, so the link
+  // is injected here instead of the page component; strictly a no-op on every other
+  // route (pathname guard below).
+  if (/(?:^|\/)rune-tattoo-meanings\/?$/.test(window.location.pathname)) {
+    var p = document.createElement('p');
+    p.style.margin = '18px 0 0';
+    p.appendChild(document.createTextNode('Want a gothic counterpart to your rune piece? See the '));
+    var a = document.createElement('a');
+    a.href = '/old-english-tattoo-lettering/';
+    a.textContent = 'old english lettering tattoo';
+    p.appendChild(a);
+    p.appendChild(document.createTextNode(' guide for the blackletter styles that pair with runic work.'));
+    var host = document.querySelector('article') || document.querySelector('main') || document.body;
+    host.appendChild(p);
+  }
 })();
