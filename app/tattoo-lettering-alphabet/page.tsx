@@ -1,9 +1,10 @@
-// Tattoo lettering alphabet — reworked for strat-2026-12-14-8fdd8894 to own the
-// "tattoo lettering alphabet" query with the eight required sections, deduplicated
-// from the greek/kanji/hangul/arabic/rune alphabet coverage that lives on the
-// writing-systems pages. The on-page preview renders the A–Z in 30+ Latin
-// showcase styles straight from src/fonts.js; every card's "Try this style"
-// hands the visitor into the style generator. No pricing copy on this page.
+// Tattoo lettering alphabet — reworked for strat-2026-12-16-8fdd8894 to own the
+// "tattoo lettering alphabet" query (carrying "tattoo alphabet letters" and
+// "tattoo letters a to z"). Fourteen curated styles render A–Z, each with a
+// unique one-sentence subtitle on its stroke features (connectors / stroke
+// tapers / skeleton) and its own generator entry inside the section body.
+// The 易混淆字母 and 上墨前测试 sections and the page FAQ are retained verbatim;
+// the FAQ does not duplicate the homepage. No pricing copy on this page.
 import { FONTS } from "../../src/fonts.js";
 
 export const metadata = {
@@ -13,42 +14,82 @@ export const metadata = {
   alternates: { canonical: "/tattoo-lettering-alphabet" },
 };
 
-// Curated showcase: at least one card per Latin style family, deduplicated so
-// no two cards render the same underlying font family. 20+ styles required by
-// the change contract; ids must exist in src/fonts.js (filtered defensively).
-const SHOWCASE_IDS = [
-  "aurora", "sunrise", "bloom", "marabou", "anchor", "isadora",
-  "regency", "wildstem", "solstice", "pennant", "scarlet", "debutante",
-  "ledger", "ironbark", "ravenscourt", "cathedral", "slagpile", "imperial",
-  "feather", "quillnib", "vellum", "whisper", "vesper",
-  "westside", "bombora", "rustbelt", "califa", "mural",
-  "kells", "moher",
-  "tw-typescript", "tw-elite",
-  "gf-tag", "gf-outline",
-  "hw-quillsign", "hw-neatprint",
-  "am-twin", "tr-anchor",
+// Fourteen curated styles: each gets a section with a unique stroke-feature
+// subtitle and its own generator entry. Ids must exist in src/fonts.js
+// (filtered defensively at render time).
+const STYLE_SUBS: Record<string, string> = {
+  aurora:
+    "Aurora joins every lowercase into one continuous ribbon, and its tapered exit strokes are the joins' lifeline — break one and the word falls apart.",
+  bloom:
+    "Bloom runs a slim monoline skeleton with soft entry tapers, so every stroke keeps an even, gentle weight with no thick-thin contrast to manage.",
+  regency:
+    "Regency builds its skeleton on formal nib strokes — heavy downstrokes, hairline connectors, and flared capitals that carry the style's drama.",
+  cathedral:
+    "Cathedral stands letters upright on a rigid carved skeleton, dense vertical strokes butting together with no connectors and almost no curve.",
+  ironbark:
+    "Ironbark keeps the strict blackletter skeleton: sharp angular strokes, packed verticals, and blunt terminals with no pen flair to soften them.",
+  ravenscourt:
+    "Ravenscourt layers broken, angular strokes and swashed capitals over a textura skeleton, adding pirate-era flair without ever joining the letters.",
+  whisper:
+    "Whisper draws hairline strokes of near-equal weight across an open, airy skeleton — no connectors, so every letter stands cleanly alone.",
+  vellum:
+    "Vellum sets serif capitals with crisp entry serifs on a classical upright skeleton, its gentle stroke contrast holding at any size.",
+  ledger:
+    "Ledger keeps every stroke the same even width on a steady rectangular skeleton, ending letters in blunt print terminals rather than tapered exits.",
+  califa:
+    "Califa swings heavy, shaded downstrokes through a slanted script skeleton, joining letters with the bold West Coast flair of shop-window lettering.",
+  bombora:
+    "Bombora stacks thick rounded display strokes on a wide, chunky skeleton — no connectors, all weight, built to carry a single loud word.",
+  "tw-typescript":
+    "Typewriter lettering fixes every stroke at one width on a monospaced skeleton, boxing each letter off from its neighbours with no joins at all.",
+  "hw-quillsign":
+    "Quillsign mimics quick pen handwriting — loose, slightly irregular strokes with flicked entries and soft, half-hearted joins between letters.",
+  kells:
+    "Kells rounds every stroke into open uncial bows, looping tall ascenders on a manuscript skeleton with no sharp terminals anywhere.",
+};
+
+// Family sections: each style's generator entry lives inside its own body,
+// under the family heading that frames its stroke behaviour.
+const FAMILIES = [
+  {
+    heading: "Cursive & calligraphy A–Z",
+    blurb:
+      "Script and calligraphy alphabets are built around connected lowercase strokes with dramatic capital swashes. On the chart, watch the join points: b, o, v and w finish with exit strokes designed to flow into the next letter, so spacing them out breaks the word apart. Double letters like tt and ll need deliberate crosses and loops, and words ending in y or g carry long descender tails that demand clear space below the baseline. Several cursive styles draw their lowercase as a scaled-down capital — check both rows before you assume which one your tattoo will use.",
+    ids: ["aurora", "bloom", "regency"],
+  },
+  {
+    heading: "Old English & gothic A–Z",
+    blurb:
+      "Blackletter alphabets are dense, vertical and, in most tattoo work, set entirely in capitals. On the chart, compare the trouble pairs directly: I next to J, T next to F, and any run of M, N and H — at small sizes the vertical strokes merge and the word turns to texture. Old English rewards short words and roomy, flat placements such as the chest, forearm or thigh; on a curved or narrow spot, drop to a finer gothic variant or accept larger lettering.",
+    ids: ["cathedral", "ironbark", "ravenscourt"],
+  },
+  {
+    heading: "Fine line, Chicano & more A–Z",
+    blurb:
+      "Fine line alphabets — delicate serif capitals with hairline entry strokes — stay legible at almost any size, which is why they pair so well around existing work. Chicano styles borrow the sharp, slanted script of tattoo-shop tradition: expressive capitals, punchy stroke contrast, best on single words. Beyond those, this page also covers typewriter faces for dates and coordinates, bold display caps for short wordmarks, handwriting styles for personal phrases, and celtic families — each drawn A to Z so nothing about a letterform is a surprise at the appointment.",
+    ids: ["whisper", "vellum", "ledger", "califa", "bombora", "tw-typescript", "hw-quillsign", "kells"],
+  },
 ];
-const showcaseStyles = SHOWCASE_IDS.map((id) => FONTS.find((f) => f.id === id)).filter(Boolean);
 
 const pageCss = `
 .tla-page{max-width:880px;margin:0 auto;padding:36px 20px 64px;color:#1c1a16;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65}
 .tla-hero h1{font-size:40px;line-height:1.15;margin:0 0 12px}
 .tla-hero p{font-size:18px;color:#4c463a;margin:0}
 .tla-article h2{font-size:26px;margin:36px 0 10px;line-height:1.25}
+.tla-article h3{font-size:17px;margin:0}
 .tla-article p{margin:0 0 14px}
 .tla-article ul,.tla-article ol{margin:0 0 16px;padding-left:22px}
 .tla-article li{margin:0 0 8px}
 .tla-article a{color:#6d4a1f}
-.tla-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:0 0 18px;padding:0;list-style:none}
-.tla-card{border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;padding:12px 14px}
-.tla-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
-.tla-card-name{font-weight:700;font-size:15px}
+.tla-wordbar{margin:0 0 26px;padding:14px 16px;border:1px dashed #b9ac8d;border-radius:10px;background:#fffdf6}
+.tla-style{border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;padding:14px 16px;margin:0 0 16px}
+.tla-style-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 4px}
+.tla-style-sub{font-size:14px;color:#5a5344;margin:0 0 10px}
 .tla-card-cat{font-size:12px;color:#8a8271;text-transform:capitalize}
 .tla-sample{margin:0 0 8px;font-size:17px;line-height:1.5;overflow-wrap:anywhere}
 .tla-try{font-size:14px}
-.tla-preview{margin:0 0 18px}
 .tla-live-label{display:block;font-size:15px;font-weight:700;margin:0 0 8px}
-.tla-live-input{width:100%;max-width:420px;padding:10px 12px;font-size:17px;border:1px solid #b9ac8d;border-radius:6px;background:#fffdf6;color:#1c1a16;margin:0 0 16px;font-family:inherit}
+.tla-live-input{width:100%;max-width:420px;padding:10px 12px;font-size:17px;border:1px solid #b9ac8d;border-radius:6px;background:#fffdf6;color:#1c1a16;margin:0 0 4px;font-family:inherit}
 .tla-word-sample{border-top:1px dashed #d9d2c0;padding-top:8px}
 .tla-word-sample::before{content:"Your word:";font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:12px;color:#8a8271;display:block;margin-bottom:2px}
 .tla-button{display:inline-block;background:#6d4a1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-size:16px}
@@ -65,8 +106,9 @@ const GENERATOR_PATH = "/tattoo-design-generator/";
 // Inline, framework-free preview script: the page stays a server component
 // (metadata export requires it and no sibling client-component file is in
 // scope), so the live word preview is plain DOM — the input re-renders every
-// card's word line and rewrites each Try link to carry the word into the
-// generator. Without JS the cards simply show the default word.
+// style's word line letter-by-letter and rewrites each per-style generator
+// link to carry the word into the generator. Without JS the entries simply
+// show the default word. Injected once, after all per-style entries.
 const previewScript = `
 (function(){
   var input=document.querySelector('[data-tla-word]');
@@ -85,11 +127,11 @@ const previewScript = `
 })();
 `;
 
-function AlphabetPreview() {
+function WordBar() {
   return (
-    <div className="tla-preview">
+    <div className="tla-wordbar">
       <label className="tla-live-label" htmlFor="tla-word-input">
-        Type your word — every alphabet below redraws it instantly:
+        Type your word — every alphabet below redraws it letter by letter:
       </label>
       <input
         id="tla-word-input"
@@ -101,35 +143,36 @@ function AlphabetPreview() {
         spellCheck={false}
         data-tla-word="true"
       />
-      <ul className="tla-grid">
-        {showcaseStyles.map((f) => (
-          <li className="tla-card" key={f.id}>
-            <div className="tla-card-head">
-              <span className="tla-card-name">{f.name}</span>
-              <span className="tla-card-cat">{f.cat}</span>
-            </div>
-            <p className="tla-sample" style={{ fontFamily: f.family, fontWeight: f.weight || 400 }}>
-              ABCDEFGHIJKLMNOPQRSTUVWXYZ<br />abcdefghijklmnopqrstuvwxyz
-            </p>
-            <p
-              className="tla-sample tla-word-sample"
-              style={{ fontFamily: f.family, fontWeight: f.weight || 400 }}
-              data-tla-word-out
-            >
-              Ink
-            </p>
-            <a
-              className="tla-try"
-              href={`${GENERATOR_PATH}?font=${f.id}`}
-              data-tla-try
-              data-font={f.id}
-            >
-              Try this style →
-            </a>
-          </li>
-        ))}
-      </ul>
-      <script dangerouslySetInnerHTML={{ __html: previewScript }} />
+    </div>
+  );
+}
+
+function StyleEntry({ f, sub }: { f: any; sub: string }) {
+  return (
+    <div className="tla-style">
+      <div className="tla-style-head">
+        <h3>{f.name}</h3>
+        <span className="tla-card-cat">{f.cat}</span>
+      </div>
+      <p className="tla-style-sub">{sub}</p>
+      <p className="tla-sample" style={{ fontFamily: f.family, fontWeight: f.weight || 400 }}>
+        ABCDEFGHIJKLMNOPQRSTUVWXYZ<br />abcdefghijklmnopqrstuvwxyz
+      </p>
+      <p
+        className="tla-sample tla-word-sample"
+        style={{ fontFamily: f.family, fontWeight: f.weight || 400 }}
+        data-tla-word-out
+      >
+        Ink
+      </p>
+      <a
+        className="tla-try"
+        href={`${GENERATOR_PATH}?font=${f.id}`}
+        data-tla-try
+        data-font={f.id}
+      >
+        Try this style in the generator →
+      </a>
     </div>
   );
 }
@@ -159,45 +202,32 @@ export default function Page() {
           length, case and spacing change, which is why the chart comes before the commitment.
         </p>
         <p>
-          Below, the classic tattoo style families are each drawn out A to Z in their real
-          letterforms — over twenty styles on the page, no app or sign-up needed. Type your own
-          word into the box and every alphabet redraws it instantly; when one feels right, its{" "}
-          <strong>Try this style</strong> link carries your word straight into the generator with
-          that family loaded and ready.
-        </p>
-        <AlphabetPreview />
-
-        <h2>Cursive &amp; calligraphy A–Z</h2>
-        <p>
-          Script and calligraphy alphabets are built around connected lowercase strokes with
-          dramatic capital swashes. On the chart, watch the join points: b, o, v and w finish with
-          exit strokes designed to flow into the next letter, so spacing them out breaks the word
-          apart. Double letters like tt and ll need deliberate crosses and loops, and words ending
-          in y or g carry long descender tails that demand clear space below the baseline. Several
-          cursive styles draw their lowercase as a scaled-down capital — check both rows before you
-          assume which one your tattoo will use.
+          Below, fourteen curated styles each draw the full tattoo letters A to Z in their real
+          letterforms — capitals and lowercase side by side, no app or sign-up needed. Every row of
+          tattoo alphabet letters rewards a close read: the joins, the stroke tapers, the
+          underlying skeleton. Type your own word into the box and every alphabet redraws it
+          letter by letter; when one feels right, its <strong>Try this style</strong> link right
+          under it carries your word straight into the generator with that family loaded and ready.
         </p>
 
-        <h2>Old English &amp; gothic A–Z</h2>
-        <p>
-          Blackletter alphabets are dense, vertical and, in most tattoo work, set entirely in
-          capitals. On the chart, compare the trouble pairs directly: I next to J, T next to F,
-          and any run of M, N and H — at small sizes the vertical strokes merge and the word turns
-          to texture. Old English rewards short words and roomy, flat placements such as the chest,
-          forearm or thigh; on a curved or narrow spot, drop to a finer gothic variant or accept
-          larger lettering.
-        </p>
+        <WordBar />
 
-        <h2>Fine line, Chicano &amp; more A–Z</h2>
-        <p>
-          Fine line alphabets — delicate serif capitals with hairline entry strokes — stay legible
-          at almost any size, which is why they pair so well around existing work. Chicano styles
-          borrow the sharp, slanted script of tattoo-shop tradition: expressive capitals, punchy
-          stroke contrast, best on single words. Beyond those, the preview grid also covers
-          typewriter faces for dates and coordinates, graffiti and bold display caps for short
-          wordmarks, handwriting styles for personal phrases, and celtic and tribal families —
-          each drawn A to Z so nothing about a letterform is a surprise at the appointment.
-        </p>
+        {FAMILIES.map((fam) => {
+          const styles = fam.ids
+            .map((id) => FONTS.find((x) => x.id === id))
+            .filter(Boolean);
+          return (
+            <section key={fam.heading}>
+              <h2>{fam.heading}</h2>
+              <p>{fam.blurb}</p>
+              {styles.map((f) => (
+                <StyleEntry key={f.id} f={f} sub={STYLE_SUBS[f.id] || ""} />
+              ))}
+            </section>
+          );
+        })}
+
+        <script dangerouslySetInnerHTML={{ __html: previewScript }} />
 
         <h2>Easily confused letters</h2>
         <ul>
