@@ -20,6 +20,7 @@ const ROUTES: { path: string; priority: number }[] = [
   { path: "/tattoo-font-generator-copy-and-paste", priority: 0.8 },
   { path: "/lettering-styles", priority: 0.8 },
   { path: "/tattoo-lettering-alphabet", priority: 0.8 },
+  { path: "/fine-line-tattoo-lettering", priority: 0.8 },
 ];
 
 export default function sitemap(): SitemapEntry[] {
