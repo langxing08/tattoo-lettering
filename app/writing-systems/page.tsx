@@ -151,11 +151,11 @@ export default function Page() {
         {SYSTEM_SECTIONS.map((s) => (
           <section key={s.id} id={s.id}>
             <h2>{s.name}</h2>
-            <h3>When to use it</h3>
+            <h3>何时用 · When to use it</h3>
             <p>{s.when}</p>
-            <h3>How to verify it before inking</h3>
+            <h3>怎么核对 · How to verify it before inking</h3>
             <p>{s.verify}</p>
-            <h3>Common pitfalls</h3>
+            <h3>常见坑 · Common pitfalls</h3>
             <p>{s.pitfalls}</p>
             <p className='ws-entry'>
               <a href={s.href}>{s.entryLabel}</a> — {s.entryNote}
