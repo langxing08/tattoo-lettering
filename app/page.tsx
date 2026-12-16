@@ -132,6 +132,22 @@ export default function Page() {
           placement sizes.
         </p>
         <p>
+          Prefer bold, traditional caps? The{" "}
+          <a href="/old-english-tattoo-lettering">old english tattoo lettering</a>{" "}
+          guide breaks down blackletter alphabets, and the{" "}
+          <a href="/old-english-tattoo-lettering">old english lettering tattoo</a>{" "}
+          walkthrough shows how to fit dense blackletter caps to your
+          placement before you commit.
+        </p>
+        <p>
+          Want ornate swashes and flourishes instead? The{" "}
+          <a href="/calligraphy-tattoo-lettering">calligraphy tattoo lettering</a>{" "}
+          page pairs nib-style fonts with placement advice, and if you are
+          weighing symbolic characters, the{" "}
+          <a href="/rune-tattoo-meanings">rune tattoo meanings</a> reference
+          explains what each rune stands for before it goes on skin.
+        </p>
+        <p>
           Already have your wording picked? The{" "}
           <a href="/tattoo-design-generator/">tattoo design generator</a> renders it
           in real tattoo fonts and exports a print-ready file your artist can trace.
@@ -151,8 +167,11 @@ export default function Page() {
           full-sleeve wraps — see the{" "}
           <a href="/tattoo-size-chart/arm">arm tattoo size chart</a>, and for
           narrower wrap-around placements the{" "}
-          <a href="/tattoo-size-chart/wrist">wrist tattoo size</a> chart covers
-          wrist-specific widths.
+          <a href="/tattoo-size-chart/wrist">wrist tattoo size chart</a> covers
+          wrist-specific widths. The full{" "}
+          <a href="/tattoo-size-chart/wrist">tattoo size chart</a> lists those
+          same <a href="/tattoo-size-chart/wrist">wrist tattoo size</a> numbers
+          alongside arm and chest placements.
         </p>
 
         {/* ⑥ FAQ */}
