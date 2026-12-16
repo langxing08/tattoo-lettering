@@ -20,6 +20,7 @@ const pageCss = `
 .ws-hero p{font-size:18px;color:#4c463a;margin:0}
 .ws-article h2{font-size:26px;margin:36px 0 10px;line-height:1.25}
 .ws-article h3{font-size:17px;margin:20px 0 6px}
+.ws-article h4{font-size:16px;margin:16px 0 4px;color:#4c463a}
 .ws-article p{margin:0 0 14px}
 .ws-article ol,.ws-article ul{margin:0 0 16px;padding-left:22px}
 .ws-article li{margin:0 0 10px}
@@ -106,6 +107,60 @@ const SYSTEMS = [
   },
 ];
 
+// Per-system decision guides (change 增长·2026-12-16): each system is split into
+// 何时用 / 怎么核对 / 常见坑, and each part's body carries that system's own
+// generator entry link. Keyed by href so rendering stays aligned with SYSTEMS.
+const GUIDES = {
+  "/tattoo-design-generator/": {
+    entry: "tattoo design generator",
+    when: "英文名、日期与短句本来就是拉丁字母，无需换写系统——这里也是八者中字体选择最宽的一档。",
+    check: "英文同样要核对：把逐字拼写、大小写和标点读给另一个人听一遍，确认后再渲染。",
+    pitfall: "最常见的坑是错拼直接上墨——导出前放大预览逐字母读一遍，别靠语感扫读。",
+  },
+  "/greek-tattoo-generator/": {
+    entry: "Greek tattoo generator",
+    when: "希腊语单词与名字适合直接以希腊字母呈现；日期通常写数字，不必硬译成希腊文。",
+    check: "请希腊语读者确认拼写，尤其是词尾 ς 与 σ 的形式，以及是否保留重音符号。",
+    pitfall: "机器音译是重灾区——字符看似正确、词形却错，渲染器不会替你纠正。",
+  },
+  "/russian-tattoo-generator/": {
+    entry: "Russian tattoo generator",
+    when: "俄语名字、单词与短格言适合西里尔字母；英文转写过来的名字必须先通过双重核对。",
+    check: "由母语读者检查字母与词界，特别确认 ё 与 e 的取舍、硬音与软音符号的位置。",
+    pitfall: "手写风格音译常把词合并或拆开，漏掉 ё 也最常见——两者都会改变含义。",
+  },
+  "/arabic-tattoo-generator/": {
+    entry: "Arabic tattoo generator",
+    when: "阿拉伯语名字与短句适合右起连写的阿拉伯文；机器翻译的英文句子不要直接带进来。",
+    check: "由阿拉伯语读者确认含义，并逐词确认字母连写形态是否正确。",
+    pitfall: "最大的坑是机器翻译——语境与连写全被忽略，字符对、词不对。",
+  },
+  "/hebrew-tattoo-generator/": {
+    entry: "Hebrew tattoo generator",
+    when: "希伯来语名字、单词与短句适合从右向左的希伯来文；是否加元音点要先做决定。",
+    check: "由希伯来语读者确认拼写，并确认没有字母被镜像或方向颠倒。",
+    pitfall: "从『神秘学』页面随手抄来的字符串常是不存在的词；日常希伯来文通常不加元音点。",
+  },
+  "/chinese-tattoo-generator/": {
+    entry: "Chinese tattoo generator",
+    when: "一到四个汉字的单词、美德词与短成语最适合汉字纹身；整句中文不建议。",
+    check: "请中文读者逐字确认单字含义，再确认组合后的含义——单字与成词可能不同。",
+    pitfall: "只查单字不查组合是最常踩的坑；另一个是误把日文汉字当中文用。",
+  },
+  "/japanese-tattoo-generator/": {
+    entry: "Japanese tattoo generator",
+    when: "外来名用片假名、概念用汉字，动笔前就要定下脚本——上一段说的 kanji tattoo lettering 正是这条路线。",
+    check: "由日语读者确认脚本选择（汉字、平假名或片假名）与读音；换脚本就要重新核对。",
+    pitfall: "把汉字当『通用亚洲符号』是最大误区——同一字形在中文与日语里的含义、读音都不同。",
+  },
+  "/korean-tattoo-generator/": {
+    entry: "Korean tattoo generator",
+    when: "韩语名字与短句适合谚文音节块；罗马音必须先转成韩文并复核再进渲染。",
+    check: "由韩语读者把音节块逐个读回，确认拼写与块组合无误。",
+    pitfall: "字母组合成块，敲错块就是错词而不是错字；预览时留意块是否被字体拆散。",
+  },
+};
+
 export default function Page() {
   return (
     <main className="ws-page">
@@ -122,7 +177,7 @@ export default function Page() {
 
       <article className="ws-article">
         {/* ① The rule that defines this hub */}
-        <h2>Eight systems, one rule: bring verified text</h2>
+        <h2>One hub, eight writing systems compared</h2>
         <p>
           This site renders eight writing systems: Latin (English), Greek, Cyrillic
           (Russian), Arabic, Hebrew, Chinese, Japanese and Korean. Across all of them
@@ -219,7 +274,7 @@ export default function Page() {
         </p>
 
         {/* ④ Page-specific FAQ: per-system verification questions only */}
-        <h2>Hub FAQ: per-system verification questions only</h2>
+        <h2>FAQ: the one verification check that matters most</h2>
         <p>
           Every question below is the one verification question that matters for its
           system — the check that catches the most failed tattoos. General how-it-
@@ -276,8 +331,45 @@ export default function Page() {
           </p>
         </div>
 
-        {/* ⑤ Entries into each system's generator */}
-        <h2>Entries to each system's generator</h2>
+        {/* ⑤ Per-system decision guide: 何时用 / 怎么核对 / 常见坑 (增长·2026-12-16) */}
+        <h2>每个书写系统：何时用 / 怎么核对 / 常见坑</h2>
+        <p>
+          八个系统逐个拆开：什么场合用它、渲染前怎么核对、最容易踩的坑各是什么。
+          比如走汉字方向，就是典型的{" "}
+          <a href="/japanese-tattoo-generator/">kanji tattoo lettering</a>{" "}
+          场景——先定脚本，再把核对过的文本带进生成器。
+        </p>
+        {SYSTEMS.map((s) => {
+          const g = GUIDES[s.href];
+          return (
+            <div key={s.name}>
+              <h3>{s.name}</h3>
+              <h4>何时用</h4>
+              <p>
+                {g.when}
+                {" "}生成器入口：<a href={s.href}>{g.entry}</a>。
+              </p>
+              <h4>怎么核对</h4>
+              <p>
+                {g.check}
+                {" "}核对无误后从 <a href={s.href}>{g.entry}</a> 进入渲染与导出。
+              </p>
+              <h4>常见坑</h4>
+              <p>
+                {g.pitfall}
+                {" "}拿不准就回到 <a href={s.href}>{g.entry}</a> 重渲一版对比。
+              </p>
+            </div>
+          );
+        })}
+        <p>
+          卢恩字母不在这八个系统之列——它是符号与读音并用的独立体系。逐字对照符号含义，
+          请看 <a href="/rune-tattoo-meanings">viking rune tattoo letters</a>{" "}
+          的参考，再决定是否上墨。
+        </p>
+
+        {/* ⑥ Entries into each system's generator */}
+        <h2>Direct entries into all eight generators</h2>
         <p>
           Bring your verified text straight in. Each entry opens that system's
           generator, where the font, preview and export tools live:
