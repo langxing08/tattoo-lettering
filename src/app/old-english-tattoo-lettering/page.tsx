@@ -134,6 +134,13 @@ export default function OldEnglishTattooLetteringPage() {
               {paragraph}
             </p>
           ))}
+          <p style={pStyle}>
+            Sizing matters just as much as style here: blackletter needs more
+            width than most lettering families, and the{" "}
+            <a href="/tattoo-size-chart/arm">old english arm tattoo lettering</a>{" "}
+            size chart gives the forearm and upper-arm ranges to check before
+            you commit to a size.
+          </p>
         </section>
 
         <section>
