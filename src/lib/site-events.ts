@@ -1,6 +1,9 @@
 // site-events.ts — 站点事件客户端（t_6f352767 前端埋点）。
-// 契约: POST /api/_site/events，JSON 体 { type, path, ts, style?, format? }
-//   type: 'page_view' | 'copy' | 'download'；path: location.pathname；ts: ISO 8601 时间戳。
+// 契约: POST /api/_site/events，JSON 体 { type, path, ts, style?, format?, where? }
+//   type: 'page_view' | 'copy' | 'download' | 'save' | 'signup_prompt'；path: location.pathname；ts: ISO 8601 时间戳。
+//   save / signup_prompt（保存换注册漏斗）: 保存动作与注册提示展示/提交时由保存按钮与提示代码
+//   调用 window.siteEvents.track(...) 触发，走同一通道；where 为短代码（如 'tool' / 'gallery' /
+//   'saved_shelf'），描述动作发生处，绝不携带访客输入或邮箱。
 // 验收红线:
 //   - 上报失败完全静默（try/catch + promise catch），永不影响复制/下载主功能；
 //   - 零 DOM 写入、零布局/样式改动——只做只读事件委托，不建任何 UI；
@@ -17,17 +20,19 @@ interface Window {
 (function () {
   'use strict';
 
-  type EventType = 'page_view' | 'copy' | 'download';
+  type EventType = 'page_view' | 'copy' | 'download' | 'save' | 'signup_prompt';
   interface EventBody {
     type: EventType;
     path: string;
     ts: string;
     style?: string;
     format?: string;
+    where?: string;
   }
   interface TrackDetail {
     style?: string;
     format?: string;
+    where?: string;
   }
   interface SiteEventsApi {
     track: (type: EventType, detail?: TrackDetail) => void;
@@ -45,6 +50,7 @@ interface Window {
     var b: EventBody = { type: type, path: location.pathname, ts: new Date().toISOString() };
     if (detail && detail.style) b.style = detail.style;
     if (detail && detail.format) b.format = detail.format;
+    if (detail && detail.where) b.where = detail.where;
     return b;
   }
 
@@ -115,7 +121,14 @@ interface Window {
     } catch (_e) { /* 委托钩子自身异常也不得影响页面 */ }
   });
 
-  w.siteEvents = { track: track, pageView: pageView };
+  w.siteEvents = {
+    track: track,
+    pageView: pageView,
+    // 保存换注册漏斗便捷入口：保存成功后 track('save', { style, where: 'tool' })，
+    // 注册提示展示/提交后 track('signup_prompt', { where: 'saved_shelf' })。
+    save: function (detail?: TrackDetail): void { track('save', detail); },
+    signupPrompt: function (detail?: TrackDetail): void { track('signup_prompt', detail); },
+  };
 
   // 自举: 页面加载即上报一条 page_view（含路径与时间戳，契约见文件头）。
   pageView();
