@@ -123,7 +123,11 @@ export default function FineLineTattooLetteringPage() {
             error in both sizing and aftercare. A design that looks crisp on a
             screen can soften noticeably under the skin within a few years if
             the letters are too small or the strokes too fragile, so it pays to
-            check the wording at real size before your appointment.
+            check the wording at real size before your appointment. For the
+            opposite weight class, an{" "}
+            <a href="/old-english-tattoo-lettering">old english lettering tattoo</a>{" "}
+            sets the same wording in dense blackletter strokes that stay crisp
+            where fine hairlines blur.
           </p>
         </section>
 
@@ -151,8 +155,8 @@ export default function FineLineTattooLetteringPage() {
             Wrist, collarbone, ribs and forearm are the classic placements for
             fine line lettering, and each has a different comfortable width and
             height for a line of text. Before booking, measure the space and
-            check your wording at real dimensions — a
-            <a href="/tattoo-size-chart/wrist"> wrist tattoo size</a> chart is
+            check your wording at real dimensions — a{" "}
+            <a href="/tattoo-size-chart/wrist">wrist tattoo size chart</a> is
             an easy way to translate your preview into the actual millimeters
             you will wear, so the design is neither cramped nor lost on the skin.
           </p>
