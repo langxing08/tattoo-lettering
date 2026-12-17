@@ -41,7 +41,15 @@
 // build-repair（task_preview_repair_chganalytics5ab4d89d_1）：上一轮补丁把本函数的新旧两版
 // 实现交错写入本文件，产生未闭合的字符串字面量与重复声明，wrangler 无法打包。本版恢复为
 // 单一实现：六域放行 + 对应指令（缺省回退 default-src）内整 token 匹配，行为契约同上。
+//
+// signup-endpoint（task_29c111c3e74c4266946f，「保存换注册漏斗」第 2 步）：入口链新增
+// /api/_site/signup 精确分流（先于任何静态资源 fallback），挂载
+// functions/api/_site/signup/index.js——轻量邮箱注册引导提交端点：接收邮箱 → 基础格式
+// 校验 → 每访客限流 → 写既有 D1 site_settings（key = 'signup:' + 规范化邮箱，一行一邮箱，
+// 幂等），返回 JSON 成功/失败态；env 透传（DB / RATELIMIT 均为既有 binding，wrangler.toml
+// 零改动），注册引导绝不阻断免费预览与下载。events 分流与其余全部请求的既有行为逐字不变。
 import siteEvents from './_site/events/index.js';
+import siteSignup from './_site/signup/index.js';
 import legacyWorker from '../../worker/worker.js';
 
 export default {
@@ -50,6 +58,12 @@ export default {
     // events 分支必须先于任何静态资源 fallback；env 必须透传（D1 绑定按 wrangler.toml 生效）
     if (pathname === '/api/_site/events') {
       return siteEvents.fetch(request, env, ctx);
+    }
+    // signup 分流（task_29c111c3e74c4266946f）：同款精确匹配 + env 透传（DB/RATELIMIT 既有
+    // binding），位于 events 分流之后、任何静态资源 fallback 之前。其余请求照旧逐字委托
+    // 既有 worker，行为零差异。
+    if (pathname === '/api/_site/signup') {
+      return siteSignup.fetch(request, env, ctx);
     }
     // 其余请求照旧走既有分发：静态命中 ASSETS、未命中 404-page、其他 /api/* 兜底 JSON 404；
     // 返回前做 clarity CSP 归一（响应无 CSP 或已放行时原样返回，零行为差异）
