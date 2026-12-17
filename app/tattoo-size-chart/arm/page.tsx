@@ -138,7 +138,17 @@ export default function Page() {
             <a href="/tattoo-design-generator/">tattoo design generator</a> and tape it on before
             you book.
           </li>
-          <li>Browse more <a href="/lettering-styles/">lettering styles</a> with examples for every family.</li>
+          <li>Browse more <a href="/lettering-styles/">tattoo lettering styles</a> with examples for every family.</li>
+          <li>
+            Planning delicate script? The{" "}
+            <a href="/fine-line-tattoo-lettering">fine line tattoo lettering</a>{" "}
+            guide shows which hairline wording survives at real arm sizes.
+          </li>
+          <li>
+            Prefer bold statement caps? The{" "}
+            <a href="/old-english-tattoo-lettering">old english tattoo lettering</a>{" "}
+            guide covers blackletter sizing on flat arm placements.
+          </li>
           <li>Pick characters from the <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a>.</li>
           <li>Need plain-text fonts too? Try the <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a>.</li>
           <li>
