@@ -7,6 +7,8 @@
 // this page: pricing, if ever shown, is rendered from the site's plan contract,
 // never hardcoded here.
 
+import FavoritesEntry from "../../src/components/FavoritesEntry";
+
 export const metadata = {
   title: 'Tattoo Writing Systems — When to Use Each Script, How to Verify It',
   description:
@@ -133,6 +135,8 @@ export default function Page() {
           characters in a real tattoo font.
         </p>
       </header>
+
+      <FavoritesEntry />
 
       <article className='ws-article'>
         <h2>What the tattoo writing systems on this site actually do</h2>

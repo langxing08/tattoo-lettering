@@ -7,6 +7,7 @@
 // lib/site-config.json carries no paid-catalog pricing today, so nothing is
 // rendered rather than a hardcoded number.
 import TattooDesignGenerator from "../components/tattoo-design-generator/TattooDesignGenerator";
+import FavoritesEntry from "../../src/components/FavoritesEntry";
 
 export const metadata = {
   title: "Tattoo Lettering Generator — Type Your Name, Preview Real Tattoo Fonts",
@@ -77,6 +78,8 @@ export default function Page() {
       <section id="lettering-generator" className="home-tool" aria-label="Tattoo lettering generator">
         <TattooDesignGenerator />
       </section>
+
+      <FavoritesEntry />
 
       <article className="home-article">
         {/* ② Three steps to set your name */}
