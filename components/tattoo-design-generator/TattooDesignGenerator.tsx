@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getSavedDesigns, saveDesign } from "../../src/lib/saved-designs";
 
 type FontOption = {
   id: string;
@@ -21,9 +22,10 @@ type StylePreset = {
 
 // Every entry points at an existing single-file woff2 already shipped under
 // /fonts on this site — the generator reuses the site's font assets and adds
-// no new downloads. Its only event surface is the funnel's "use" step
+// no new downloads. Its event surfaces are the funnel's "use" step
 // (strat-2026-12-11-fbf21bec), reported once per page load through the
-// existing /api/_site/events Worker channel — see the event helper block below.
+// existing /api/_site/events Worker channel, plus the save funnel's
+// "save" / "signup_prompt" pair (保存换注册漏斗) — see the event helper blocks below.
 const FONTS: FontOption[] = [
   { id: "Alex Brush", label: "Alex Brush", file: "/fonts/AlexBrush-400-normal.woff2", weight: 400, category: "Script" },
   { id: "Allura", label: "Allura", file: "/fonts/Allura-400-normal.woff2", weight: 400, category: "Script" },
@@ -196,6 +198,55 @@ async function postUseEvent(body: string): Promise<{ ok: boolean; reason: string
   }
 }
 
+// --- Funnel events "save" / "signup_prompt" (保存换注册漏斗 第 2 步) — reported
+// through the site's existing channel: window.siteEvents (bootstrapped on
+// every page by src/lib/site-events.ts) first, then a direct POST to the same
+// /api/_site/events endpoint with that file's body contract as a fallback, so
+// the step still records if the instrumentation script missed this page load.
+// Same silence rules as postUseEvent: failures never touch the free
+// copy/PNG/SVG flows, and bodies stay short scalars — never the visitor's
+// typed text or email.
+type SiteEventsApi = {
+  track: (type: "save" | "signup_prompt", detail?: { style?: string; where?: string }) => void;
+};
+
+function trackFunnelEvent(
+  type: "save" | "signup_prompt",
+  detail: { style?: string; where: string }
+): void {
+  const win = shipsiteWindow() as (SiteWindow & { siteEvents?: SiteEventsApi }) | null;
+  const api = win?.siteEvents;
+  if (api && typeof api.track === "function") {
+    try {
+      api.track(type, { style: detail.style, where: detail.where });
+      return;
+    } catch {
+      // fall through to the direct post below
+    }
+  }
+  if (typeof fetch !== "function") return;
+  try {
+    const body: Record<string, unknown> = {
+      type,
+      path: win?.location.pathname ?? "",
+      ts: new Date().toISOString(),
+      where: detail.where,
+    };
+    if (detail.style) body.style = detail.style;
+    void fetch(EVENTS_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      keepalive: true,
+      credentials: "omit",
+    }).catch(() => {
+      // 上报失败完全静默 — the free flows are never affected
+    });
+  } catch {
+    // ignore
+  }
+}
+
 const componentCss = `
 .tdg-root{display:grid;gap:18px}
 .tdg-panel{border:1px solid #d9d2c0;border-radius:12px;background:#fffdf6;padding:18px}
@@ -217,6 +268,15 @@ const componentCss = `
 .tdg-btn:hover{opacity:.9}
 .tdg-status,.tdg-hint{font-size:13px;color:#6b6455;margin:0}
 .tdg-notice{font-size:14px;color:#2c5a2e;min-height:20px;margin:0}
+.tdg-btn-save{background:#2c5a2e;border-color:#2c5a2e}
+.tdg-saved-count{font-size:13px;color:#6b6455;margin:0}
+.tdg-signup{border:1px solid #d9d2c0;border-radius:10px;background:#f6efdd;padding:14px;display:grid;gap:10px}
+.tdg-signup-title{margin:0;font-size:14px;font-weight:600;color:#1c1a16}
+.tdg-signup-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tdg-signup-label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b6455}
+.tdg-signup-input{flex:1 1 220px;min-width:0;padding:9px 12px;border:1px solid #c9c2b0;border-radius:8px;font-size:15px;color:#1c1a16;background:#fff}
+.tdg-signup-note{margin:0;font-size:12px;color:#8a8271}
+.tdg-signup-close{border:none;background:none;color:#6b6455;font-size:13px;cursor:pointer;text-decoration:underline;padding:4px}
 `;
 
 export default function TattooDesignGenerator() {
@@ -307,6 +367,69 @@ export default function TattooDesignGenerator() {
     window.addEventListener("pagehide", onPageHide);
     return () => window.removeEventListener("pagehide", onPageHide);
   }, []);
+
+  // --- 保存换注册漏斗 (change 第 2 步): local save for 7 days with no account,
+  // plus one lightweight, closable email prompt explaining that registering
+  // keeps designs forever. Saving never blocks the free flows: the copy/PNG/SVG
+  // handlers above are untouched, storage failures degrade to a status line,
+  // and every analytics post is silent (trackFunnelEvent).
+  const [savedCount, setSavedCount] = useState(0);
+  const [saveState, setSaveState] = useState<"idle" | "saved">("idle");
+  const [signupStatus, setSignupStatus] = useState<"idle" | "open" | "done" | "dismissed">("idle");
+  const [signupEmail, setSignupEmail] = useState("");
+
+  // 已保存态反馈: read the shelf count once on mount (SSR-safe: the lib returns
+  // [] without window) and refresh it after each successful save.
+  useEffect(() => {
+    setSavedCount(getSavedDesigns().length);
+  }, []);
+
+  // Editing the design invalidates the "Saved" label so the button always
+  // reflects the preview currently on screen.
+  useEffect(() => {
+    setSaveState("idle");
+  }, [text, styleId, fontId, ink, bg, size]);
+
+  function handleSaveDesign() {
+    markToolUsed("save");
+    const saved = saveDesign({
+      text: displayText,
+      font: font.id,
+      style: styleId,
+      params: { ink, bg, size, weight: font.weight },
+    });
+    if (!saved) {
+      setNotice("Could not save in this browser (storage blocked) — copy and downloads still work.");
+      return;
+    }
+    setSaveState("saved");
+    setSavedCount(getSavedDesigns().length);
+    trackFunnelEvent("save", { style: styleId, where: "tool" });
+    // 轻量注册提示: opens once per page load; “Not now” or a submit stops the
+    // nag for the rest of the session. The signup_prompt impression is
+    // reported once, on this first open (site-events.ts contract).
+    if (signupStatus === "idle") {
+      setSignupStatus("open");
+      trackFunnelEvent("signup_prompt", { where: "tool" });
+    }
+  }
+
+  function handleSignupSubmit() {
+    // No account backend exists in this snapshot yet: the submit completes
+    // locally, keeping the address on this device only (never posted, never
+    // tracked), so the prompt stays honest until the registration task wires
+    // a real endpoint. Copy/PNG/SVG remain untouched by any of this.
+    try {
+      window.localStorage.setItem("tlg:signup-email", signupEmail.trim());
+    } catch {
+      // storage blocked — the prompt still completes
+    }
+    setSignupStatus("done");
+  }
+
+  function dismissSignup() {
+    setSignupStatus("dismissed");
+  }
 
   const preset = useMemo(() => STYLES.find((s) => s.id === styleId) ?? STYLES[0], [styleId]);
   const font = useMemo(() => FONTS.find((f) => f.id === fontId) ?? FONTS[0], [fontId]);
@@ -625,8 +748,56 @@ export default function TattooDesignGenerator() {
         <button type="button" className="tdg-btn tdg-btn-secondary" onClick={handleExportSvg}>
           Download SVG
         </button>
+        <button type="button" className="tdg-btn tdg-btn-save" onClick={handleSaveDesign}>
+          {saveState === "saved" ? "Saved ✓ 7 days" : "Save design"}
+        </button>
       </div>
       <p className="tdg-notice" aria-live="polite">{notice}</p>
+      <p className="tdg-saved-count" aria-live="polite">
+        {savedCount > 0
+          ? `${savedCount} design${savedCount === 1 ? "" : "s"} saved in this browser for 7 days — they stay on your shelf between visits.`
+          : "Nothing saved yet — “Save design” keeps this preview for 7 days, no account needed."}
+      </p>
+      {signupStatus === "open" && (
+        <section className="tdg-signup" aria-label="Keep saved designs forever">
+          <p className="tdg-signup-title">
+            Saved for 7 days in this browser — no account needed. Register with just an email to
+            keep your designs permanently, free.
+          </p>
+          <form
+            className="tdg-signup-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleSignupSubmit();
+            }}
+          >
+            <label className="tdg-signup-label" htmlFor="tdg-signup-email">Email</label>
+            <input
+              id="tdg-signup-email"
+              className="tdg-signup-input"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={signupEmail}
+              onChange={(event) => setSignupEmail(event.target.value)}
+            />
+            <button type="submit" className="tdg-btn tdg-btn-save">Keep my designs forever</button>
+            <button type="button" className="tdg-signup-close" onClick={dismissSignup}>
+              Not now
+            </button>
+          </form>
+          <p className="tdg-signup-note">
+            Registration never blocks copying or downloads — those stay free for everyone.
+          </p>
+        </section>
+      )}
+      {signupStatus === "done" && (
+        <p className="tdg-saved-count" aria-live="polite">
+          Thanks — your email is kept on this device only. Until free accounts open, this design
+          stays saved in this browser for 7 days.
+        </p>
+      )}
       <p className="tdg-hint">
         {preset.hint} Long words auto-shrink to fit the canvas; exports match the preview on a
         1200×450 canvas, with PNG saved at double resolution.
