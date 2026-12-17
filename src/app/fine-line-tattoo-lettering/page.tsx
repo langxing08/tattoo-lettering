@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import SiteFooter from "../../components/SiteFooter";
+import FavoritesEntry from "../../components/FavoritesEntry";
 
 export const metadata: Metadata = {
   title: "Fine Line Tattoo Lettering: Thin Script Fonts, Sizing & Artist Prep",
@@ -108,6 +109,8 @@ export default function FineLineTattooLetteringPage() {
           </p>
           <p style={updatedStyle}>Last updated: December 16, 2026</p>
         </header>
+
+        <FavoritesEntry />
 
         <section>
           <h2 style={h2Style}>What Is Fine Line Tattoo Lettering?</h2>
