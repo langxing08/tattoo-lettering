@@ -158,7 +158,11 @@ export default function FineLineTattooLetteringPage() {
             check your wording at real dimensions — a{" "}
             <a href="/tattoo-size-chart/wrist">wrist tattoo size chart</a> is
             an easy way to translate your preview into the actual millimeters
-            you will wear, so the design is neither cramped nor lost on the skin.
+            you will wear, so the design is neither cramped nor lost on the
+            skin. For forearm and upper-arm wording, the{" "}
+            <a href="/tattoo-size-chart/arm">fine line arm tattoo lettering</a>{" "}
+            size chart gives the width and height ranges for words, phrases and
+            wraps on the arm.
           </p>
           <p style={pStyle}>
             As a working rule, keep fine line letters at least half an inch

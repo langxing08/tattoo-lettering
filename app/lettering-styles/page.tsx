@@ -105,6 +105,9 @@ export default function Page() {
             Need plain-text fonts too? Try the{" "}
             <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a>.
           </li>
+          <li>
+            Sizing the placement? The <a href="/tattoo-size-chart/arm">arm tattoo lettering size chart</a> gives forearm and upper-arm width and height ranges for your wording.
+          </li>
         </ul>
       </article>
 
