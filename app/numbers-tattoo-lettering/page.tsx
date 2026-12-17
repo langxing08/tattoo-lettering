@@ -7,6 +7,8 @@
 // site's own renderer -> copy or download PNG. No prices, paywalls or upgrade
 // prompts are rendered on this page; the preview and export guidance point at
 // the site's own free, browser-based generator pages.
+import FavoritesEntry from "../../src/components/FavoritesEntry";
+
 export const metadata = {
   title: "Numbers Tattoo Lettering — Number Tattoo Font Generator for Dates & Roman Numerals",
   description:
@@ -70,6 +72,8 @@ export default function Page() {
           Preview your numbers in 20+ fonts
         </a>
       </header>
+
+      <FavoritesEntry />
 
       <article className="ntl-article">
         <h2>How to choose a font for a number tattoo</h2>

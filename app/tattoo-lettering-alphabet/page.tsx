@@ -6,6 +6,7 @@
 // The 易混淆字母 and 上墨前测试 sections and the page FAQ are retained verbatim;
 // the FAQ does not duplicate the homepage. No pricing copy on this page.
 import { FONTS } from "../../src/fonts.js";
+import FavoritesEntry from "../../src/components/FavoritesEntry";
 
 export const metadata = {
   title: "Tattoo Lettering Alphabet — Cursive, Old English & Fine Line A to Z",
@@ -190,6 +191,8 @@ export default function Page() {
           confused, and test your exact wording before it becomes permanent.
         </p>
       </header>
+
+      <FavoritesEntry />
 
       <article className="tla-article">
         <h2>What a tattoo lettering alphabet shows</h2>

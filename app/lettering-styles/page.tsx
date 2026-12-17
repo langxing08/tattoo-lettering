@@ -2,6 +2,8 @@
 // families. Change 增长·12-11 adds the "Keep exploring" link module so this
 // page passes internal links to the two new pages (/tattoo-design-generator
 // and /tattoo-design-font-generator). No analytics or event surface involved.
+import FavoritesEntry from "../../src/components/FavoritesEntry";
+
 export const metadata = {
   title: "Tattoo Lettering Styles — Script, Old English, Serif, Typewriter & More",
   description:
@@ -35,6 +37,8 @@ export default function Page() {
           the appointment.
         </p>
       </header>
+
+      <FavoritesEntry />
 
       <article className="tls-article">
         <h2>Script and fine cursive</h2>
