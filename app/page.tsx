@@ -143,6 +143,13 @@ export default function Page() {
           placement before you commit.
         </p>
         <p>
+          Drawing on West-coast single-needle tradition? The{" "}
+          <a href="/chicano-tattoo-lettering">chicano tattoo lettering</a> guide
+          covers the classic flowing script families, while{" "}
+          <a href="/celtic-tattoo-lettering">celtic tattoo lettering</a> shows
+          how knotwork-inspired letterforms carry names and short phrases.
+        </p>
+        <p>
           Want ornate swashes and flourishes instead? The{" "}
           <a href="/calligraphy-tattoo-lettering">calligraphy tattoo lettering</a>{" "}
           page pairs nib-style fonts with placement advice, and if you are
