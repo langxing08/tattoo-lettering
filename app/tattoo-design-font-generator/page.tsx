@@ -118,6 +118,12 @@ export default function Page() {
           <li>Browse more <a href="/lettering-styles/">lettering styles</a> with examples for every family.</li>
           <li>Pick characters from the <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a>.</li>
           <li>Need plain-text fonts too? Try the <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a>.</li>
+          <li>
+            Budgeting the appointment? The <a href="/tattoo-price-calculator">tattoo price calculator</a> estimates what your finished lettering will cost at the shop.
+          </li>
+          <li>
+            Comparing tools? See the <a href="/alternatives/tat-ink-ai">TattooLetter Generator vs tat.ink</a> and <a href="/alternatives/blackink-ai">TattooLetter.site vs BlackInk AI</a> comparisons.
+          </li>
         </ul>
       </article>
 
