@@ -133,7 +133,12 @@ export default function FineLineTattooLetteringPage() {
             where fine hairlines blur. For a style with more swing, the{" "}
             <a href="/chicano-tattoo-lettering">chicano tattoo lettering</a> guide
             traces the West-coast script traditions that fine line work often
-            borrows from.
+            borrows from. For ornate nib-style flourishes, the{" "}
+            <a href="/calligraphy-tattoo-lettering">calligraphy tattoo lettering</a>{" "}
+            guide pairs swash-heavy scripts with placement advice, while the{" "}
+            <a href="/cursive-tattoo-lettering">cursive tattoo lettering</a> guide
+            compares connected script cuts that keep name tattoos legible at
+            real placement sizes.
           </p>
         </section>
 
