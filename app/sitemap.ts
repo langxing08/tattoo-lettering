@@ -1,9 +1,11 @@
 // Sitemap generation (app-router convention): the array returned by the default
 // export is served at /sitemap.xml. Change 增长·12-11 adds the two new pages —
 // /tattoo-design-generator and /tattoo-design-font-generator — so both are
-// discoverable alongside the existing routes. URLs are absolute and match the
-// canonical paths declared in each page metadata (no trailing slash). This file
-// touches no analytics or event surface.
+// discoverable alongside the existing routes. Change 竞品·12-18 adds the three
+// competitor-learning pages — /alternatives/tat-ink-ai, /alternatives/blackink-ai
+// and /tattoo-price-calculator — so they are discoverable too. URLs are absolute
+// and match the canonical paths declared in each page metadata (no trailing
+// slash). This file touches no analytics or event surface.
 const BASE_URL = "https://tattooletter.site";
 
 type SitemapEntry = {
@@ -21,6 +23,9 @@ const ROUTES: { path: string; priority: number }[] = [
   { path: "/lettering-styles", priority: 0.8 },
   { path: "/tattoo-lettering-alphabet", priority: 0.8 },
   { path: "/fine-line-tattoo-lettering", priority: 0.8 },
+  { path: "/tattoo-price-calculator", priority: 0.7 },
+  { path: "/alternatives/tat-ink-ai", priority: 0.7 },
+  { path: "/alternatives/blackink-ai", priority: 0.7 },
 ];
 
 export default function sitemap(): SitemapEntry[] {
