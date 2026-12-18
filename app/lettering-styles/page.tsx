@@ -1,7 +1,10 @@
 // Lettering styles — reference page comparing the major tattoo lettering
 // families. Change 增长·12-11 adds the "Keep exploring" link module so this
 // page passes internal links to the two new pages (/tattoo-design-generator
-// and /tattoo-design-font-generator). No analytics or event surface involved.
+// and /tattoo-design-font-generator). Change 竞品·12-18 extends the same module
+// with the tattoo price calculator and the tat.ink / BlackInk AI comparison
+// pages so the new pages are reachable from this tool page. No analytics or
+// event surface involved.
 import FavoritesEntry from "../../src/components/FavoritesEntry";
 
 export const metadata = {
@@ -111,6 +114,12 @@ export default function Page() {
           </li>
           <li>
             Sizing the placement? The <a href="/tattoo-size-chart/arm">arm tattoo lettering size chart</a> gives forearm and upper-arm width and height ranges for your wording.
+          </li>
+          <li>
+            Budgeting the appointment? The <a href="/tattoo-price-calculator">tattoo price calculator</a> estimates what your lettering will cost by size, placement, complexity and artist rate.
+          </li>
+          <li>
+            Comparing tools? Read the <a href="/alternatives/tat-ink-ai">TattooLetter Generator vs tat.ink</a> and <a href="/alternatives/blackink-ai">TattooLetter.site vs BlackInk AI</a> comparisons — free tier, sign-up wall and exports side by side.
           </li>
         </ul>
       </article>
