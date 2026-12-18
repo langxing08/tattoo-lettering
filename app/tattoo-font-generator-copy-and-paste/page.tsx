@@ -1,4 +1,6 @@
-// Tattoo font generator (copy and paste) — expanded for strat-2026-12-14-80d263d8
+// Tattoo font generator (copy and paste) — copy refreshed for strat-2026-12-18-9ed3566c
+// (short hint right after the H1, FAQ rebuilt with questions that do not overlap the
+// homepage FAQ). Prior expansion: strat-2026-12-14-80d263d8.
 // (on base 2468da60fdc1). The copy-paste tool lives on this page: the visitor
 // types a word once, sees it rendered as fancy unicode characters in eight
 // styles by the same src/unicode-map.js the SSG build uses for the
@@ -85,14 +87,16 @@ export default function Page() {
       <header className="tfc-hero">
         <h1>Tattoo Font Generator — Copy and Paste</h1>
         <p>
-          What you copy here is text, not a tattoo draft. Type a name, date or
-          phrase once and this page renders it in fancy unicode letters you can
-          copy with one tap — script, blackletter, italic and bold in the same
-          scroll. The style lives in the characters themselves, so the result
-          pastes into notes, bios and messages like ordinary words; it is not an
-          image, not a stencil and not a printable design. When the wording is
-          settled, the main generator that exports the real ink-ready file is
-          one click away at the bottom of this page.
+          Type a name, date or phrase once — copy it instantly as fancy unicode
+          text in eight tattoo styles, script to blackletter to bold.
+        </p>
+        <p>
+          What you copy here is text, not a tattoo draft. The style lives in
+          the characters themselves, so the result pastes into notes, bios and
+          messages like ordinary words — it is not an image, not a stencil and
+          not a printable design. When the wording is settled, the main
+          generator that exports the real ink-ready file is one click away at
+          the bottom of this page.
         </p>
         <p className="tfc-hero-cta">
           <a className="tfc-button" href="#tfc-tool">Type your text and copy a style</a>
@@ -297,48 +301,56 @@ export default function Page() {
 
         <h2>FAQ</h2>
         <div className="tfc-faq">
-          <h3>Is the copy-and-paste tool free to use?</h3>
+          <h3>Can I copy more than one style for the same wording?</h3>
           <p>
-            Yes. Everything on this page — typing, watching the styles redraw
-            and the one-tap copy buttons — runs free in your browser, with no
-            account and no cap on how many wordings you try.
+            Yes — that is the point of the rows above. Tap Copy beside each
+            style you like and paste them one under the other in your notes;
+            comparing bold script against bold fraktur of the same wording side
+            by side is the fastest way to pick a direction before you commit.
           </p>
-          <h3>Where can I paste the styled text?</h3>
+          <h3>Why does the input stop at 30 characters?</h3>
           <p>
-            Anywhere plain text is accepted: phone notes, Instagram and TikTok
-            bios, direct messages, WhatsApp chats and comment drafts. It is
-            ordinary text, so it travels wherever you would type normally.
+            Thirty characters is the sweet spot for a tattoo line — a name, a
+            date or a short phrase. Longer wording stops reading clearly at
+            real placement sizes, and the cap keeps every style row legible as
+            you type.
           </p>
-          <h3>Does copying change my spelling or letter count?</h3>
+          <h3>Do spaces, capitals and punctuation survive the copy?</h3>
           <p>
-            No. Each character maps one-to-one onto its styled counterpart, so
-            the word keeps its exact length and order. Only some punctuation
-            is upgraded — a straight apostrophe becomes a typographic one and
-            a plain dash becomes an en dash.
+            Yes. Uppercase and lowercase keep their case, spaces pass through
+            untouched, and only a little punctuation is dressed up — a straight
+            apostrophe becomes the curly ’ and a plain dash becomes an en dash.
+            The spelling and letter count never change.
           </p>
-          <h3>Which styles should I use for a date or coordinates?</h3>
+          <h3>Will the styled text look the same everywhere I paste it?</h3>
           <p>
-            Bold and sans bold italic, because those are the styles whose
-            character sets include digits. Render the numbers at the size you
-            plan to wear and check that the digits keep even width — that is
-            what keeps a date legible on a finger or wrist.
+            Almost everywhere, with a caveat: each device draws the characters
+            with its own fonts, so heavier styles keep their shape nearly
+            everywhere while thinner ones can lose a little weight. Paste a
+            sample into the actual app you are heading for before you rely on
+            it.
           </p>
-          <h3>Why does the same style look slightly different on my friend's phone?</h3>
+          <h3>Is anything I type stored or uploaded?</h3>
           <p>
-            Because styled text is rendered by each device's own fonts. Heavier
-            styles keep their shape almost everywhere; thinner styles can pick
-            up weight differences between platforms. If consistency matters,
-            that is another reason to export a design file for anything
-            permanent.
+            No. Everything runs in your browser — nothing is uploaded, nothing
+            is stored, and the text you copy is exactly the characters you saw
+            rendered on the page.
           </p>
-          <h3>How is this page different from the tattoo design font generator guide?</h3>
+          <h3>Can I turn the copied text into the actual tattoo file?</h3>
           <p>
-            This page is the copy-and-paste workflow: choose a style, render
-            your wording, copy the text, then export for real ink. The{" "}
-            <a href="/tattoo-design-font-generator/">tattoo design font
-            generator</a> guide is the method behind it — readability at real
-            size, stroke weight, spacing and placement fit, compared style by
-            style.
+            Not on its own. Copied text carries no true curves, stroke weight
+            or spacing, so no shop can print it as a stencil. Once the wording
+            and style are settled, the{" "}
+            <a href="/tattoo-design-generator/">tattoo design generator</a>{" "}
+            turns the same wording into an ink-ready PNG or SVG your artist can
+            trace.
+          </p>
+          <h3>Which copy-paste styles carry numbers for a date?</h3>
+          <p>
+            Bold and sans bold italic — they are the two families whose
+            character sets include digits, which is why dates and coordinates
+            read cleanly in those rows. Keep the digits at even width and the
+            date stays legible on a finger or wrist.
           </p>
         </div>
 
