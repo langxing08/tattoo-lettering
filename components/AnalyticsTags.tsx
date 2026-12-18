@@ -5,8 +5,11 @@
 // is injected client-side in one useEffect that runs only on production
 // builds (NEXT_PUBLIC_BUILD_ENV=production); preview and dev builds inject
 // nothing. All five vendor ids (GA4, Clarity, GTM, Cloudflare Web Analytics,
-// Plausible) are read from the site's own settings file, key analyticsTags.
-// No id is ever written here. Each tag is appended to <head> with
+// Plausible) are read from the site's own settings file, key analyticsTags;
+// cf-fallback (task_cee5d7699e7e4a91af2f) keeps the same supplied public ids
+// hardcoded below as per-key fallbacks, so production loads every tag — the
+// Cloudflare beacon included — even when the settings file or a key is
+// unavailable. Each tag is appended to <head> with
 // document.createElement("script"), and each vendor bootstrap is ordinary
 // code in this effect, never script text:
 // - GA4: dataLayer/gtag bootstrap, then the gtag/js?id= source
@@ -39,6 +42,22 @@ type AnalyticsTagsConfig = {
   plausible?: PlausibleTags;
 };
 
+// cf-fallback (task_cee5d7699e7e4a91af2f): the supplied public ids, kept
+// hardcoded as per-key fallbacks — analyticsTags wins per key, these apply
+// only where the settings are absent — so every tag (the Cloudflare beacon
+// token fadbdceee84a4c308c80ef20fdd43e0d included) still loads on production.
+// No site_settings value is written anywhere.
+const FALLBACK_TAGS: AnalyticsTagsConfig = {
+  ga4: "G-KCZ3SLM5Q3",
+  clarity: "zm54q263kj",
+  cloudflare: "fadbdceee84a4c308c80ef20fdd43e0d",
+  gtm: "GTM-KZDHS3K9",
+  plausible: {
+    src: "https://plausible.shipsolo.io/js/script.js",
+    domain: "tattooletter.site",
+  },
+};
+
 function appendScript(
   src: string,
   attrs?: Record<string, string>,
@@ -65,9 +84,23 @@ export default function AnalyticsTags() {
     if (window.__analyticsTagsInjected) return; // one injection per page load
     window.__analyticsTagsInjected = true;
 
-    const tags = (siteConfig as { analyticsTags?: AnalyticsTagsConfig })
+    const configured = (siteConfig as { analyticsTags?: AnalyticsTagsConfig })
       .analyticsTags;
-    if (!tags) return;
+    // cf-fallback: configured value first, hardcoded fallback second — the
+    // tags resolve even when analyticsTags is absent or lacks a key, so every
+    // branch below (GA4 included) keeps its existing single initialization.
+    const tags: AnalyticsTagsConfig = {
+      ga4: configured?.ga4 || FALLBACK_TAGS.ga4,
+      clarity: configured?.clarity || FALLBACK_TAGS.clarity,
+      gtm: configured?.gtm || FALLBACK_TAGS.gtm,
+      cloudflare: configured?.cloudflare || FALLBACK_TAGS.cloudflare,
+      plausible: {
+        src: configured?.plausible?.src || FALLBACK_TAGS.plausible?.src,
+        domain:
+          configured?.plausible?.domain ||
+          FALLBACK_TAGS.plausible?.domain,
+      },
+    };
 
     // GA4: dataLayer/gtag bootstrap as ordinary code, then the gtag.js source.
     if (tags.ga4) {
