@@ -3,7 +3,10 @@
 // folded in. The generator component itself is untouched and embedded directly
 // under the hero so visitors type a name into the tool on the first screen.
 // Style words no longer carry body copy here — styles are link-only entries
-// pointing at the dedicated style pages. No price appears on this page:
+// pointing at the dedicated style pages. The hero states the free tier plainly
+// ("first design free, no sign-up") to match the alternatives/price-calculator
+// funnel, and those three pages are linked from the tools/resources block below.
+// No price appears on this page:
 // lib/site-config.json carries no paid-catalog pricing today, so nothing is
 // rendered rather than a hardcoded number.
 import TattooDesignGenerator from "../components/tattoo-design-generator/TattooDesignGenerator";
@@ -31,6 +34,7 @@ const pageCss = `
 .home-styles a{font-weight:700;color:#1c1a16;text-decoration:none}
 .home-styles a:hover{text-decoration:underline}
 .home-styles span{display:block;font-size:14px;color:#6b6455;margin-top:2px}
+.home-free-tier{margin:14px 0 0;padding:9px 14px;border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;display:inline-block;font-size:16px}
 .home-faq h3{font-size:17px;margin:20px 0 6px}
 .home-faq h3 a{color:#1c1a16}
 .back-tool{display:inline-block;margin-top:6px;padding:12px 20px;border-radius:10px;background:#1c1a16;color:#f7f3e8;font-weight:700;text-decoration:none}
@@ -72,6 +76,9 @@ export default function Page() {
         <p>
           Free and browser-based: type your name or word below and see it instantly in real tattoo
           fonts — the fastest way to design your name tattoo before you walk into the shop.
+        </p>
+        <p className="home-free-tier">
+          <strong>Your first design is free — no sign-up required.</strong>
         </p>
       </header>
 
@@ -162,6 +169,25 @@ export default function Page() {
           <a href="/tattoo-design-generator/">tattoo design generator</a> renders it
           in real tattoo fonts and exports a print-ready file your artist can trace.
         </p>
+        {/* Tools & resources: competitor comparisons + price calculator (竞品学习, 2026-12-18) */}
+        <h2>Compare tools and budget your name tattoo</h2>
+        <ul>
+          <li>
+            <a href="/alternatives/tat-ink-ai">Tattoo lettering generator vs tat.ink</a> — free
+            quota, sign-up wall and font guidance compared side by side; here the first design is
+            free and needs no registration.
+          </li>
+          <li>
+            <a href="/alternatives/blackink-ai">Tattoo lettering generator vs BlackInk AI</a> —
+            where BlackInk's credits and trial limits stop and the free, watermark-free lettering
+            export starts.
+          </li>
+          <li>
+            <a href="/tattoo-price-calculator">Tattoo price calculator</a> — estimate what your
+            finished lettering will cost at the shop from size, placement, complexity and artist
+            rate before you book.
+          </li>
+        </ul>
 
         {/* ⑤ Size and placement advice */}
         <h2>Size and placement advice for name tattoos</h2>
