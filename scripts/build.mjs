@@ -2956,6 +2956,400 @@ ${footer()}
   writeFileSync(tdfpJsPath, TDFP_SCRIPT);
 }
 
+// ===== 12-18 competitor comparisons + tattoo price calculator
+//      (chg_de1c44fb998e4bf2bc50 — static-build port) =====
+// These three routes shipped only as Next.js App Router files (app/**/page.tsx +
+// content/pages/*/content.ts) — a structure this pure-static build never renders,
+// so all three 404'd in production. They are re-landed here as bespoke build
+// blocks (12-11 growth-pages port precedent): the authored content.ts is loaded
+// at build time, the page.tsx markup, scoped CSS and the calculator estimator are
+// ported verbatim, and every page rides the standard page() shell — baseHead SEO
+// (title / meta description / trailing-slash canonical / OG + twitter cards),
+// GA4 gtag, Plausible, the CF beacon and Clarity + GTM (the static equivalents of
+// components/AnalyticsTags). Content-authored hrefs are normalized to the site's
+// trailing-slash canonical form via withSlash(). footer._isHome is still true at
+// this point in the script, so the fdisc FAQ link targets /#faq (these pages have
+// no local #faq anchor). No existing page's output changes.
+
+// Load a data-only content/pages/*/content.ts module at build time. Those files
+// are TypeScript, but their only TS-specific syntax is `export type X = { ... };`
+// alias blocks and `: SomeType` / `: SomeType[]` annotations on `export const` —
+// strip exactly those two shapes, then evaluate the remainder as an ES module via
+// a data: URL import (no temp files, no new dependencies). The tempered dot keeps
+// each removal inside its own declaration, and the post-check turns any future
+// over-eating into a loud build failure instead of silently missing exports.
+async function loadPageContent(relPath) {
+  const src = readFileSync(join(ROOT, relPath), 'utf8');
+  const js = src
+    .replace(/^[ \t]*export type \w+ = \{(?:(?!export)[\s\S])*?\};[ \t\r]*$/gm, '')
+    .replace(/^([ \t]*export const \w+): \w+(?:\[\])? =/gm, '$1 =');
+  if (!/^ *export const /m.test(js)) {
+    throw new Error('build: ' + relPath + ' lost all export const declarations during TS stripping — update loadPageContent for this file shape.');
+  }
+  try {
+    return await import('data:text/javascript;base64,' + Buffer.from(js, 'utf8').toString('base64'));
+  } catch (err) {
+    throw new Error('build: failed to evaluate ' + relPath + ' as JS after TS stripping (content files must stay data-only): ' + err.message);
+  }
+}
+
+// content-authored hrefs ("/tattoo-price-calculator") → trailing-slash canonical form
+const withSlash = p => (p === '/' || p.endsWith('/')) ? p : p + '/';
+
+// Scoped page CSS, verbatim from app/alternatives/{tat-ink-ai,blackink-ai}/page.tsx
+// (both pageCss blocks are identical). The trailing rule neutralizes this build's
+// global section{margin-top} — that rule does not exist in the standalone Next
+// layout the markup was authored against.
+const ALT_CSS = `
+.alt-page{max-width:880px;margin:0 auto;padding:36px 20px 64px;color:#1c1a16;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65}
+.alt-hero h1{font-size:38px;line-height:1.15;margin:0 0 12px}
+.alt-hero p{font-size:18px;color:#4c463a;margin:0}
+.alt-cta{display:inline-block;margin-top:18px;padding:12px 20px;border-radius:10px;background:#1c1a16;color:#f7f3e8;font-weight:700;text-decoration:none}
+.alt-cta:hover{opacity:.9}
+.alt-article h2{font-size:26px;margin:36px 0 10px;line-height:1.25}
+.alt-article h3{font-size:17px;margin:20px 0 6px}
+.alt-article p{margin:0 0 14px}
+.alt-article a{color:#6d4a1f}
+.alt-tablewrap{overflow-x:auto;margin:0 0 16px}
+.alt-table{width:100%;border-collapse:collapse;font-size:15px}
+.alt-table th,.alt-table td{border:1px solid #d9d2c0;padding:10px 12px;text-align:left;vertical-align:top}
+.alt-table thead th{background:#f3edda}
+.alt-table tbody th{background:#fffdf6;width:170px}
+.alt-point{border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;padding:14px 16px;margin:0 0 14px}
+.alt-point h3{margin:0 0 8px;font-size:17px}
+.alt-point p{margin:0 0 8px}
+.alt-point p:last-child{margin-bottom:0}
+.alt-links{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
+.alt-links li{border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;padding:12px 14px}
+.alt-links a{font-weight:700;color:#1c1a16;text-decoration:none}
+.alt-links a:hover{text-decoration:underline}
+.alt-links span{display:block;font-size:14px;color:#6b6455;margin-top:2px}
+.alt-outro{margin-top:36px}
+.alt-outro h2{font-size:26px;margin:0 0 10px;line-height:1.25}
+.alt-outro p{margin:0 0 14px}
+.alt-footer{margin-top:52px;border-top:1px solid #d9d2c0;padding-top:16px;font-size:14px;color:#6b6455}
+.alt-footer a{color:#6d4a1f}
+/* build-port: neutralize the site-wide section{margin-top} inside the article */
+.alt-article section{margin-top:0}
+`;
+
+// Scoped page CSS, verbatim from app/tattoo-price-calculator/page.tsx pageCss.
+const TPC_CSS = `
+.tpc-page{max-width:880px;margin:0 auto;padding:36px 20px 64px;color:#1c1a16;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65}
+.tpc-hero h1{font-size:38px;line-height:1.15;margin:0 0 12px}
+.tpc-hero p{font-size:18px;color:#4c463a;margin:0}
+.tpc-cta{display:inline-block;margin-top:18px;padding:14px 22px;border-radius:10px;background:#1c1a16;color:#f7f3e8;font-weight:700;font-size:17px;text-decoration:none}
+.tpc-cta:hover{opacity:.9}
+.tpc-article h2{font-size:26px;margin:36px 0 10px;line-height:1.25}
+.tpc-article h3{font-size:18px;margin:22px 0 6px;line-height:1.3}
+.tpc-article p{margin:0 0 14px}
+.tpc-article ul{margin:0 0 16px;padding-left:22px}
+.tpc-article li{margin:0 0 8px}
+.tpc-article a{color:#6d4a1f}
+.tpc-calc{margin:28px 0;padding:22px;border:1px solid #d9d2c0;border-radius:12px;background:#faf7ee}
+.tpc-calc h2{margin-top:0}
+.tpc-calc fieldset{border:1px solid #d9d2c0;border-radius:10px;margin:0 0 14px;padding:10px 14px 12px;background:#fffdf6}
+.tpc-calc legend{font-weight:700;padding:0 6px}
+.tpc-option{display:block;margin:6px 0;font-size:15px}
+.tpc-option input{margin-right:8px}
+.tpc-field-hint{font-size:13px;color:#6b6455;margin:4px 0 0}
+.tpc-submit{display:inline-block;margin-top:6px;padding:12px 20px;border-radius:10px;background:#1c1a16;color:#f7f3e8;font-weight:700;font-size:16px;border:none;cursor:pointer}
+.tpc-submit:hover{opacity:.9}
+.tpc-result{margin-top:18px;padding:16px;border-radius:10px;background:#fffdf6;border:1px solid #d9d2c0}
+.tpc-result h3{margin:0 0 8px}
+.tpc-range{font-size:30px;font-weight:800;margin:0 0 10px}
+.tpc-hint{font-size:14px;color:#6b6455;margin:0 0 10px}
+.tpc-note{font-size:13px;color:#6b6455;margin:0 0 6px}
+.tpc-disclaimer{font-size:12px;color:#8a8272;margin:0}
+.tpc-links{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
+.tpc-links li{border:1px solid #d9d2c0;border-radius:10px;background:#fffdf6;padding:12px 14px}
+.tpc-links a{font-weight:700;color:#1c1a16;text-decoration:none}
+.tpc-links a:hover{text-decoration:underline}
+.tpc-links span{display:block;font-size:14px;color:#6b6455;margin-top:2px}
+.tpc-footer{margin-top:52px;border-top:1px solid #d9d2c0;padding-top:16px;font-size:14px;color:#6b6455}
+.tpc-footer a{color:#6d4a1f}
+`;
+
+// Estimator, verbatim from app/tattoo-price-calculator/page.tsx calculatorScript:
+// billed hours per size band × placement/complexity multipliers × artist rate
+// bracket, floored at the shop minimum, rounded to the nearest $10. Contains no
+// &, < or > by design, so the body-inline <script> is byte-safe.
+const TPC_CALC_SCRIPT = `
+(function () {
+  var HOURS = { small: [0.5, 0.75], medium: [1, 1.75], large: [1.75, 2.75], wrap: [2.5, 4] };
+  var PLACE = { easy: 1, moderate: 1.1, hard: 1.25 };
+  var STYLE = { simple: 1, medium: 1.15, ornate: 1.3 };
+  var RATES = {
+    budget: { min: 80, lo: 100, hi: 150 },
+    standard: { min: 120, lo: 150, hi: 200 },
+    specialist: { min: 150, lo: 200, hi: 300 }
+  };
+  var root = document.getElementById("tpc-form");
+  var range = document.getElementById("tpc-range");
+  var hint = document.getElementById("tpc-hint");
+  if (!root) return;
+  function pick(name) {
+    var chosen = root.querySelector('input[name="' + name + '"]:checked');
+    return chosen ? chosen.value : "";
+  }
+  function usd(n) {
+    return "$" + Math.round(n / 10) * 10;
+  }
+  function estimate() {
+    var size = pick("size");
+    var place = pick("placement");
+    var style = pick("complexity");
+    var rate = pick("rate");
+    if (!size || !place || !style || !rate) {
+      range.textContent = "—";
+      hint.hidden = false;
+      return;
+    }
+    var hours = HOURS[size];
+    var mult = PLACE[place] * STYLE[style];
+    var r = RATES[rate];
+    var lo = Math.max(r.min, hours[0] * r.lo * mult);
+    var hi = Math.max(r.min, hours[1] * r.hi * mult);
+    range.textContent = usd(lo) + " – " + usd(hi);
+    hint.hidden = true;
+  }
+  root.addEventListener("change", estimate);
+  var button = document.getElementById("tpc-submit");
+  if (button) button.addEventListener("click", estimate);
+})();
+`;
+
+// --- /alternatives/tat-ink-ai/ (ports app/alternatives/tat-ink-ai/page.tsx) ---
+{
+  const P = await loadPageContent(join('content', 'pages', 'alternatives-tat-ink-ai', 'content.ts'));
+  // page.tsx EXTRA_LINKS: the tattoo price calculator completes the required
+  // cross-link set (互链 + 首页/字体页/价格计算器页).
+  const extraLinks = [
+    {
+      anchorText: 'tattoo price calculator',
+      href: '/tattoo-price-calculator/',
+      context: 'Estimate what the same lettering would cost at a tattoo shop — the price baseline any tool should be judged against.',
+    },
+  ];
+  const introParas = P.intro.paragraphs.map(t => `      <p>${esc(t)}</p>`).join('\n');
+  const colHead = P.comparisonTable.columns.map(c => `            <th scope="col">${esc(c)}</th>`).join('\n');
+  const tableRows = P.comparisonTable.rows.map(r =>
+    `            <tr><th scope="row">${esc(r.label)}</th><td>${esc(r.tatInk)}</td><td>${esc(r.ours)}</td></tr>`).join('\n');
+  const deepSections = P.sections.map(sec =>
+    `        <section>\n          <h2>${esc(sec.heading)}</h2>\n${sec.paragraphs.map(t => `          <p>${esc(t)}</p>`).join('\n')}\n        </section>`).join('\n');
+  const faqItems = P.faqs.map(f =>
+    `        <div>\n          <h3>${esc(f.question)}</h3>\n          <p>${esc(f.answer)}</p>\n        </div>`).join('\n');
+  const relatedLinks = [...P.internalLinks, ...extraLinks].map(l =>
+    `        <li><a href="${esc(withSlash(l.href))}">${esc(l.anchorText)}</a><span>${esc(l.context)}</span></li>`).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['TattooLetter Generator vs tat.ink', null]])}
+<main class="alt-page">
+  <header class="alt-hero">
+    <h1>${esc(P.hero.heading)}</h1>
+    <p>${esc(P.hero.subheading)}</p>
+    <a class="alt-cta" href="${esc(withSlash(P.hero.cta.href))}">${esc(P.hero.cta.label)}</a>
+  </header>
+  <article class="alt-article">
+    <h2>${esc(P.intro.heading)}</h2>
+${introParas}
+    <h2>${esc(P.comparisonHeading)}</h2>
+    <h3>${esc(P.comparisonTable.heading)}</h3>
+    <p>${esc(P.comparisonTable.intro)}</p>
+    <div class="alt-tablewrap">
+      <table class="alt-table">
+        <thead>
+          <tr>
+${colHead}
+          </tr>
+        </thead>
+        <tbody>
+${tableRows}
+        </tbody>
+      </table>
+    </div>
+${deepSections}
+    <h2>${esc(P.faqHeading)}</h2>
+${faqItems}
+    <h2>Related pages and tools</h2>
+    <ul class="alt-links">
+${relatedLinks}
+    </ul>
+  </article>
+  <section class="alt-outro">
+    <h2>${esc(P.outro.heading)}</h2>
+    <p>${esc(P.outro.body)}</p>
+    <a class="alt-cta" href="${esc(withSlash(P.outro.ctaHref))}">${esc(P.outro.ctaLabel)}</a>
+  </section>
+  <footer class="alt-footer">
+    Part of tattooletter.site — free tattoo lettering tools and references. <a href="/">Back to home</a>.
+  </footer>
+</main>
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('alternatives/tat-ink-ai/index.html', page({
+    head: baseHead({ title: P.meta.title, meta: P.meta.description, path: '/alternatives/tat-ink-ai/' }) + '\n' + gtag() + '\n<style>' + ALT_CSS + '</style>',
+    body,
+  }));
+}
+
+// --- /alternatives/blackink-ai/ (ports app/alternatives/blackink-ai/page.tsx) ---
+{
+  const P = await loadPageContent(join('content', 'pages', 'alternatives-blackink-ai', 'content.ts'));
+  // page.tsx EXTRA_LINKS: the companion tat.ink comparison + the font generator
+  // guide complete the required cross-link set (互链 + 首页/字体页/价格计算器页).
+  const extraLinks = [
+    {
+      anchorText: 'TattooLetter Generator vs tat.ink',
+      href: '/alternatives/tat-ink-ai/',
+      context: 'Companion comparison: the same side-by-side breakdown against tat.ink for readers weighing freemium lettering tools.',
+    },
+    {
+      anchorText: 'tattoo design font generator',
+      href: '/tattoo-design-font-generator/',
+      context: 'Dedicated guide page: how to choose between script, blackletter, serif and minimalist styles and judge readability at real tattoo size.',
+    },
+  ];
+  const paras = arr => arr.map(t => `      <p>${esc(t)}</p>`).join('\n');
+  const points = P.comparisonPoints.map(pt =>
+    `      <section class="alt-point">\n        <h3>${esc(pt.title)}</h3>\n        <p><strong>BlackInk AI:</strong> ${esc(pt.blackink)}</p>\n        <p><strong>tattooletter.site:</strong> ${esc(pt.ours)}</p>\n      </section>`).join('\n');
+  const faqItems = P.faqs.map(f =>
+    `        <div>\n          <h3>${esc(f.question)}</h3>\n          <p>${esc(f.answer)}</p>\n        </div>`).join('\n');
+  const relatedLinks = [...P.internalLinks, ...extraLinks].map(l =>
+    `        <li><a href="${esc(withSlash(l.href))}">${esc(l.anchorText)}</a><span>${esc(l.context)}</span></li>`).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['BlackInk AI Alternative', null]])}
+<main class="alt-page">
+  <header class="alt-hero">
+    <h1>${esc(P.hero.heading)}</h1>
+    <p>${esc(P.hero.subheading)}</p>
+    <a class="alt-cta" href="${esc(withSlash(P.hero.cta.href))}">${esc(P.hero.cta.label)}</a>
+  </header>
+  <article class="alt-article">
+    <h2>${esc(P.intro.heading)}</h2>
+${paras(P.intro.paragraphs)}
+    <h2>${esc(P.comparisonHeading)}</h2>
+${points}
+    <h2>${esc(P.whenBlackink.heading)}</h2>
+${paras(P.whenBlackink.paragraphs)}
+    <h2>${esc(P.freeTierSection.heading)}</h2>
+${paras(P.freeTierSection.paragraphs)}
+    <h2>${esc(P.faqHeading)}</h2>
+${faqItems}
+    <h2>Related pages and tools</h2>
+    <ul class="alt-links">
+${relatedLinks}
+    </ul>
+  </article>
+  <section class="alt-outro">
+    <h2>${esc(P.outro.heading)}</h2>
+    <p>${esc(P.outro.body)}</p>
+    <a class="alt-cta" href="${esc(withSlash(P.outro.ctaHref))}">${esc(P.outro.ctaLabel)}</a>
+  </section>
+  <footer class="alt-footer">
+    Part of tattooletter.site — free tattoo lettering tools and references. <a href="/">Back to home</a>.
+  </footer>
+</main>
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('alternatives/blackink-ai/index.html', page({
+    head: baseHead({ title: P.meta.title, meta: P.meta.description, path: '/alternatives/blackink-ai/' }) + '\n' + gtag() + '\n<style>' + ALT_CSS + '</style>',
+    body,
+  }));
+}
+
+// --- /tattoo-price-calculator/ (ports app/tattoo-price-calculator/page.tsx; the
+//     estimator ships inline below so the static artifact is fully interactive) ---
+{
+  const P = await loadPageContent(join('content', 'pages', 'tattoo-price-calculator', 'content.ts'));
+  const CALC_FIELDS = ['size', 'placement', 'complexity', 'rate'];
+  const fieldsets = CALC_FIELDS.map(key => {
+    const f = P.calculator.fields[key];
+    const opts = f.options.map(o =>
+      `            <label class="tpc-option"><input type="radio" name="${key}" value="${esc(o.value)}"> ${esc(o.label)}</label>`).join('\n');
+    return `          <fieldset class="tpc-field">
+            <legend>${esc(f.label)}</legend>
+${opts}
+            <p class="tpc-field-hint">${esc(f.hint)}</p>
+          </fieldset>`;
+  }).join('\n');
+  const introParas = P.intro.paragraphs.map(t => `          <p>${esc(t)}</p>`).join('\n');
+  const factorBlocks = P.priceFactors.map(factor =>
+    `          <div id="${esc(factor.id)}">\n            <h3>${esc(factor.heading)}</h3>\n${factor.paragraphs.map(t => `            <p>${esc(t)}</p>`).join('\n')}\n          </div>`).join('\n');
+  const creditParas = P.creditsSection.paragraphs.map(t => `          <p>${esc(t)}</p>`).join('\n');
+  const tpcLinks = P.internalLinks.map(l =>
+    `          <li><a href="${esc(withSlash(l.href))}">${esc(l.anchorText)}</a><span>${esc(l.context)}</span></li>`).join('\n');
+  const tpcFaqs = P.faqs.map(f =>
+    `          <div>\n            <h3>${esc(f.question)}</h3>\n            <p>${esc(f.answer)}</p>\n          </div>`).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Tattoo Price Calculator', null]])}
+<main class="tpc-page">
+  <header class="tpc-hero">
+    <h1>${esc(P.hero.heading)}</h1>
+    <p>${esc(P.hero.subheading)}</p>
+    <a class="tpc-cta" href="${esc(withSlash(P.hero.cta.href))}">${esc(P.hero.cta.label)}</a>
+  </header>
+  <article class="tpc-article">
+    <h2>${esc(P.intro.heading)}</h2>
+${introParas}
+    <h2>${esc(P.factorsHeading)}</h2>
+${factorBlocks}
+    <div class="tpc-calc" id="price-calculator">
+      <h2>${esc(P.calculator.heading)}</h2>
+      <p>${esc(P.calculator.intro)}</p>
+      <div id="tpc-form">
+${fieldsets}
+        <button class="tpc-submit" id="tpc-submit" type="button">${esc(P.calculator.submitLabel)}</button>
+        <div class="tpc-result">
+          <h3>${esc(P.calculator.resultHeading)}</h3>
+          <p class="tpc-range" id="tpc-range" aria-live="polite">—</p>
+          <p class="tpc-hint" id="tpc-hint">Choose one option in each group above — the estimated range updates as you switch.</p>
+          <p class="tpc-note">${esc(P.calculator.resultNote)}</p>
+          <p class="tpc-disclaimer">${esc(P.calculator.disclaimer)}</p>
+          <noscript><p class="tpc-field-hint">Turn on JavaScript to use the interactive calculator.</p></noscript>
+        </div>
+      </div>
+    </div>
+    <h2>${esc(P.creditsSection.heading)}</h2>
+${creditParas}
+    <h2>${esc(P.relatedLinksHeading)}</h2>
+    <ul class="tpc-links">
+${tpcLinks}
+    </ul>
+    <p>Not sure how wide your wording will run? The <a href="/tattoo-size-chart/arm/">arm tattoo size chart</a> lists typical lettering widths for forearm and upper-arm placements before you collect quotes.</p>
+    <h2>${esc(P.faqHeading)}</h2>
+${tpcFaqs}
+    <h2>${esc(P.outro.heading)}</h2>
+    <p>${esc(P.outro.body)}</p>
+    <a class="tpc-cta" href="${esc(withSlash(P.outro.ctaHref))}">${esc(P.outro.ctaLabel)}</a>
+  </article>
+  <script>${TPC_CALC_SCRIPT}</script>
+  <footer class="tpc-footer">
+    Part of tattooletter.site — free tattoo lettering tools and references. <a href="/">Back to home</a>.
+  </footer>
+</main>
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('tattoo-price-calculator/index.html', page({
+    head: baseHead({ title: P.meta.title, meta: P.meta.description, path: '/tattoo-price-calculator/' }) + '\n' + gtag() + '\n<style>' + TPC_CSS + '</style>',
+    body,
+  }));
+}
+
+// build guard (chg_de1c44fb998e4bf2bc50): the three 12-18 routes MUST land in
+// dist — their absence is exactly the production 404 this port fixes.
+for (const requiredArtifact of ['alternatives/tat-ink-ai/index.html', 'alternatives/blackink-ai/index.html', 'tattoo-price-calculator/index.html']) {
+  if (!written.includes(requiredArtifact)) throw new Error('build: expected route artifact missing from dist: ' + requiredArtifact);
+}
+
 // ===== legal & trust pages (真实独立路由, plain typography reuse) =====
 const prosePage = ({ path, title, h1, inner, noindex = false, extraHead = '', meta }) => {
   // R17: legal pages keep their plain layout (no hero, no crumb — status quo per
@@ -3169,11 +3563,14 @@ copyFileSync(join(ROOT, 'src', 'r27.js'), join(DIST, 'r27.js'));
 // robots.txt
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${absUrl('/sitemap.xml')}\n`);
 
-// sitemap.xml (33 URLs — R13.6: 13 → R15: +6 culture = 19 → R16.2: +11 batch-2 =
-// 2 aggregates + size chart hub + 8 placements; price calculator 6 页已砍 not listed;
+// sitemap.xml (38 URLs — R13.6: 13 → R15: +6 culture = 19 → R16.2: +11 batch-2 =
+// 2 aggregates + size chart hub + 8 placements; price calculator 6 页已砍 — the
+// single-page calculator below replaces the cut cluster in the index;
 // R20.1: +1 random tattoo placement generator = 31; R25c: +2 meaning pages = 33;
-// 12-11 growth fix (static-build port): +2 tattoo design generator pages = 35)
-const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/tattoo-design-generator/', '/tattoo-design-font-generator/', '/about/', '/contact/', '/privacy/', '/terms/'];
+// 12-11 growth fix (static-build port): +2 tattoo design generator pages = 35;
+// 12-18 competitor port (chg_de1c44fb998e4bf2bc50): +3 — tat.ink + BlackInk
+// comparisons + tattoo price calculator = 38)
+const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/tattoo-design-generator/', '/tattoo-design-font-generator/', '/alternatives/tat-ink-ai/', '/alternatives/blackink-ai/', '/tattoo-price-calculator/', '/about/', '/contact/', '/privacy/', '/terms/'];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   sitemapUrls.map(u => `  <url><loc>${absUrl(u)}</loc></url>`).join('\n') + '\n</urlset>\n');
 
