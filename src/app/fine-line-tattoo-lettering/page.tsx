@@ -130,7 +130,10 @@ export default function FineLineTattooLetteringPage() {
             opposite weight class, an{" "}
             <a href="/old-english-tattoo-lettering">old english lettering tattoo</a>{" "}
             sets the same wording in dense blackletter strokes that stay crisp
-            where fine hairlines blur.
+            where fine hairlines blur. For a style with more swing, the{" "}
+            <a href="/chicano-tattoo-lettering">chicano tattoo lettering</a> guide
+            traces the West-coast script traditions that fine line work often
+            borrows from.
           </p>
         </section>
 
