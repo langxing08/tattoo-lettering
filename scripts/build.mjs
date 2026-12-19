@@ -2488,6 +2488,16 @@ const GROWTH_CSS = `
   trackReady.then(function (T) { if (T) T.pageView(); }).catch(function () {});
   function track(name, props) {
     trackReady.then(function (T) { if (T) T.event(name, props || {}); }).catch(function () {});
+    // Clarity 漏斗标注 (change「正式站 Clarity 事件上报」): besides the events
+    // POST delegated to /analytics/track.js, fire clarity("event", name) first,
+    // then clarity("set", "funnel_step", name). Optional chaining + try/catch:
+    // a silent no-op when Clarity is absent (or if ever evaluated outside a
+    // browser, where window is undefined) — never throws; event semantics above
+    // stay unchanged.
+    try {
+      window.clarity?.("event", name);
+      window.clarity?.("set", "funnel_step", name);
+    } catch (e) { /* Clarity 未加载 — 静默放过 */ }
   }
 
   var initOpt = styleSel.options[styleSel.selectedIndex];
@@ -2842,6 +2852,16 @@ ${footer()}
   trackReady.then(function (T) { if (T) T.pageView(); }).catch(function () {});
   function track(name, props) {
     trackReady.then(function (T) { if (T) T.event(name, props || {}); }).catch(function () {});
+    // Clarity 漏斗标注 (change「正式站 Clarity 事件上报」): besides the events
+    // POST delegated to /analytics/track.js, fire clarity("event", name) first,
+    // then clarity("set", "funnel_step", name). Optional chaining + try/catch:
+    // a silent no-op when Clarity is absent (or if ever evaluated outside a
+    // browser, where window is undefined) — never throws; event semantics above
+    // stay unchanged.
+    try {
+      window.clarity?.("event", name);
+      window.clarity?.("set", "funnel_step", name);
+    } catch (e) { /* Clarity 未加载 — 静默放过 */ }
   }
   function text() {
     var v = (input.value || '').trim().slice(0, 30);
