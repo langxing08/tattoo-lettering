@@ -165,6 +165,12 @@ export default function Page() {
           explains what each rune stands for before it goes on skin.
         </p>
         <p>
+          Planning lettering in another writing system? The{" "}
+          <a href="/arabic-tattoo-generator">arabic tattoo generator</a> renders
+          verified right-to-left calligraphy for names and short phrases, so the
+          wording you confirmed is exactly what goes on skin.
+        </p>
+        <p>
           Already have your wording picked? The{" "}
           <a href="/tattoo-design-generator/">tattoo design generator</a> renders it
           in real tattoo fonts and exports a print-ready file your artist can trace.
