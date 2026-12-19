@@ -168,7 +168,10 @@ export default function Page() {
           Planning lettering in another writing system? The{" "}
           <a href="/arabic-tattoo-generator">arabic tattoo generator</a> renders
           verified right-to-left calligraphy for names and short phrases, so the
-          wording you confirmed is exactly what goes on skin.
+          wording you confirmed is exactly what goes on skin. For a design that
+          reads two ways, the{" "}
+          <a href="/ambigram-tattoo-generator">ambigram tattoo generator</a> turns
+          one layout into two names — one upright, one upside down.
         </p>
         <p>
           Already have your wording picked? The{" "}
