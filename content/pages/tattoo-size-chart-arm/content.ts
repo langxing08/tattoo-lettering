@@ -145,9 +145,8 @@ export const sections: ContentSection[] = [
     ],
     cta: {
       text:
-        "The final check is a life-size print — the step-by-step preview below covers printing at 100% scale — but settle the style first: type the wording into the",
-      label:
-        "tattoo font generator (copy and paste), compare script against gothic against bold in one tap, then come back and print your pick at the measured size",
+        "The final check is a life-size print — the step-by-step preview below covers printing at 100% scale — but settle the style first: compare script against gothic against bold in the",
+      label: "tattoo font generator – copy & paste",
       href: "/tattoo-font-generator-copy-and-paste",
     },
   },

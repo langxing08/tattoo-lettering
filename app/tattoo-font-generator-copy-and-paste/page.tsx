@@ -1,6 +1,8 @@
-// Tattoo font generator (copy and paste) — copy refreshed for strat-2026-12-18-9ed3566c
-// (short hint right after the H1, FAQ rebuilt with questions that do not overlap the
-// homepage FAQ). Prior expansion: strat-2026-12-14-80d263d8.
+// Tattoo font generator (copy and paste) — copy refreshed for strat-2026-12-20-9ed3566c
+// (body deepened to ~400+ words at competitor depth; natural phrase coverage of
+// tattoo fonts / copy and paste tattoo fonts / tattoo lettering copy and paste /
+// free; original FAQ questions 2 and 3 merged into one). Prior expansions:
+// strat-2026-12-18-9ed3566c and strat-2026-12-14-80d263d8.
 // (on base 2468da60fdc1). The copy-paste tool lives on this page: the visitor
 // types a word once, sees it rendered as fancy unicode characters in eight
 // styles by the same src/unicode-map.js the SSG build uses for the
@@ -88,7 +90,9 @@ export default function Page() {
         <h1>Tattoo Font Generator — Copy and Paste</h1>
         <p>
           Type a name, date or phrase once — copy it instantly as fancy unicode
-          text in eight tattoo styles, script to blackletter to bold.
+          text in eight tattoo styles, script to blackletter to bold. It is a
+          free tattoo font generator: no sign-up, no watermark and no limit on
+          how many styles you copy and compare.
         </p>
         <p>
           What you copy here is text, not a tattoo draft. The style lives in
@@ -134,13 +138,17 @@ export default function Page() {
       <article className="tfc-article">
         <h2>Copy-paste-ready tattoo fonts</h2>
         <p>
-          Copy-paste-ready tattoo fonts are letter styles that come out of the
+          Copy and paste tattoo fonts are letter styles that come out of the
           tool above as plain text you can drop anywhere: notes, bios, messages,
-          comment drafts. Every letter of your wording maps one-to-one onto a
-          styled character, so the spelling and letter count never change — only
-          the look does. Typographic touches are handled for you: an apostrophe
-          becomes the curly ’, a straight dash becomes an en dash, and spaces
-          and punctuation pass through untouched.
+          comment drafts. Unlike a font file you would have to install first,
+          these tattoo fonts travel as the characters themselves — every letter
+          of your wording maps one-to-one onto a styled unicode character, so
+          the spelling and letter count never change and only the look does.
+          That is also why nothing breaks when the text moves between apps: the
+          style is carried inside each character, not by a font the receiving
+          device has to own. Typographic touches are handled for you: an
+          apostrophe becomes the curly ’, a straight dash becomes an en dash,
+          and spaces and punctuation pass through untouched.
         </p>
         <p>
           The copy-and-paste library carries eight style families: bold script,
@@ -167,6 +175,9 @@ export default function Page() {
           that drew the rows on load — what you copy is exactly what you saw.
           When a style does not suit your wording, just retype it and watch
           every character redraw instantly instead of touching any buttons.
+          This is tattoo lettering copy and paste in its plainest form: the
+          lettering lives inside the text itself, so the style follows your
+          wording into any app that accepts a paste.
         </p>
 
         <h2>What copied text can and cannot do for a real tattoo</h2>
@@ -308,19 +319,16 @@ export default function Page() {
             comparing bold script against bold fraktur of the same wording side
             by side is the fastest way to pick a direction before you commit.
           </p>
-          <h3>Why does the input stop at 30 characters?</h3>
+          <h3>Why does the input stop at 30 characters, and do spaces, capitals and punctuation survive the copy?</h3>
           <p>
             Thirty characters is the sweet spot for a tattoo line — a name, a
-            date or a short phrase. Longer wording stops reading clearly at
-            real placement sizes, and the cap keeps every style row legible as
-            you type.
-          </p>
-          <h3>Do spaces, capitals and punctuation survive the copy?</h3>
-          <p>
-            Yes. Uppercase and lowercase keep their case, spaces pass through
-            untouched, and only a little punctuation is dressed up — a straight
-            apostrophe becomes the curly ’ and a plain dash becomes an en dash.
-            The spelling and letter count never change.
+            date or a short phrase — and the cap keeps every style row legible
+            as you type; longer wording stops reading clearly at real placement
+            sizes. Within those thirty characters, nothing about your wording
+            changes: uppercase and lowercase keep their case, spaces pass
+            through untouched, and only a little punctuation is dressed up — a
+            straight apostrophe becomes the curly ’ and a plain dash becomes an
+            en dash. The spelling and letter count never change.
           </p>
           <h3>Will the styled text look the same everywhere I paste it?</h3>
           <p>
