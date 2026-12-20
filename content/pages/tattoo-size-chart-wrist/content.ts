@@ -48,7 +48,7 @@ export const sections: ContentSection[] = [
     heading: "How to Measure: Wrist Circumference and Usable Tattoo Width",
     paragraphs: [
       "Charts give ranges; your wrist gives the real numbers, and it takes two minutes with a soft tailor's tape or a strip of paper plus a ruler. Measure in centimeters if your tape is metric and convert to inches by dividing by 2.54 (so 16 cm ≈ 6.3 in), or work in inches and multiply by 2.54 to get centimeters.",
-      "First, circumference — the number that decides whether a wrap band is possible: pass the tape all the way around your wrist at the exact spot where the text will sit. Most wrists land between 14 and 18 cm (5.5–7 in). Subtract about 1 to 1.5 cm (0.4–0.6 in) of breathing room at each end of the line, and what remains — roughly 12 to 16 cm (4.75–6.3 in) — is your maximum band length. Second, flat width: measure straight across the inner wrist where the text will sit, from one tendon edge to the other; on most adults this is only 3 to 5 cm (1.2–2 in). Your lettering height should stay within about 60% of that flat width so the line does not curl over the tendons, which caps most wrist words at 1 to 2 cm tall even before the healing limits below are considered.",
+      "First, circumference — the number that decides whether a wrap band is possible: pass the tape all the way around your wrist at the exact spot where the text will sit. Most wrists land between 14 and 18 cm (5.5–7 in). Subtract about 1 to 1.5 cm (0.4–0.6 in) of breathing room at each end of the line, and what remains — roughly 12 to 16 cm (4.75–6.3 in) — is your maximum band length. Second, flat width: measure straight across the inner wrist where the text will sit, from one tendon edge to the other; on most adults this is only 3 to 5 cm (1.2–2 in). Your lettering height should stay within about 60% of that flat width so the line does not curl over the tendons — that flat width is the usable wrist tattoo width, and it caps most wrist words at 1 to 2 cm tall even before the healing limits below are considered.",
       "If you are using a paper strip, mark the start and end points with a pen, lay the strip flat against a ruler, and read the distance. Write both numbers down — circumference and flat width — because they are exactly what you will enter into the true-size preview at the bottom of this page.",
     ],
   },
@@ -115,7 +115,7 @@ export const faqs = [
 export const outro = {
   heading: "Measure Your Wrist, Preview the Design, Then Book",
   body:
-    "Pick the row that matches your placement, measure your own circumference and flat width to confirm it, and prove the size with a true-size paper preview before any ink. Ten minutes of testing prevents the two most common wrist lettering regrets: script too thin to survive healing, and a wrap that gaps or crowds around the wrist.",
+    "Pick the row in this wrist tattoo size chart that matches your placement, measure your own circumference and flat width to confirm the tattoo size for wrist lettering you have in mind, and prove the size with a true-size paper preview before any ink. Ten minutes of testing prevents the two most common wrist lettering regrets: script too thin to survive healing, and a wrap that gaps or crowds around the wrist.",
   ctaHref: "/tattoo-design-generator",
   ctaLabel: "Open the tattoo design generator — 20+ font styles, free transparent PNG",
 };
