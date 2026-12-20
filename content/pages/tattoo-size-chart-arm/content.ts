@@ -112,6 +112,12 @@ export const sections: ContentSection[] = [
     paragraphs: [
       "Count the words first, then read the chart. The forearm tattoo size that fits a single word — one name, one date, one short motto — runs 5 to 10 cm (2–4 in) long and 2.5 to 5 cm (1–2 in) tall on most adults. Two short words, or a name plus a date on one line, need 8 to 13 cm (3–5 in) of length. A three-to-five-word phrase in script or condensed serif runs 13 to 18 cm (5–7 in). Beyond five words you are into wrap or band territory, where spacing and curvature start to matter more than raw length.\n\nWord count is only half the check — letter count is the other half. Divide your available length by the number of letters and confirm each letter gets at least 0.9 cm (0.35 in) for serif or minimalist styles, 1.3 cm (0.5 in) for script, and 1.5 cm (0.6 in) for gothic or ornamental caps. A nine-letter word in script, for example, needs about 12 cm (4.7 in) just for the letters before any spacing — which is why long names rarely work as a single small line on the inner forearm.",
     ],
+    cta: {
+      text:
+        "When the wording and the width are both settled, stop guessing the look: compare the exact phrase across script, serif and gothic cuts side by side in the",
+      label: "tattoo font generator",
+      href: "/tattoo-font-generator-copy-and-paste/",
+    },
   },
   {
     heading: "Inner Arm and Bicep Widths: Inner Arm Tattoo Size and Bicep Tattoo Size",
