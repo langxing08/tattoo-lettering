@@ -142,7 +142,11 @@ export default function OldEnglishTattooLetteringPage() {
             width than most lettering families, and the{" "}
             <a href="/tattoo-size-chart/arm">old english arm tattoo lettering</a>{" "}
             size chart gives the forearm and upper-arm ranges to check before
-            you commit to a size.
+            you commit to a size. When the wording itself is settled, the{" "}
+            <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator</a>{" "}
+            renders your name or phrase as copy-and-paste text you can share
+            anywhere, so you can live with the line before you book the
+            appointment.
           </p>
         </section>
 
