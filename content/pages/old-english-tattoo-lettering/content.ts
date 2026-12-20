@@ -9,7 +9,7 @@ export const meta = {
     "A practical guide to old english lettering tattoo designs: what blackletter and gothic script actually are, popular uses like names and short phrases, how to pick a readable Old English font, and how to hand a clean file to your tattoo artist.",
 };
 
-export const lastModified = "2026-10-15";
+export const lastModified = "2026-12-20";
 
 export const hero = {
   heading: "Old English Tattoo Lettering Generator",
@@ -146,7 +146,7 @@ export const faqs = [
 export const outro = {
   heading: "Design Your Old English Lettering",
   body:
-    "Pick a blackletter font, type your exact wording, and preview it at the size you plan to get — then export a clean file and take it straight to your artist.",
-  ctaHref: "/",
-  ctaLabel: "Open the lettering generator",
+    "Pick a blackletter font, type your exact wording, and preview it at the size you plan to get — then compare script against gothic against bold in the",
+  ctaHref: "/tattoo-font-generator-copy-and-paste",
+  ctaLabel: "tattoo font generator – copy & paste",
 };
