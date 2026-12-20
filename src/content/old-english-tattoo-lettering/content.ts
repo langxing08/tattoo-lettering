@@ -3,7 +3,7 @@
 // sitemap lastmod can read the same revision date. `lastModified` is the date
 // the page copy actually changed — bump it whenever the copy below is edited.
 
-export const lastModified = "2026-10-15";
+export const lastModified = "2026-12-20";
 
 export const meta = {
   title: "Old English Lettering Tattoo Generator — Gothic & Blackletter Fonts",
@@ -142,7 +142,7 @@ export const faqs: FaqItem[] = [
 export const outro = {
   heading: "Design Your Own Old English Lettering Tattoo",
   body:
-    "Compare gothic and blackletter cuts side by side, set your real size and letterspacing, and export an SVG before your appointment:",
-  ctaLabel: "open the tattoo lettering generator",
-  ctaHref: "/",
+    "Compare gothic and blackletter cuts side by side, set your real size and letterspacing, and settle the wording in the",
+  ctaLabel: "tattoo font generator – copy & paste",
+  ctaHref: "/tattoo-font-generator-copy-and-paste",
 };
