@@ -3,7 +3,7 @@
 // from this file, mirroring the convention of content/pages/tattoo-size-chart-arm.
 // `lastModified` is the date the copy below actually changed — bump it on edits.
 
-export const lastModified = "2026-12-18";
+export const lastModified = "2026-12-22";
 
 export const meta = {
   title: "Tattoo Price Calculator: How Much Will Your Lettering Tattoo Cost?",
@@ -164,6 +164,12 @@ export const internalLinks: InternalLink[] = [
     anchorText: "Old English lettering tattoo generator",
     context:
       "Gothic and blackletter styles for names and mottos — ornate cuts cost more per letter, and this guide shows why.",
+  },
+  {
+    href: "/old-english-tattoo-lettering",
+    anchorText: "Old English lettering styles for names",
+    context:
+      "Which blackletter lettering styles stay readable at tattoo size: weight, spacing and simplified cuts compared before you price the piece.",
   },
   {
     href: "/lettering-styles",
