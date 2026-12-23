@@ -235,7 +235,9 @@ export default function Page() {
             <a href="/tattoo-font-generator-copy-and-paste/">
               tattoo font generator (copy and paste)
             </a>
-            .
+            . Want a gothic look for the same wording? The{" "}
+            <a href="/gothic-font-generator">gothic font generator</a> renders
+            your name in blackletter-style fonts you can copy anywhere.
           </p>
           <h3>What do I give my artist?</h3>
           <p>
