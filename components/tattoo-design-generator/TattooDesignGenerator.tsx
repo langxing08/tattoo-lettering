@@ -214,6 +214,19 @@ function trackFunnelEvent(
   type: "save" | "signup_prompt",
   detail: { style?: string; where: string }
 ): void {
+  // change「正式站 Clarity 事件上报」: EVERY call fires the Clarity funnel
+  // annotation first — clarity("event", name), then
+  // clarity("set", "funnel_step", name) — before any branch, so it runs on
+  // every path through this helper (the window.siteEvents branch and the
+  // direct-post fallback alike). Optional chaining + try/catch keep it a
+  // silent no-op when Clarity is absent (preview hosts) and it never throws
+  // into the reporting flows below.
+  try {
+    window.clarity?.("event", type);
+    window.clarity?.("set", "funnel_step", type);
+  } catch {
+    // 静默 — Clarity 缺失或抛错绝不影响事件上报
+  }
   const win = shipsiteWindow() as (SiteWindow & { siteEvents?: SiteEventsApi }) | null;
   const api = win?.siteEvents;
   if (api && typeof api.track === "function") {
@@ -233,18 +246,6 @@ function trackFunnelEvent(
       where: detail.where,
     };
     if (detail.style) body.style = detail.style;
-    // change「正式站 Clarity 事件上报」: besides the events POST below, fire the
-    // Clarity funnel annotation first — clarity("event", name), then
-    // clarity("set", "funnel_step", name). Optional chaining + try/catch make it
-    // a silent no-op when Clarity is absent (preview hosts); the report below is
-    // untouched. The window.siteEvents.track branch already forwards through
-    // src/lib/site-events.ts, so the same event is never sent to Clarity twice.
-    try {
-      window.clarity?.("event", type);
-      window.clarity?.("set", "funnel_step", type);
-    } catch {
-      // 静默 — Clarity 缺失或抛错绝不影响事件上报
-    }
     void fetch(EVENTS_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
