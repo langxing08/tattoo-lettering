@@ -40,6 +40,13 @@ const FEATURE_WHITELIST = new Set([
 ]);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+// IndexNow key（change: 站长要求立即修复 — /indexnow-key.txt 恢复 200）：本项目
+// 的 IndexNow key 与仓库既有验证文件 public/c654f0c9764f8248d8c5b849e024f1c5.txt
+// 逐字一致；public/indexnow-key.txt（构建时原样拷入 dist/indexnow-key.txt）内容
+// 同步为同一 key——旧文件里是一个无出处的占位 key，健康检查因此报 indexnow_key
+// degraded。
+const INDEXNOW_KEY = 'c654f0c9764f8248d8c5b849e024f1c5';
+
 // Content-Security-Policy — production zone only; workers.dev preview responses
 // stay unchanged (no CSP), same surface as the preview noindex header below.
 // Allows the analytics vendors kept current in lib/site-config.json analyticsTags:
@@ -58,9 +65,22 @@ async function sha256Hex(s) {
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// nosniff（change: 站长要求立即修复）: 本 Worker 发出的每个响应统一带
+// X-Content-Type-Options: nosniff——仅当响应尚无该头时设置，绝不覆盖已有值。
+// 原 fetch 主体逐字移入 handleRequest，路由顺序与各分支行为保持不变；API、
+// 静态资源（首页/sitemap/indexnow-key.txt）与 301 重定向都在外层统一过这道头。
 export default {
   async fetch(request, env, ctx) {
-    const url = new URL(request.url);
+    const res = await handleRequest(request, env, ctx);
+    if (res && !res.headers.has('X-Content-Type-Options')) {
+      res.headers.set('X-Content-Type-Options', 'nosniff');
+    }
+    return res;
+  },
+};
+
+async function handleRequest(request, env, ctx) {
+  const url = new URL(request.url);
 
     // preview/staging noindex (墨引 §8.6)
     const isWorkersDev = url.hostname.endsWith('.workers.dev');
@@ -91,6 +111,21 @@ export default {
       return new Response(JSON.stringify({ error: 'not_found' }), { status: 404, headers: JSON_HEADERS });
     }
 
+    // IndexNow 验证文件（change: 站长要求立即修复）：GET /indexnow-key.txt 必须
+    // 稳定 200（线上健康检查与 Bing 自动提交链路都读它）。dist/indexnow-key.txt
+    // （构建时从 public/indexnow-key.txt 拷入）经 run_worker_first 本就由 ASSETS
+    // 命中，这里再显式返回同一 key 的 text/plain 200 兜底，静态资源层任何变化都
+    // 不影响该端点；key 与 public/c654f0c9764f8248d8c5b849e024f1c5.txt 逐字一致。
+    if (url.pathname === '/indexnow-key.txt' && request.method === 'GET') {
+      return new Response(INDEXNOW_KEY + '\n', {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
+    }
+
     // trailing slash 301 (D9: 带尾斜杠为规范形态；不带 → 301)
     if (url.pathname !== '/' && !url.pathname.endsWith('/') && !url.pathname.includes('.')) {
       return Response.redirect(url.origin + url.pathname + '/' + url.search, 301);
@@ -114,8 +149,7 @@ export default {
       return out;
     }
     return res;
-  },
-};
+}
 
 async function handleWaitlist(request, env, outHeaders) {
   outHeaders.set('Content-Type', 'application/json; charset=utf-8');

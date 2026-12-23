@@ -1,6 +1,13 @@
 // site-events.ts — 站点事件客户端（t_6f352767 前端埋点）。
-// 契约: POST /api/_site/events，JSON 体 { type, path, ts, style?, format?, where? }
-//   type: 'page_view' | 'copy' | 'download' | 'save' | 'signup_prompt'；path: location.pathname；ts: ISO 8601 时间戳。
+// 契约（events-outage 修复 task_951a6caf621b4d26a58b）: POST /api/_site/events，JSON 体
+//   { name, path, props? }——现行 Worker 路由（functions/api/_site/events/index.js，d1-events-fix
+//   存储层）要求 name（^[a-z][a-z0-9_]{1,39}$）并把 props 原样落库；旧实现按
+//   { type, path, ts, style?, format?, where? } 发送，自该路由收紧起每条请求都被 400
+//   "name required" 拒收，叠加下方 fail-silent 即 2026-12-13 起事件断流的根因（证据与复核：
+//   docs/shipsite/changes/events-outage-report.md）。
+//   name: 'page_view' | 'copy' | 'download' | 'save' | 'signup_prompt'；path: location.pathname；
+//   occurred_at 由服务端时钟生成（接口不读客户端 ts，故不再发送）；style / format / where
+//   作为短代码折入 props。
 //   save / signup_prompt（保存换注册漏斗）: 保存动作与注册提示展示/提交时由保存按钮与提示代码
 //   调用 window.siteEvents.track(...) 触发，走同一通道；where 为短代码（如 'tool' / 'gallery' /
 //   'saved_shelf'），描述动作发生处，绝不携带访客输入或邮箱。
@@ -22,12 +29,9 @@ interface Window {
 
   type EventType = 'page_view' | 'copy' | 'download' | 'save' | 'signup_prompt';
   interface EventBody {
-    type: EventType;
+    name: EventType;
     path: string;
-    ts: string;
-    style?: string;
-    format?: string;
-    where?: string;
+    props?: TrackDetail;
   }
   interface TrackDetail {
     style?: string;
@@ -47,10 +51,16 @@ interface Window {
   w.__tlgSiteEvents = 1;
 
   function eventBody(type: EventType, detail?: TrackDetail): EventBody {
-    var b: EventBody = { type: type, path: location.pathname, ts: new Date().toISOString() };
-    if (detail && detail.style) b.style = detail.style;
-    if (detail && detail.format) b.format = detail.format;
-    if (detail && detail.where) b.where = detail.where;
+    var b: EventBody = { name: type, path: location.pathname };
+    // style / format / where 短代码折入 props（现行接口把 props 原样落库）；无 detail 时
+    // 省略 props，与旧实现的字段省略语义一致。
+    var props: TrackDetail = {};
+    if (detail && detail.style) props.style = detail.style;
+    if (detail && detail.format) props.format = detail.format;
+    if (detail && detail.where) props.where = detail.where;
+    if (props.style !== undefined || props.format !== undefined || props.where !== undefined) {
+      b.props = props;
+    }
     return b;
   }
 
