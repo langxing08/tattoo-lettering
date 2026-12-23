@@ -5,10 +5,12 @@
 // is injected client-side in one useEffect that runs only on production
 // builds (NEXT_PUBLIC_BUILD_ENV=production); preview and dev builds inject
 // nothing. All five vendor ids (GA4, Clarity, GTM, Cloudflare Web Analytics,
-// Plausible) are read from the site's own settings file, key analyticsTags;
+// Plausible) are read from the site's own static site code, src/site.config.js
+// (key SITE.analyticsTags) — never from lib/site-config.json, an API or a
+// database — so the ids ship inside the production bundle itself.
 // cf-fallback (task_cee5d7699e7e4a91af2f) keeps the same supplied public ids
 // hardcoded below as per-key fallbacks, so production loads every tag — the
-// Cloudflare beacon included — even when the settings file or a key is
+// Cloudflare beacon included — even when the static config or a key is
 // unavailable. Each tag is appended to <head> with
 // document.createElement("script"), and each vendor bootstrap is ordinary
 // code in this effect, never script text:
@@ -21,7 +23,10 @@
 // Every URL this file names is one of the vendor addresses above; it loads
 // nothing else and reports nowhere itself.
 import { useEffect } from "react";
-import siteConfig from "../lib/site-config.json";
+// Static site code (src/site.config.js) is the ids' only configured source: it
+// ships inside the production bundle itself, so no API, database or
+// lib/site-config.json read stands between a production build and its tags.
+import { SITE } from "../src/site.config";
 
 declare global {
   interface Window {
@@ -84,7 +89,7 @@ export default function AnalyticsTags() {
     if (window.__analyticsTagsInjected) return; // one injection per page load
     window.__analyticsTagsInjected = true;
 
-    const configured = (siteConfig as { analyticsTags?: AnalyticsTagsConfig })
+    const configured = (SITE as { analyticsTags?: AnalyticsTagsConfig })
       .analyticsTags;
     // cf-fallback: configured value first, hardcoded fallback second — the
     // tags resolve even when analyticsTags is absent or lacks a key, so every
