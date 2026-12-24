@@ -68,12 +68,27 @@ async function sha256Hex(s) {
 // nosniff（change: 站长要求立即修复）: 本 Worker 发出的每个响应统一带
 // X-Content-Type-Options: nosniff——仅当响应尚无该头时设置，绝不覆盖已有值。
 // 原 fetch 主体逐字移入 handleRequest，路由顺序与各分支行为保持不变；API、
-// 静态资源（首页/sitemap/indexnow-key.txt）与 301 重定向都在外层统一过这道头。
+// 静态资源（首页/sitemap/indexnow-key.txt）在外层统一过这道头。301 重定向
+// 自 alternatives-1101 修复（task_c81c9289c6df49ec8e8e）起不再加头：
+// Response.redirect() 结果 headers 为 immutable，set() 抛 TypeError 曾致
+// 无尾斜杠 URL 全量 error 1101，见 docs/shipsite/changes/alternatives-1101-rootcause.md。
+// alternatives-1101 修复（task_c81c9289c6df49ec8e8e，根因分析见
+// docs/shipsite/changes/alternatives-1101-rootcause.md）：handleRequest 的两个
+// Response.redirect(...) 分支（尾斜杠 301、www→裸域 301）返回的 Response 其
+// headers 在 workerd 中为 immutable——对它 headers.set() 抛 TypeError
+// （Can't modify immutable headers），未捕获 → error 1101（HTTP 500）。线上
+// /alternatives/tat-ink-ai 与 /alternatives/blackink-ai 首批以无尾斜杠形态
+// 暴露（首页 Compare tools 区块与两页内链均为该形态），命中尾斜杠 301 即 500。
+// 重定向响应无响应体、无 nosniff 语义可施加：捕获后 301 原样透传，其余响应行为逐字不变。
 export default {
   async fetch(request, env, ctx) {
     const res = await handleRequest(request, env, ctx);
     if (res && !res.headers.has('X-Content-Type-Options')) {
-      res.headers.set('X-Content-Type-Options', 'nosniff');
+      try {
+        res.headers.set('X-Content-Type-Options', 'nosniff');
+      } catch {
+        // immutable headers（Response.redirect() 结果）→ 301 原样透传
+      }
     }
     return res;
   },
