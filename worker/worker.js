@@ -65,13 +65,27 @@ async function sha256Hex(s) {
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// trailing-slash-500-fix（task_a509d3554ab94cd8af59）：301 一律经这里构造——
+// 等价于 Response.redirect(location, 301)，但 headers 不带 workerd 的 immutable
+// guard：本文件之外任何一层（wrangler.toml main 委托的 functions/api/_middleware.js
+// 委托层、平台统一加头）对它 set() 都不再抛 TypeError → error 1101（500）。
+// try/catch 只能护住本文件自己这一层，可变 headers 从源头消除隐患。
+// 根因与修复详见 docs/shipsite/changes/trailing-slash-500-fix.md。
+function redirect301(location) {
+  return new Response(null, { status: 301, headers: { Location: location } });
+}
+
 // nosniff（change: 站长要求立即修复）: 本 Worker 发出的每个响应统一带
 // X-Content-Type-Options: nosniff——仅当响应尚无该头时设置，绝不覆盖已有值。
 // 原 fetch 主体逐字移入 handleRequest，路由顺序与各分支行为保持不变；API、
-// 静态资源（首页/sitemap/indexnow-key.txt）在外层统一过这道头。301 重定向
-// 自 alternatives-1101 修复（task_c81c9289c6df49ec8e8e）起不再加头：
-// Response.redirect() 结果 headers 为 immutable，set() 抛 TypeError 曾致
-// 无尾斜杠 URL 全量 error 1101，见 docs/shipsite/changes/alternatives-1101-rootcause.md。
+// 静态资源（首页/sitemap/indexnow-key.txt）在外层统一过这道头。alternatives-1101
+// 修复（task_c81c9289c6df49ec8e8e）曾在此给 set() 包 try/catch：当时 301 由
+// Response.redirect() 构造、headers immutable，set() 抛 TypeError 未捕获即
+// error 1101（无尾斜杠 URL 全量 500），见 docs/shipsite/changes/alternatives-1101-rootcause.md。
+// trailing-slash-500-fix（task_a509d3554ab94cd8af59）起两个 301 改经 redirect301()
+// 用可变 headers 构造——本文件之外任何一层（wrangler.toml main 委托的
+// functions/api/_middleware.js 等）再加头也不会抛错；301 与其他响应一样带上
+// nosniff，try/catch 保留作纵深防御。
 // alternatives-1101 修复（task_c81c9289c6df49ec8e8e，根因分析见
 // docs/shipsite/changes/alternatives-1101-rootcause.md）：handleRequest 的两个
 // Response.redirect(...) 分支（尾斜杠 301、www→裸域 301）返回的 Response 其
@@ -79,7 +93,10 @@ async function sha256Hex(s) {
 // （Can't modify immutable headers），未捕获 → error 1101（HTTP 500）。线上
 // /alternatives/tat-ink-ai 与 /alternatives/blackink-ai 首批以无尾斜杠形态
 // 暴露（首页 Compare tools 区块与两页内链均为该形态），命中尾斜杠 301 即 500。
-// 重定向响应无响应体、无 nosniff 语义可施加：捕获后 301 原样透传，其余响应行为逐字不变。
+// 重定向响应无响应体：alternatives-1101 时 301 只能原样透传（headers immutable）。
+// trailing-slash-500-fix（task_a509d3554ab94cd8af59）：两个 301 分支改经 redirect301()
+// 以可变 headers 构造（状态码/Location/触发条件逐字不变），本层及上游任何加头都不再抛
+// TypeError；nosniff 至此可统一落到 301。根因分析见 docs/shipsite/changes/trailing-slash-500-fix.md。
 export default {
   async fetch(request, env, ctx) {
     const res = await handleRequest(request, env, ctx);
@@ -87,7 +104,8 @@ export default {
       try {
         res.headers.set('X-Content-Type-Options', 'nosniff');
       } catch {
-        // immutable headers（Response.redirect() 结果）→ 301 原样透传
+        // 纵深防御：trailing-slash-500-fix 后 301 已是可变 headers，本分支理论上
+        // 不再触发（仅历史 Response.redirect 路径才需要）→ 原样透传
       }
     }
     return res;
@@ -141,13 +159,15 @@ async function handleRequest(request, env, ctx) {
       });
     }
 
-    // trailing slash 301 (D9: 带尾斜杠为规范形态；不带 → 301)
+    // trailing slash 301 (D9: 带尾斜杠为规范形态；不带 → 301)——经 redirect301()
+    // 用可变 headers 构造（trailing-slash-500-fix：Response.redirect() 的 immutable
+    // headers 一旦被上游层加头即抛 TypeError → error 1101，曾致无尾斜杠竞品页 500）。
     if (url.pathname !== '/' && !url.pathname.endsWith('/') && !url.pathname.includes('.')) {
-      return Response.redirect(url.origin + url.pathname + '/' + url.search, 301);
+      return redirect301(url.origin + url.pathname + '/' + url.search);
     }
-    // www → 裸域 301
+    // www → 裸域 301（同一 immutable headers 隐患，同一修复）
     if (url.hostname.startsWith('www.')) {
-      return Response.redirect('https://' + url.hostname.slice(4) + url.pathname + url.search, 301);
+      return redirect301('https://' + url.hostname.slice(4) + url.pathname + url.search);
     }
 
     // Propagate response headers (e.g. workers.dev X-Robots-Tag set above) onto
