@@ -314,7 +314,10 @@ for (const p of PAGES) {
   const LEGAL = { 'about/index.html': 'about.md', 'privacy/index.html': 'privacy.md', 'terms/index.html': 'terms.md', 'contact/index.html': 'contact.md' };
   for (const [page, mdName] of Object.entries(LEGAL)) {
     const html = readFileSync(join(DIST, page), 'utf8');
-    const m = readFileSync(join(ROOT, '..', 'legal-pages', mdName), 'utf8');
+    // build parity (task_7d8c8b3e19ab4a8fb574): legal-pages now lives INSIDE the
+    // repository — scripts/build.mjs reads legal-pages/ at ROOT, so verify must
+    // diff against the same in-repo source (no '../' escape beyond ROOT).
+    const m = readFileSync(join(ROOT, 'legal-pages', mdName), 'utf8');
     // extract article body, drop tags, unescape entities → page text
     const article = (html.match(/<article class="prose[^"]*"[^>]*>([\s\S]*?)<\/article>/) || [,''])[1];
     const pageText = article.replace(/<[^>]+>/g, '')
@@ -560,9 +563,20 @@ for (const p of PAGES) {
   ok(/Copy Unicode text<\/strong><span class="hint">plain text/.test(tool), 'R11.7 zoom modal Copy row carries hint (dist tool.js)');
   const toolSrc = readFileSync(join(ROOT, 'src', 'tool.js'), 'utf8');
   ok(/Copy Unicode text<\/strong><span class="hint">plain text/.test(toolSrc), 'R11.7 zoom modal Copy row carries hint (src tool.js)');
-  // design truth source stays in sync (gen.py regenerates mockups + tokens.css)
-  const gen = readFileSync(join(ROOT, '..', 'design-mockups', 'gen.py'), 'utf8');
-  ok(/align-items:safe center/.test(gen) && /max-height:calc\(100dvh - 2rem\)/.test(gen), 'R11.7 truth source gen.py in sync');
+  // design truth source stays in sync (gen.py regenerates mockups + tokens.css).
+  // build-fallback parity (scripts/build.mjs FALLBACK_BASE_CSS): ../design-mockups
+  // was never committed to the repository. When the sibling truth file is absent,
+  // build ships its documented in-repo fallback stylesheet and there is no external
+  // truth left to diff against — mirror that fallback path here (and keep asserting
+  // the fallback exists in build.mjs) instead of crashing on ENOENT.
+  const GEN_PY = join(ROOT, '..', 'design-mockups', 'gen.py');
+  if (existsSync(GEN_PY)) {
+    const gen = readFileSync(GEN_PY, 'utf8');
+    ok(/align-items:safe center/.test(gen) && /max-height:calc\(100dvh - 2rem\)/.test(gen), 'R11.7 truth source gen.py in sync');
+  } else {
+    const buildSrc = readFileSync(join(ROOT, 'scripts', 'build.mjs'), 'utf8');
+    ok(/const FALLBACK_BASE_CSS = `/.test(buildSrc), 'R11.7 truth source: ../design-mockups/gen.py absent — build uses the documented in-repo FALLBACK_BASE_CSS (scripts/build.mjs), nothing external to sync');
+  }
 }
 
 // 19. R11.9 — ≤360px small phones (moshuai 320px measurement: card content box
@@ -581,14 +595,27 @@ for (const p of PAGES) {
     const pageCss = ((readFileSync(join(DIST, p), 'utf8').match(/<style>([\s\S]*?)<\/style>/)) || [,''])[1];
     ok(/R11.9 \(mojie\)/.test(pageCss) && /@media\(max-width:360px\)/.test(pageCss), `R11.9 CSS present: ${p}`);
   }
-  // truth sources in sync: gen.py + tokens.css + 4 mockups
-  const gen = readFileSync(join(ROOT, '..', 'design-mockups', 'gen.py'), 'utf8');
-  const tokens = readFileSync(join(ROOT, '..', 'design-mockups', 'assets', 'tokens.css'), 'utf8');
-  ok(/R11.9 \(mojie\)/.test(gen) && /\.mini\.zoom::before\{content:"⤢"/.test(gen), 'R11.9 truth source gen.py in sync');
-  ok(/R11.9 \(mojie\)/.test(tokens) && /\.mini\.zoom::before\{content:"⤢"/.test(tokens), 'R11.9 tokens.css in sync');
-  for (const m of ['mockup-home.html', 'mockup-style-chicano.html', 'mockup-states.html', 'mockup-copy-paste.html']) {
-    const mu = readFileSync(join(ROOT, '..', 'design-mockups', m), 'utf8');
-    ok(/R11.9 \(mojie\)/.test(mu) && /\.mini\.zoom::before\{content:"⤢"/.test(mu), `R11.9 mockup in sync: ${m}`);
+  // truth sources in sync: gen.py + tokens.css + 4 mockups.
+  // build-fallback parity (scripts/build.mjs FALLBACK_BASE_CSS): ../design-mockups
+  // was never committed to the repository. When the sibling truth files are absent,
+  // build ships its documented in-repo fallback stylesheet and there is nothing
+  // external to diff against — mirror that fallback path here (and keep asserting
+  // the fallback exists in build.mjs) instead of crashing on ENOENT.
+  const MOCK_DIR = join(ROOT, '..', 'design-mockups');
+  const truthPresent = existsSync(join(MOCK_DIR, 'gen.py')) && existsSync(join(MOCK_DIR, 'assets', 'tokens.css'));
+  if (truthPresent) {
+    const gen = readFileSync(join(MOCK_DIR, 'gen.py'), 'utf8');
+    const tokens = readFileSync(join(MOCK_DIR, 'assets', 'tokens.css'), 'utf8');
+    ok(/R11.9 \(mojie\)/.test(gen) && /\.mini\.zoom::before\{content:"⤢"/.test(gen), 'R11.9 truth source gen.py in sync');
+    ok(/R11.9 \(mojie\)/.test(tokens) && /\.mini\.zoom::before\{content:"⤢"/.test(tokens), 'R11.9 tokens.css in sync');
+    for (const m of ['mockup-home.html', 'mockup-style-chicano.html', 'mockup-states.html', 'mockup-copy-paste.html']) {
+      const muPath = join(MOCK_DIR, m);
+      const mu = existsSync(muPath) ? readFileSync(muPath, 'utf8') : '';
+      ok(/R11.9 \(mojie\)/.test(mu) && /\.mini\.zoom::before\{content:"⤢"/.test(mu), `R11.9 mockup in sync: ${m}`);
+    }
+  } else {
+    const buildSrc = readFileSync(join(ROOT, 'scripts', 'build.mjs'), 'utf8');
+    ok(/const FALLBACK_BASE_CSS = `/.test(buildSrc), 'R11.9 truth sources: ../design-mockups absent — build uses the documented in-repo FALLBACK_BASE_CSS (scripts/build.mjs), nothing external to sync');
   }
 }
 
