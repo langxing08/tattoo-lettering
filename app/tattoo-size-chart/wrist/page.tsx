@@ -110,6 +110,21 @@ export default function Page() {
         <a className="wtsc-cta" href={outro.ctaHref}>
           {outro.ctaLabel}
         </a>
+
+        <h2>Keep exploring tattoo lettering</h2>
+        <ul>
+          <li>
+            Test wording before you size it with the{" "}
+            <a href="/tattoo-text-generator">tattoo text generator</a> — names,
+            dates and phrases rendered in real tattoo fonts.
+          </li>
+          <li>
+            Need plain-text styles to paste anywhere? Try the{" "}
+            <a href="/tattoo-font-generator-copy-and-paste/">
+              tattoo font generator (copy and paste)
+            </a>.
+          </li>
+        </ul>
       </article>
 
       <footer className="wtsc-footer">
