@@ -152,6 +152,11 @@ export default function Page() {
           <li>Pick characters from the <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a>.</li>
           <li>Need plain-text fonts too? Try the <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a>.</li>
           <li>
+            Drafting wording first? The{" "}
+            <a href="/tattoo-text-generator">tattoo text generator</a> renders
+            names, dates and phrases in real tattoo fonts before you size them.
+          </li>
+          <li>
             Going narrower? Check the <a href="/tattoo-size-chart/wrist">wrist tattoo size</a> chart for wrap-around wrist widths.
           </li>
         </ul>
