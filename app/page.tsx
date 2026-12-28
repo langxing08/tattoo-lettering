@@ -178,6 +178,16 @@ export default function Page() {
           <a href="/tattoo-design-generator/">tattoo design generator</a> renders it
           in real tattoo fonts and exports a print-ready file your artist can trace.
         </p>
+        <p>
+          Want to test a whole phrase as tattoo lettering before you commit? The{" "}
+          <a href="/tattoo-text-generator">tattoo text generator</a> renders any
+          name, date or motto in real tattoo fonts with worked examples for each
+          style, and the{" "}
+          <a href="/tattoo-font-generator-copy-and-paste/">
+            tattoo font generator (copy and paste)
+          </a>{" "}
+          turns the same wording into styled text you can paste anywhere.
+        </p>
         {/* Tools & resources: competitor comparisons + price calculator (竞品学习, 2026-12-18) */}
         <h2>Compare tools and budget your name tattoo</h2>
         <ul>
