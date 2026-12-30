@@ -987,6 +987,7 @@ ${crumbR17([['Home', '/'], ['Lettering Styles', null]])}
     <h2>Also a tattoo font generator, text generator, and lettering maker</h2>
     <p class="lede">One tool, several names — people search for a tattoo font generator, a tattoo text generator, or a lettering tattoo fonts maker. Same tool, same 20+ styles, all free to preview.</p>
     <p class="lede">Want a full design mock instead of lettering alone? The <a href="/tattoo-design-generator/"><b>tattoo design generator</b></a> renders your text on a canvas with ink, background and PNG/SVG export — and the <a href="/tattoo-design-font-generator/"><b>tattoo design font generator guide</b></a> walks through choosing the right font for your placement.</p>
+    <p class="lede">Taking the look to your profiles instead? The <a href="/aesthetic-font-generator/"><b>aesthetic font generator</b></a> turns any text into vaporwave and script Unicode styles you can copy and paste, and the <a href="/aesthetic-bio-maker/"><b>aesthetic bio maker</b></a> builds a finished bio from templates, symbols and font styles.</p>
     <div class="adslot" aria-hidden="true"></div>
   </div>
 </section>
@@ -1672,6 +1673,11 @@ ${rows}
       <a href="/cursive-tattoo-lettering/">cursive</a>,
       <a href="/old-english-tattoo-lettering/">Old English</a> and
       <a href="/chicano-tattoo-lettering/">Chicano</a> style pages.</p>
+      <p>Dressing up a profile instead? The
+      <a href="/aesthetic-font-generator/">aesthetic font generator</a> converts any text into
+      vaporwave, script and more Unicode font styles to copy and paste, and the
+      <a href="/aesthetic-bio-maker/">aesthetic bio maker</a> assembles a finished bio from
+      templates, symbols and font styles for Instagram, Discord, TikTok and Roblox.</p>
     </div>
   </div>
 </section>
@@ -3805,11 +3811,11 @@ export { transform, STYLE_LABELS };
   const AFG_SLUG = 'aesthetic-font-generator';
   const AFG_DEFAULT = 'aesthetic';
   const FAQ_AFG = [
-    ['Is this aesthetic font generator free?', 'Yes — it runs entirely in your browser. Every style is a character-for-character Unicode remap of whatever you type: nothing to install, no account, and no cap on how much you convert.'],
-    ['Where can I paste the converted text?', 'Anywhere plain text is accepted: Instagram bios and captions, TikTok, Discord messages and nicknames, Roblox chat and name changes, tweets and status fields. If a box accepts letters, it accepts these.'],
-    ['Why does the Aesthetic spaced style look so wide?', 'It swaps each letter for its fullwidth form and puts a space between them. Fullwidth characters were drawn for CJK text blocks, so they sit at an even rhythm — that even spacing is the vaporwave look.'],
-    ['Will these fonts work in Roblox or Discord?', 'Mostly, yes. Discord renders nearly all of them. Roblox chat accepts many Unicode letters, but some devices draw hollow boxes for the rarer math styles — if a style looks broken, switch to vaporwave or small caps.'],
-    ['Can I use these characters as a tattoo font?', 'Not for real ink — these are decorative screen characters, not letterforms drawn for skin. For a tattoo, pick a style on the lettering generator home page and download a print-ready file for your artist.'],
+    { q: 'Is this aesthetic font generator free?', a: 'Yes — it runs entirely in your browser. Every style is a character-for-character Unicode remap of whatever you type: nothing to install, no account, and no cap on how much you convert.' },
+    { q: 'Where can I paste the converted text?', a: 'Anywhere plain text is accepted: Instagram bios and captions, TikTok, Discord messages and nicknames, Roblox chat and name changes, tweets and status fields. If a box accepts letters, it accepts these.' },
+    { q: 'Why does the Aesthetic spaced style look so wide?', a: 'It swaps each letter for its fullwidth form and puts a space between them. Fullwidth characters were drawn for CJK text blocks, so they sit at an even rhythm — that even spacing is the vaporwave look.' },
+    { q: 'Will these fonts work in Roblox or Discord?', a: 'Mostly, yes. Discord renders nearly all of them. Roblox chat accepts many Unicode letters, but some devices draw hollow boxes for the rarer math styles — if a style looks broken, switch to vaporwave or small caps.' },
+    { q: 'Can I use these characters as a tattoo font?', a: 'Not for real ink — these are decorative screen characters, not letterforms drawn for skin. For a tattoo, pick a style on the lettering generator home page and download a print-ready file for your artist.' },
   ];
   const AFG_SCRIPT = `import { transform } from '/ae-core.js';
 
@@ -4007,6 +4013,18 @@ if (nameInput && out && tplWrap) {
   render();
 }
 `;
+  // 增长·12-31 repair (task_preview_repair_7d55da18ec724cafbe53): FAQ_ABM was
+  // referenced below but never defined, so `NEXT_PUBLIC_BUILD_ENV=preview npm run build`
+  // died with "ReferenceError: FAQ_ABM is not defined" before dist was produced.
+  // Defined here in the {q, a} object shape faqBlock()/faqSchemaJson() expect.
+  const FAQ_ABM = [
+    { q: 'Is this aesthetic bio maker free?', a: 'Yes — it runs entirely in your browser. Templates, symbols and font styles are combined locally and the finished bio is copied straight to your clipboard: no account, no watermark, nothing stored or sent.' },
+    { q: 'Do these bio fonts work on Instagram, Discord and TikTok?', a: 'Instagram, Discord and TikTok accept these Unicode letters in bios and display names. Roblox filters many styled letters, so test a short styled name there first — the divider and flourish symbols usually survive everywhere.' },
+    { q: 'Why do some letters show as empty boxes on my phone?', a: 'A device without a font glyph for that character draws an empty box (tofu). Every style here maps to real Unicode letters, but older system fonts may not draw all of them — switch to a heavier style like small caps or bold and the boxes disappear.' },
+    { q: 'How do the divider symbols work?', a: 'Tap a symbol to add it as its own line at the end of the bio, and Start over clears everything back to the plain template. Dividers and flourishes sit best between lines; the bracket pairs look right around your name.' },
+    { q: 'Do you store the name or bio I type?', a: 'No. There is no server call and no saved text — the preview renders locally and the copy button hands the finished bio to your device clipboard.' },
+    { q: 'Can I use these bio fonts for a tattoo?', a: 'Not from copied text — these characters carry no true curves an artist can trace. When a phrase is ready for ink, browse cursive or handwriting tattoo lettering and render a print-ready preview with the home lettering generator.' },
+  ];
   const abmSchemas = [
     webAppSchema('Aesthetic Bio Maker', '/' + ABM_SLUG + '/'),
     faqSchemaJson(FAQ_ABM),
