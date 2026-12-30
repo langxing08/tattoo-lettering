@@ -186,7 +186,14 @@ export default function Page() {
           <a href="/tattoo-font-generator-copy-and-paste/">
             tattoo font generator (copy and paste)
           </a>{" "}
-          turns the same wording into styled text you can paste anywhere.
+          turns the same wording into styled text you can paste anywhere. For
+          the ａｅｓｔｈｅｔｉｃ look, the{" "}
+          <a href="/aesthetic-font-generator">aesthetic font generator</a>{" "}
+          copies your wording as spaced vaporwave, cursive and fraktur unicode
+          fonts, and the{" "}
+          <a href="/aesthetic-bio-maker">aesthetic bio maker</a> assembles a
+          full profile bio from templates, fonts and symbols for Instagram,
+          Discord, TikTok and Roblox.
         </p>
         {/* Tools & resources: competitor comparisons + price calculator (竞品学习, 2026-12-18) */}
         <h2>Compare tools and budget your name tattoo</h2>

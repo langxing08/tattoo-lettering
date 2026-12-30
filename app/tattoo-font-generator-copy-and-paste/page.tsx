@@ -256,6 +256,19 @@ export default function Page() {
           travels well.
         </p>
 
+        <h2>Aesthetic fonts and bios: where to go next</h2>
+        <p>
+          The eight styles above are tuned for tattoo wording. For profile
+          dressing instead, the{" "}
+          <a href="/aesthetic-font-generator/">aesthetic font generator</a>{" "}
+          renders the same text in thirteen unicode looks — the spaced
+          ａｅｓｔｈｅｔｉｃ vaporwave style, small caps, double-struck and
+          more — each one tap to copy. Building a whole profile? The{" "}
+          <a href="/aesthetic-bio-maker/">aesthetic bio maker</a> pairs bio
+          templates with fancy fonts and divider symbols for Instagram,
+          Discord, TikTok and Roblox, with a live preview and one-click copy.
+        </p>
+
         <h2>Steps: choose, render, copy</h2>
         <ol>
           <li>

@@ -379,7 +379,10 @@ export default function AestheticBioMakerPage() {
             Turn the same fancy letters into ink ideas: preview real lettering fonts on the{" "}
             <a href="/tattoo-font-generator-copy-and-paste/">tattoo font generator (copy and paste)</a>, then study real
             styles in the <a href="/cursive-tattoo-lettering/">cursive tattoo lettering</a> and{" "}
-            <a href="/handwriting-tattoo-lettering/">handwriting tattoo lettering</a> guides.
+            <a href="/handwriting-tattoo-lettering/">handwriting tattoo lettering</a> guides,
+            or compare every family on the{" "}
+            <a href="/lettering-styles/">tattoo lettering styles</a> and{" "}
+            <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a> pages.
           </p>
         </section>
 
