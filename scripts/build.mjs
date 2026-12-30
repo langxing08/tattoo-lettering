@@ -496,7 +496,28 @@ header.site.r17 nav.main{align-items:stretch}
   color:var(--ink-45);margin:8px 0 0}
 .r25-ctx a{color:var(--flash-red)}
 /* viking mapping-table Meaning column stays quiet (link only, no prose) */
-.rune-table td.m a{font-family:var(--font-mono);font-size:12px;white-space:nowrap}`;
+.rune-table td.m a{font-family:var(--font-mono);font-size:12px;white-space:nowrap}`
+  // 增长·12-31 (chg_7d55da18ec724cafbe53): aesthetic tool pages — flash-sheet
+  // tokens only (R23a precedent: no design-mockup truth source; 组件归墨杰, R24
+  // design pass 复核). Custom ae-* prefix so tool.js binds nothing here (these
+  // pages carry no .chip/.card/.mini controls for it to grab).
+  + `
+/* ===== 增长·12-31 — aesthetic font generator + bio maker ===== */
+.ae-row{margin-top:14px}
+.ae-glabel{display:block;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-45);margin-bottom:6px}
+.ae-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ae-chip{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;line-height:normal;padding:6px 12px;border:var(--border);border-radius:var(--radius);background:var(--paper);color:var(--ink);cursor:pointer}
+.ae-chip:hover,.ae-chip[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.ae-chip.ae-sym{font-size:15px;min-width:38px;text-align:center;padding-left:8px;padding-right:8px}
+.bio-out-wrap{border:var(--border);border-radius:var(--radius);background:#fff;margin-top:16px;padding:14px 16px}
+.bio-out{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.55;min-height:72px}
+.ae-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;border-top:1px dashed rgba(20,18,14,.35);padding-top:12px}
+.ae-copy{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;padding:9px 14px;border:var(--border);border-radius:var(--radius);background:var(--ink);color:var(--paper);cursor:pointer}
+.ae-copy:hover{background:var(--flash-red);border-color:var(--flash-red)}
+.ae-copy.ae-ghost{background:var(--paper);color:var(--ink)}
+.ae-copy.ae-ghost:hover{background:var(--ink);color:var(--paper)}
+@media(max-width:860px){.ae-chip{padding:12px 14px}.ae-copy{padding:12px 14px}.ae-chip.ae-sym{padding:12px 10px}}
+@media(max-width:640px){.bio-out{font-size:15px}}`;
 
 // ---------- helpers ----------
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -966,6 +987,7 @@ ${crumbR17([['Home', '/'], ['Lettering Styles', null]])}
     <h2>Also a tattoo font generator, text generator, and lettering maker</h2>
     <p class="lede">One tool, several names — people search for a tattoo font generator, a tattoo text generator, or a lettering tattoo fonts maker. Same tool, same 20+ styles, all free to preview.</p>
     <p class="lede">Want a full design mock instead of lettering alone? The <a href="/tattoo-design-generator/"><b>tattoo design generator</b></a> renders your text on a canvas with ink, background and PNG/SVG export — and the <a href="/tattoo-design-font-generator/"><b>tattoo design font generator guide</b></a> walks through choosing the right font for your placement.</p>
+    <p class="lede">Taking the look to your profiles instead? The <a href="/aesthetic-font-generator/"><b>aesthetic font generator</b></a> turns any text into vaporwave and script Unicode styles you can copy and paste, and the <a href="/aesthetic-bio-maker/"><b>aesthetic bio maker</b></a> builds a finished bio from templates, symbols and font styles.</p>
     <div class="adslot" aria-hidden="true"></div>
   </div>
 </section>
@@ -1651,6 +1673,11 @@ ${rows}
       <a href="/cursive-tattoo-lettering/">cursive</a>,
       <a href="/old-english-tattoo-lettering/">Old English</a> and
       <a href="/chicano-tattoo-lettering/">Chicano</a> style pages.</p>
+      <p>Dressing up a profile instead? The
+      <a href="/aesthetic-font-generator/">aesthetic font generator</a> converts any text into
+      vaporwave, script and more Unicode font styles to copy and paste, and the
+      <a href="/aesthetic-bio-maker/">aesthetic bio maker</a> assembles a finished bio from
+      templates, symbols and font styles for Instagram, Discord, TikTok and Roblox.</p>
     </div>
   </div>
 </section>
@@ -3693,13 +3720,401 @@ ${footer()}
   }));
 }
 
+// ===== 增长·12-31 (chg_7d55da18ec724cafbe53) — /aesthetic-font-generator/ + /aesthetic-bio-maker/ =====
+// Two pure-frontend Unicode tool pages: character-map font conversion and bio
+// template rendering, all client-side — zero API calls, zero keys, zero new
+// service bindings. Landed here as bespoke build blocks (tattoo-text-generator
+// port precedent) so this pure-Node SSG actually EMITS both routes: a route that
+// exists only as an app/ Next.js page never ships from this build — exactly how
+// /tattoo-text-generator 404'd in production. The shared Unicode engine has ONE
+// source (AE_CORE_SRC): this SSR pass evaluates it via a data: URL import and
+// writes the identical source to dist/ae-core.js, where both pages' module
+// scripts import it in the browser — SSR rows and the live render cannot drift.
+// The requiredArtifact guard below + scripts/verify.mjs §35 lock both paths
+// (存在性 + 内容锚点). Internal links: the pages cross-link each other and
+// back-link the cursive/handwriting style pages (social fancy-text → tattoo
+// fonts funnel).
+{
+  // ae-core.js — aesthetic Unicode transform engine, one shared truth. Plain
+  // per-character remapping: no network, no storage, no API. Unicode math
+  // alphanumerics leave reserved slots where an exception glyph already exists
+  // elsewhere (ℯ, ℊ, ℬ …) — the plain offset covers every non-exception letter.
+  const AE_CORE_SRC = `function plainMap(base, upper) {
+  var m = {};
+  var off = upper ? 65 : 97;
+  for (var k = 0; k < 26; k++) m[String.fromCharCode(off + k)] = String.fromCodePoint(base + k);
+  return m;
+}
+function withExceptions(map, exc) {
+  var out = {};
+  for (var k in map) out[k] = (exc && exc[k]) || map[k];
+  return out;
+}
+var SMALL_CAPS = { a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ꜰ', g: 'ɢ', h: 'ʜ', i: 'ɪ', j: 'ᴊ', k: 'ᴋ', l: 'ʟ', m: 'ᴍ', n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ꞯ', r: 'ʀ', s: 'ꜱ', t: 'ᴛ', u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ' };
+var MAPS = {
+  bold: { up: plainMap(0x1D400, true), lo: plainMap(0x1D41A, false), dig: 0x1D7CE },
+  italic: { up: plainMap(0x1D434, true), lo: withExceptions(plainMap(0x1D44E, false), { h: 'ℎ' }), dig: null },
+  sansbold: { up: plainMap(0x1D5D4, true), lo: plainMap(0x1D5EE, false), dig: 0x1D7EC },
+  script: { up: withExceptions(plainMap(0x1D49C, true), { B: 'ℬ', E: 'ℰ', F: 'ℱ', H: 'ℋ', I: 'ℐ', L: 'ℒ', M: 'ℳ', R: 'ℛ' }), lo: withExceptions(plainMap(0x1D4B6, false), { e: 'ℯ', g: 'ℊ' }), dig: null },
+  boldscript: { up: plainMap(0x1D4D0, true), lo: plainMap(0x1D4EA, false), dig: null },
+  fraktur: { up: withExceptions(plainMap(0x1D504, true), { C: 'ℭ', H: 'ℌ', I: 'ℑ', R: 'ℜ', Z: 'ℨ' }), lo: plainMap(0x1D51E, false), dig: null },
+  double: { up: withExceptions(plainMap(0x1D538, true), { C: 'ℂ', H: 'ℍ', N: 'ℕ', P: 'ℙ', Q: 'ℚ', R: 'ℝ', Z: 'ℤ' }), lo: plainMap(0x1D552, false), dig: 0x1D7D8 },
+  mono: { up: plainMap(0x1D670, true), lo: plainMap(0x1D68A, false), dig: 0x1D7F6 }
+};
+function vaporChar(code) {
+  return (code >= 0x21 && code <= 0x7E) ? String.fromCodePoint(code + 0xFEE0) : null;
+}
+function transform(style, text) {
+  var chars = Array.from(String(text == null ? '' : text));
+  if (style === 'vapor') return chars.map(function (c) { return vaporChar(c.charCodeAt(0)) || c; }).join('');
+  if (style === 'spaced') return Array.from(transform('vapor', text)).join(' ');
+  if (style === 'smallcaps') return chars.map(function (c) { return SMALL_CAPS[c.toLowerCase()] || c; }).join('');
+  if (style === 'circled') {
+    return chars.map(function (c) {
+      if (c >= 'A' && c <= 'Z') return String.fromCodePoint(0x24B6 + c.charCodeAt(0) - 65);
+      if (c >= 'a' && c <= 'z') return String.fromCodePoint(0x24D0 + c.charCodeAt(0) - 97);
+      if (c >= '1' && c <= '9') return String.fromCodePoint(0x2460 + c.charCodeAt(0) - 49);
+      if (c === '0') return '⓪';
+      return c;
+    }).join('');
+  }
+  var m = MAPS[style];
+  if (!m) return chars.join('');
+  return chars.map(function (c) {
+    if (m.up[c]) return m.up[c];
+    if (m.lo[c]) return m.lo[c];
+    if (m.dig != null && c >= '0' && c <= '9') return String.fromCodePoint(m.dig + c.charCodeAt(0) - 48);
+    return c;
+  }).join('');
+}
+var STYLE_LABELS = [
+  ['spaced', 'Aesthetic spaced'],
+  ['vapor', 'Vaporwave'],
+  ['script', 'Script'],
+  ['boldscript', 'Bold script'],
+  ['fraktur', 'Fraktur'],
+  ['double', 'Double-struck'],
+  ['smallcaps', 'Small caps'],
+  ['circled', 'Circled'],
+  ['bold', 'Bold serif'],
+  ['italic', 'Italic serif'],
+  ['sansbold', 'Bold sans'],
+  ['mono', 'Monospace']
+];
+export { transform, STYLE_LABELS };
+`;
+  // Single source of truth: the SSR pass evaluates the exact source the browser gets.
+  const aeCore = await import('data:text/javascript;base64,' + Buffer.from(AE_CORE_SRC, 'utf8').toString('base64'));
+  write('ae-core.js', AE_CORE_SRC);
+
+  // --- /aesthetic-font-generator/ — input → 12 Unicode styles, one-tap copy ---
+  const AFG_SLUG = 'aesthetic-font-generator';
+  const AFG_DEFAULT = 'aesthetic';
+  const FAQ_AFG = [
+    { q: 'Is this aesthetic font generator free?', a: 'Yes — it runs entirely in your browser. Every style is a character-for-character Unicode remap of whatever you type: nothing to install, no account, and no cap on how much you convert.' },
+    { q: 'Where can I paste the converted text?', a: 'Anywhere plain text is accepted: Instagram bios and captions, TikTok, Discord messages and nicknames, Roblox chat and name changes, tweets and status fields. If a box accepts letters, it accepts these.' },
+    { q: 'Why does the Aesthetic spaced style look so wide?', a: 'It swaps each letter for its fullwidth form and puts a space between them. Fullwidth characters were drawn for CJK text blocks, so they sit at an even rhythm — that even spacing is the vaporwave look.' },
+    { q: 'Will these fonts work in Roblox or Discord?', a: 'Mostly, yes. Discord renders nearly all of them. Roblox chat accepts many Unicode letters, but some devices draw hollow boxes for the rarer math styles — if a style looks broken, switch to vaporwave or small caps.' },
+    { q: 'Can I use these characters as a tattoo font?', a: 'Not for real ink — these are decorative screen characters, not letterforms drawn for skin. For a tattoo, pick a style on the lettering generator home page and download a print-ready file for your artist.' },
+  ];
+  const AFG_SCRIPT = `import { transform } from '/ae-core.js';
+
+(function () {
+  'use strict';
+  var input = document.getElementById('afgText');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.cprow[data-style]'));
+  if (!input || !rows.length) return;
+  function render() {
+    var raw = (input.value || '').slice(0, 40);
+    var shown = raw.trim() ? raw : 'aesthetic';
+    rows.forEach(function (row) {
+      var out = row.querySelector('.txt');
+      if (out) out.textContent = transform(row.getAttribute('data-style'), shown);
+    });
+  }
+  input.addEventListener('input', render);
+  render();
+  rows.forEach(function (row) {
+    var btn = row.querySelector('.ae-copy');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var txt = row.querySelector('.txt');
+      var value = txt ? txt.textContent : '';
+      var restore = function (done) {
+        btn.textContent = done ? 'Copied ✓' : 'Select & copy';
+        setTimeout(function () { btn.textContent = 'Copy'; }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).then(function () { restore(true); }, function () { restore(false); });
+      } else {
+        restore(false);
+      }
+    });
+  });
+})();
+`;
+  const afgRows = aeCore.STYLE_LABELS.map(([id, label]) =>
+    `      <div class="cprow" data-style="${id}"><span class="lbl">${esc(label)}</span><span class="txt">${esc(aeCore.transform(id, AFG_DEFAULT))}</span><button class="ae-copy" type="button">Copy</button></div>`
+  ).join('\n');
+  const afgSchemas = [
+    webAppSchema('Aesthetic Font Generator', '/' + AFG_SLUG + '/'),
+    faqSchemaJson(FAQ_AFG),
+    breadcrumbSchema('Aesthetic Font Generator', AFG_SLUG),
+  ].map(schemaTag).join('\n');
+  const afgBody = `
+${header()}
+${crumbR17([['Home', '/'], ['Aesthetic Font Generator', null]])}
+
+<section class="hero" id="tool">
+  <div class="wrap">
+    <h1>Aesthetic Font Generator</h1>
+    <p class="sub">Type anything and convert it to vaporwave, script, fraktur and more Unicode font styles — copy and paste into Instagram, Discord, TikTok or Roblox.</p>
+    ${heroNotice('#faq')}
+    <div class="tool">
+      <div class="inputrow">
+        <input type="text" id="afgText" placeholder="Type your text…" maxlength="40" aria-label="Your text" value="${esc(AFG_DEFAULT)}" autocomplete="off">
+        <span class="helper" style="margin:0;align-self:center">Every style re-renders as you type — nothing leaves your browser.</span>
+      </div>
+      <div class="cplist">
+${afgRows}
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>What is an aesthetic font generator?</h2>
+    <p class="answer">It remaps the letters you type into decorative Unicode characters — fullwidth vaporwave, script, fraktur, small caps and more — so the styled text travels as plain text and pastes straight into bios, captions and chat boxes.</p>
+    <div class="prose cols">
+      <p>Every style above is a character map, not a font file: the letters you copy are real Unicode code points, so they keep their look in an Instagram bio, a Discord message or a Roblox rename without the app on the other end carrying anything.</p>
+      <p>The spaced aesthetic style is the one you have seen across TikTok comments — fullwidth letters separated by spaces. Script and fraktur borrow their letterforms from the mathematical alphabets, which is why they read as fancy handwriting or gothic print.</p>
+      <p>Want the same energy for a whole profile? The <a href="/aesthetic-bio-maker/">aesthetic bio maker</a> combines templates, symbols and these font styles into a finished bio. Staying closer to ink? The <a href="/tattoo-font-generator-copy-and-paste/">copy-and-paste tattoo font generator</a> converts text with a tattoo flavor instead.</p>
+      <p>These characters are for screens. If a real needle is the plan, browse <a href="/cursive-tattoo-lettering/">cursive tattoo lettering</a> or <a href="/handwriting-tattoo-lettering/">handwriting tattoo lettering</a> — the same playful letterforms, drawn as fonts your artist can trace.</p>
+    </div>
+    <div class="divert">Taking the aesthetic to your whole profile? <a href="/aesthetic-bio-maker/">Build the bio to match →</a></div>
+  </div>
+</section>
+${faqBlock(FAQ_AFG, true)}
+<div class="finalcta">
+  <div class="wrap">
+    <h2>Turn the fancy text into real tattoo lettering</h2>
+    <a href="/">Start with your name</a>
+  </div>
+</div>
+${footer()}
+<script src="/tool.js" defer></script>
+<script type="module" src="/${AFG_SLUG}/afg.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write(AFG_SLUG + '/index.html', page({
+    head: baseHead({
+      title: 'Aesthetic Font Generator – Vaporwave & Fancy Text Copy Paste',
+      meta: 'Convert any text into aesthetic Unicode font styles — vaporwave, script, fraktur, small caps and more — and paste it into Instagram, Discord, TikTok or Roblox. Free.',
+      path: '/' + AFG_SLUG + '/',
+    }) + '\n' + afgSchemas + '\n' + gtag(),
+    body: afgBody,
+  }));
+  write(AFG_SLUG + '/afg.js', AFG_SCRIPT);
+
+  // --- /aesthetic-bio-maker/ — template library × platform + symbols + preview ---
+  const ABM_SLUG = 'aesthetic-bio-maker';
+  const ABM_DEFAULT_NAME = 'Luna';
+  const BIO_TEMPLATES = [
+    { id: 'ig1', platform: 'Instagram', label: 'IG · golden hour', text: '✧ {name} ✧\n˚₊· ͟͟͞͞➳ collecting golden hours & soft playlists\n♡ softly chaotic since day one' },
+    { id: 'ig2', platform: 'Instagram', label: 'IG · film diary', text: '୨୧ ┈┈┈┈┈┈┈┈┈┈┈┈ ୨୧\n{name} · they/them\n✎ film photos & 3am thoughts\n↳ new post every friday' },
+    { id: 'tt1', platform: 'TikTok', label: 'TT · daily finds', text: '⋆ {name} ⋆\n⤷ daily aesthetic finds\n⤷ all original, no reposts\n⤷ posting at 2am as usual' },
+    { id: 'tt2', platform: 'TikTok', label: 'TT · 2am posts', text: '︵︵︵︵︵︵︵︵︵︵\n {name} ˚ ༘♡\n⎯ dancing badly, lip-syncing proudly ⎯' },
+    { id: 'dc1', platform: 'Discord', label: 'DC · server mod', text: '[ {name} ]\n‣ mod of two servers\n‣ online after midnight\n‣ professional vibe curator' },
+    { id: 'dc2', platform: 'Discord', label: 'DC · about me', text: '✦ {name} — about me ✦\n⌁ gaming · lo-fi · late-night chats\n⌁ ping me, I probably muted everything' },
+    { id: 'rb1', platform: 'Roblox', label: 'RBX · obby runner', text: '▶ {name}\n▸ obby speedrunner\n▸ trades: open\n▸ building the dream tycoon' },
+    { id: 'rb2', platform: 'Roblox', label: 'RBX · fashion run', text: '★ {name} ★\n▸ dress to impress regular\n▸ friend requests: open\n▸ kind in chat, ruthless in obbies' },
+  ];
+  const BIO_SYMBOLS = ['✦', '✧', '⋆', '♡', '❥', '✿', '☾', '➳', '‧₊˚', '˚₊·'];
+  const BIO_FONTS = [['plain', 'Plain'], ['spaced', 'Aesthetic spaced'], ['vapor', 'Vaporwave'], ['script', 'Script'], ['smallcaps', 'Small caps'], ['bold', 'Bold']];
+  const composeBio = (tplId, name, font) => {
+    const tpl = BIO_TEMPLATES.find(t => t.id === tplId) || BIO_TEMPLATES[0];
+    const body = tpl.text.split('{name}').join(name || 'your name');
+    return font && font !== 'plain' ? aeCore.transform(font, body) : body;
+  };
+  const tplButtons = BIO_TEMPLATES.map((t, i) =>
+    `        <button class="ae-chip" type="button" data-tpl="${t.id}" data-platform="${t.platform}" aria-pressed="${i === 0 ? 'true' : 'false'}">${esc(t.label)}</button>`
+  ).join('\n');
+  const fontButtons = BIO_FONTS.map(([id, label], i) =>
+    `        <button class="ae-chip" type="button" data-biofont="${id}" aria-pressed="${i === 0 ? 'true' : 'false'}">${esc(label)}</button>`
+  ).join('\n');
+  const symButtons = BIO_SYMBOLS.map(s =>
+    `        <button class="ae-chip ae-sym" type="button" data-sym="${esc(s)}" aria-label="Add symbol ${esc(s)}">${esc(s)}</button>`
+  ).join('\n');
+  const ABM_SCRIPT = `import { transform } from '/ae-core.js';
+
+var TEMPLATES = ${JSON.stringify(BIO_TEMPLATES)};
+var nameInput = document.getElementById('abmName');
+var out = document.getElementById('abmOut');
+var copyBtn = document.getElementById('abmCopy');
+var resetBtn = document.getElementById('abmReset');
+var tplWrap = document.getElementById('abmTpls');
+var fontWrap = document.getElementById('abmFonts');
+var symWrap = document.getElementById('abmSyms');
+if (nameInput && out && tplWrap) {
+  var state = { tpl: TEMPLATES[0].id, font: 'plain', syms: [] };
+  function template() {
+    for (var i = 0; i < TEMPLATES.length; i++) {
+      if (TEMPLATES[i].id === state.tpl) return TEMPLATES[i];
+    }
+    return TEMPLATES[0];
+  }
+  function compose() {
+    var name = (nameInput.value || '').trim().slice(0, 30) || 'your name';
+    var body = template().text.split('{name}').join(name);
+    if (state.syms.length) body += '\\n' + state.syms.join(' ');
+    return state.font === 'plain' ? body : transform(state.font, body);
+  }
+  function mark(wrap, attr, value) {
+    Array.prototype.forEach.call(wrap.querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute(attr) === value ? 'true' : 'false');
+    });
+  }
+  function render() {
+    out.textContent = compose();
+    mark(tplWrap, 'data-tpl', state.tpl);
+    if (fontWrap) mark(fontWrap, 'data-biofont', state.font);
+  }
+  tplWrap.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-tpl]');
+    if (b) { state.tpl = b.getAttribute('data-tpl'); render(); }
+  });
+  if (fontWrap) fontWrap.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-biofont]');
+    if (b) { state.font = b.getAttribute('data-biofont'); render(); }
+  });
+  if (symWrap) symWrap.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-sym]');
+    if (b) { state.syms.push(b.getAttribute('data-sym')); render(); }
+  });
+  if (resetBtn) resetBtn.addEventListener('click', function () {
+    state.tpl = TEMPLATES[0].id;
+    state.font = 'plain';
+    state.syms = [];
+    nameInput.value = '';
+    render();
+  });
+  if (copyBtn) copyBtn.addEventListener('click', function () {
+    var value = out.textContent || '';
+    var restore = function (done) {
+      copyBtn.textContent = done ? 'Copied ✓' : 'Select & copy';
+      setTimeout(function () { copyBtn.textContent = 'Copy bio'; }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(value).then(function () { restore(true); }, function () { restore(false); });
+    } else {
+      restore(false);
+    }
+  });
+  render();
+}
+`;
+  // 增长·12-31 repair (task_preview_repair_7d55da18ec724cafbe53): FAQ_ABM was
+  // referenced below but never defined, so `NEXT_PUBLIC_BUILD_ENV=preview npm run build`
+  // died with "ReferenceError: FAQ_ABM is not defined" before dist was produced.
+  // Defined here in the {q, a} object shape faqBlock()/faqSchemaJson() expect.
+  const FAQ_ABM = [
+    { q: 'Is this aesthetic bio maker free?', a: 'Yes — it runs entirely in your browser. Templates, symbols and font styles are combined locally and the finished bio is copied straight to your clipboard: no account, no watermark, nothing stored or sent.' },
+    { q: 'Do these bio fonts work on Instagram, Discord and TikTok?', a: 'Instagram, Discord and TikTok accept these Unicode letters in bios and display names. Roblox filters many styled letters, so test a short styled name there first — the divider and flourish symbols usually survive everywhere.' },
+    { q: 'Why do some letters show as empty boxes on my phone?', a: 'A device without a font glyph for that character draws an empty box (tofu). Every style here maps to real Unicode letters, but older system fonts may not draw all of them — switch to a heavier style like small caps or bold and the boxes disappear.' },
+    { q: 'How do the divider symbols work?', a: 'Tap a symbol to add it as its own line at the end of the bio, and Start over clears everything back to the plain template. Dividers and flourishes sit best between lines; the bracket pairs look right around your name.' },
+    { q: 'Do you store the name or bio I type?', a: 'No. There is no server call and no saved text — the preview renders locally and the copy button hands the finished bio to your device clipboard.' },
+    { q: 'Can I use these bio fonts for a tattoo?', a: 'Not from copied text — these characters carry no true curves an artist can trace. When a phrase is ready for ink, browse cursive or handwriting tattoo lettering and render a print-ready preview with the home lettering generator.' },
+  ];
+  const abmSchemas = [
+    webAppSchema('Aesthetic Bio Maker', '/' + ABM_SLUG + '/'),
+    faqSchemaJson(FAQ_ABM),
+    breadcrumbSchema('Aesthetic Bio Maker', ABM_SLUG),
+  ].map(schemaTag).join('\n');
+  const abmBody = `
+${header()}
+${crumbR17([['Home', '/'], ['Aesthetic Bio Maker', null]])}
+
+<section class="hero" id="tool">
+  <div class="wrap">
+    <h1>Aesthetic Bio Maker</h1>
+    <p class="sub">Pick a template, add your name, sprinkle symbols and a font style — then copy a finished bio for Instagram, TikTok, Discord or Roblox.</p>
+    ${heroNotice('#faq')}
+    <div class="tool">
+      <div class="inputrow">
+        <input type="text" id="abmName" placeholder="Your name or nickname…" maxlength="30" aria-label="Your name or nickname" value="${esc(ABM_DEFAULT_NAME)}" autocomplete="off">
+        <span class="helper" style="margin:0;align-self:center">The preview below updates as you type.</span>
+      </div>
+      <div class="ae-row"><span class="ae-glabel">Template</span>
+        <div class="ae-chips" id="abmTpls">
+${tplButtons}
+        </div>
+      </div>
+      <div class="ae-row"><span class="ae-glabel">Bio font</span>
+        <div class="ae-chips" id="abmFonts">
+${fontButtons}
+        </div>
+      </div>
+      <div class="ae-row"><span class="ae-glabel">Symbols — tap to add</span>
+        <div class="ae-chips" id="abmSyms">
+${symButtons}
+        </div>
+      </div>
+      <div class="bio-out-wrap">
+        <div class="bio-out" id="abmOut">${esc(composeBio('ig1', ABM_DEFAULT_NAME, 'plain'))}</div>
+        <div class="ae-acts">
+          <button class="ae-copy" type="button" id="abmCopy">Copy bio</button>
+          <button class="ae-copy ae-ghost" type="button" id="abmReset">Start over</button>
+          <span class="helper">Template + name + symbols → one paste-ready bio.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>What is an aesthetic bio maker?</h2>
+    <p class="answer">A template library plus a live preview: choose a layout, drop in your name, decorate with symbols and a Unicode font style, and copy a finished bio that is ready for your profile.</p>
+    <div class="prose cols">
+      <p>Good short bios do three things: say who you are, set the mood, and give one hook — a posting rhythm, the game you main, the fandom you never leave. The templates above follow that shape so the finished bio reads put-together, not cluttered.</p>
+      <p>Symbols carry the aesthetic. A row of ✦ or ⋆ marks reads softer than emoji on most platforms, survives plain-text fields, and never arrives as a broken image.</p>
+      <p>Converting a single word or caption instead? The <a href="/aesthetic-font-generator/">aesthetic font generator</a> turns any text into a dozen Unicode styles you can paste anywhere.</p>
+      <p>Screen fonts only, as always: when the lettering is headed for skin, start from <a href="/cursive-tattoo-lettering/">cursive tattoo lettering</a> or <a href="/handwriting-tattoo-lettering/">handwriting tattoo lettering</a> and let the <a href="/">lettering generator</a> render a print-ready preview.</p>
+    </div>
+    <div class="divert">Want one fancy word instead of a whole bio? <a href="/aesthetic-font-generator/">Convert it in the font generator →</a></div>
+  </div>
+</section>
+${faqBlock(FAQ_ABM, true)}
+<div class="finalcta">
+  <div class="wrap">
+    <h2>Turn the bio mood into real tattoo lettering</h2>
+    <a href="/">Start with your name</a>
+  </div>
+</div>
+${footer()}
+<script src="/tool.js" defer></script>
+<script type="module" src="/${ABM_SLUG}/abm.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write(ABM_SLUG + '/index.html', page({
+    head: baseHead({
+      title: 'Aesthetic Bio Maker – Templates, Symbols & Fancy Fonts',
+      meta: 'Build an aesthetic bio for Instagram, TikTok, Discord or Roblox — templates, decorative symbols and Unicode font styles with a live preview. One tap copies the finished bio.',
+      path: '/' + ABM_SLUG + '/',
+    }) + '\n' + abmSchemas + '\n' + gtag(),
+    body: abmBody,
+  }));
+  write(ABM_SLUG + '/abm.js', ABM_SCRIPT);
+}
+
 // build guard (chg_de1c44fb998e4bf2bc50): the three 12-18 routes MUST land in
 // dist — their absence is exactly the production 404 this port fixes.
 // 增长·2026-12-28 static-build port (task_6cd456121be94cdebe63): /tattoo-text-generator/
 // joins this guard — its Next.js page, inlinks and app/sitemap.ts entry were all in the
 // repo while this static build never emitted the route, so the live URL 404'd; the
 // requiredArtifact check below turns any future regression into a loud build failure.
-for (const requiredArtifact of ['alternatives/tat-ink-ai/index.html', 'alternatives/blackink-ai/index.html', 'tattoo-price-calculator/index.html', 'tattoo-text-generator/index.html']) {
+// 增长·12-31 (chg_7d55da18ec724cafbe53): both aesthetic tool pages join the guard too
+// (dist/ae-core.js, afg.js and abm.js are emitted beside them by the block above).
+for (const requiredArtifact of ['alternatives/tat-ink-ai/index.html', 'alternatives/blackink-ai/index.html', 'tattoo-price-calculator/index.html', 'tattoo-text-generator/index.html', 'aesthetic-font-generator/index.html', 'aesthetic-bio-maker/index.html']) {
   if (!written.includes(requiredArtifact)) throw new Error('build: expected route artifact missing from dist: ' + requiredArtifact);
 }
 
@@ -3924,8 +4339,11 @@ write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${absUrl('/sitemap.xml'
 // 12-18 competitor port (chg_de1c44fb998e4bf2bc50): +3 — tat.ink + BlackInk
 // comparisons + tattoo price calculator = 38;
 // 增长·2026-12-28 static-build port (task_6cd456121be94cdebe63): +1
-// /tattoo-text-generator/ = 39)
-const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/tattoo-design-generator/', '/tattoo-design-font-generator/', '/tattoo-text-generator/', '/alternatives/tat-ink-ai/', '/alternatives/blackink-ai/', '/tattoo-price-calculator/', '/about/', '/contact/', '/privacy/', '/terms/'];
+// /tattoo-text-generator/ = 39;
+// 增长·12-31 (chg_7d55da18ec724cafbe53): +2 aesthetic tool pages =
+// /aesthetic-font-generator/ + /aesthetic-bio-maker/ — listed here (the live
+// sitemap.xml actually served) and in app/sitemap.ts so both stay in sync.
+const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/tattoo-design-generator/', '/tattoo-design-font-generator/', '/tattoo-text-generator/', '/aesthetic-font-generator/', '/aesthetic-bio-maker/', '/alternatives/tat-ink-ai/', '/alternatives/blackink-ai/', '/tattoo-price-calculator/', '/about/', '/contact/', '/privacy/', '/terms/'];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   sitemapUrls.map(u => `  <url><loc>${absUrl(u)}</loc></url>`).join('\n') + '\n</urlset>\n');
 
