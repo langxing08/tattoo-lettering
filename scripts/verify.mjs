@@ -41,6 +41,11 @@ const PAGES = [
   'korean-tattoo-generator/index.html', 'greek-tattoo-generator/index.html',
   // strat-2026-12-07-4bc23dc3: gothic font generator tool_variant page
   'gothic-font-generator/index.html',
+  // 增长·12-31 (chg_7d55da18ec724cafbe53): the two aesthetic Unicode tool pages
+  // join the required-check list — existence above + tool anchors §35
+  // (tattoo-text-generator 404 lesson: a new route must exist in dist AND be
+  // checked, not just exist as an app/ Next.js file).
+  'aesthetic-font-generator/index.html', 'aesthetic-bio-maker/index.html',
 ];
 
 // 1. all pages exist
@@ -156,7 +161,9 @@ const validPaths = new Set(['/', '/cursive-tattoo-lettering/', '/calligraphy-tat
   // R25c (t_933178ec): meaning-cluster pages
   '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/',
   // strat-2026-12-07-4bc23dc3: gothic font generator tool_variant
-  '/gothic-font-generator/']);
+  '/gothic-font-generator/',
+  // 增长·12-31: the two aesthetic tool pages join the link whitelist
+  '/aesthetic-font-generator/', '/aesthetic-bio-maker/']);
 for (const p of PAGES) {
   const html = readFileSync(join(DIST, p), 'utf8');
   let m, bad = [];
@@ -170,7 +177,11 @@ for (const p of PAGES) {
 // 7. sitemap = 41 URLs (R15: 19 → R16.2: +11 = 31 → R23a: +5 = 36 → R25c: +2 = 38 → R27c: +2 = 40 → strat-2026-12-07-4bc23dc3: +1 = 41)
 const sm = readFileSync(join(DIST, 'sitemap.xml'), 'utf8');
 const locs = sm.match(/<loc>/g) || [];
-ok(locs.length === 41, `sitemap 41 URLs (gothic tool_variant +1, got ${locs.length})`);
+ok(locs.length === 43, `sitemap 43 URLs (gothic tool_variant +1, aesthetic pages +2, got ${locs.length})`);
+// 增长·12-31 (chg_7d55da18ec724cafbe53): the two aesthetic tool pages ship exactly once
+for (const u of ['/aesthetic-font-generator/', '/aesthetic-bio-maker/']) {
+  ok((sm.match(new RegExp(u.replace(/\//g, '\\/') + '<')) || []).length === 1, `sitemap lists exactly once: ${u}`);
+}
 // R27c (t_74caf335): the two new routes ship exactly once
 for (const u of ['/korean-tattoo-generator/', '/greek-tattoo-generator/']) {
   ok((sm.match(new RegExp(u.replace(/\//g, '\\/') + '<')) || []).length === 1, `sitemap lists exactly once: ${u}`);
@@ -1442,8 +1453,66 @@ for (const p of PAGES) {
         }
       }
     }
-    ok(total === 203, `r27+gothic: site FAQPage total = 184 + 14 + 5 = 203 (got ${total})`);
+    ok(total === 213, `r27+gothic+ae: site FAQPage total = 184 + 14 + 5 + 10 = 213 (got ${total})`);
   }
+}
+
+// ===== 35. 增长·12-31 (chg_7d55da18ec724cafbe53) — aesthetic 工具页必检锚点 =====
+// PAGES 清单已覆盖存在性/canonical/robots/JSON-LD/内链/nav/crumb；本块锁定工具
+// 行为锚点：SSR 转换产物 ↔ 出厂引擎逐行一致、模板库平台覆盖、符号、预览非空、
+// 复制按钮与客户端脚本真实产出（tattoo-text-generator 404 教训：新路由必须在
+// dist 里存在且可校验，不能只存在于 app/ 的 Next.js 文件里）。
+{
+  const afg = readFileSync(join(DIST, 'aesthetic-font-generator/index.html'), 'utf8');
+  const abm = readFileSync(join(DIST, 'aesthetic-bio-maker/index.html'), 'utf8');
+  // a) font generator — SSR rows are real converted Unicode, never the raw text
+  ok(afg.includes('<h1>Aesthetic Font Generator</h1>') && (afg.match(/<h1>/g) || []).length === 1, 'ae: font generator single H1 verbatim');
+  ok(afg.includes('id="afgText"'), 'ae: font generator live input present');
+  const aeRows = [...afg.matchAll(/<div class="cprow" data-style="([a-z]+)"><span class="lbl">([^<]*)<\/span><span class="txt">([^<]*)<\/span><button class="ae-copy"/g)];
+  ok(aeRows.length === 12, `ae: font generator 12 unicode style rows (got ${aeRows.length})`);
+  ok(new Set(aeRows.map(r => r[1])).size === 12, 'ae: style rows mutually distinct');
+  ok(aeRows.every(r => r[3] !== 'aesthetic'), 'ae: no row renders the raw default text');
+  ok(aeRows.some(r => /[\u{1D400}-\u{1D7FF}]/u.test(r[3])), 'ae: astral math-alphabet style present');
+  ok(aeRows.some(r => /[\u{FF01}-\u{FF5E}]/u.test(r[3])), 'ae: fullwidth vaporwave style present');
+  ok(afg.includes('ａ ｅ ｓ ｔ ｈ ｅ ｔ ｉ ｃ'), 'ae: spaced aesthetic SSR sample present');
+  ok((afg.match(/class="ae-copy"/g) || []).length === 12, `ae: one copy button per style row (got ${(afg.match(/class="ae-copy"/g) || []).length})`);
+  // SSR ↔ shipped engine parity: the dist module must reproduce every SSR row
+  ok(existsSync(join(DIST, 'ae-core.js')), 'ae: ae-core.js emitted to dist');
+  const aeCoreSrc = readFileSync(join(DIST, 'ae-core.js'), 'utf8');
+  const aeCore = await import('data:text/javascript;base64,' + Buffer.from(aeCoreSrc, 'utf8').toString('base64'));
+  for (const r of aeRows) {
+    ok(r[3] === aeCore.transform(r[1], 'aesthetic'), `ae: SSR row ${r[1]} matches the shipped engine`);
+  }
+  const afgJs = readFileSync(join(DIST, 'aesthetic-font-generator', 'afg.js'), 'utf8');
+  ok(afgJs.includes("from '/ae-core.js'") && afgJs.includes('afgText') && afgJs.includes('clipboard'), 'ae: afg.js wires live input + copy via the shared engine');
+  ok(afg.includes('<script type="module" src="/aesthetic-font-generator/afg.js"'), 'ae: page loads afg.js');
+  ok(afg.includes('href="/cursive-tattoo-lettering/"') && afg.includes('href="/handwriting-tattoo-lettering/"'), 'ae: font generator back-links cursive + handwriting');
+  ok((afg.match(/href="\/aesthetic-bio-maker\/"/g) || []).length >= 1, 'ae: font generator links the bio maker');
+  // b) bio maker — template library × platform coverage + symbols + live preview
+  ok(abm.includes('<h1>Aesthetic Bio Maker</h1>') && (abm.match(/<h1>/g) || []).length === 1, 'ae: bio maker single H1 verbatim');
+  ok(abm.includes('id="abmName"') && abm.includes('id="abmOut"') && abm.includes('id="abmCopy"'), 'ae: bio maker name input + preview + copy present');
+  const tplBtns = [...abm.matchAll(/<button class="ae-chip" type="button" data-tpl="([a-z0-9]+)" data-platform="([^"]+)"/g)];
+  ok(tplBtns.length === 8, `ae: bio maker 8 bio templates (got ${tplBtns.length})`);
+  for (const plat of ['Instagram', 'TikTok', 'Discord', 'Roblox']) {
+    ok(tplBtns.filter(b => b[2] === plat).length >= 2, `ae: bio maker ≥2 ${plat} templates`);
+  }
+  ok((abm.match(/class="ae-chip ae-sym"/g) || []).length >= 8, `ae: bio maker decorative symbol chips present (got ${(abm.match(/class="ae-chip ae-sym"/g) || []).length})`);
+  ok((abm.match(/data-biofont="/g) || []).length >= 5, 'ae: bio maker font-style chips present');
+  const ssrOut = (abm.match(/<div class="bio-out" id="abmOut">([\s\S]*?)<\/div>/) || [, ''])[1];
+  ok(ssrOut.trim().length > 20, 'ae: bio maker SSR preview non-empty');
+  ok(ssrOut.includes('Luna'), 'ae: bio maker SSR preview carries the default name');
+  const abmJs = readFileSync(join(DIST, 'aesthetic-bio-maker', 'abm.js'), 'utf8');
+  ok(abmJs.includes("from '/ae-core.js'") && abmJs.includes('data-tpl') && abmJs.includes('clipboard'), 'ae: abm.js wires template + name + copy');
+  ok(abm.includes('<script type="module" src="/aesthetic-bio-maker/abm.js"'), 'ae: page loads abm.js');
+  ok((abm.match(/href="\/aesthetic-font-generator\/"/g) || []).length >= 1, 'ae: bio maker links the font generator');
+  ok(abm.includes('href="/cursive-tattoo-lettering/"') && abm.includes('href="/handwriting-tattoo-lettering/"'), 'ae: bio maker back-links cursive + handwriting');
+  // c) FAQ + canonical + sitemap parity for both pages
+  ok((afg.match(/<details>/g) || []).length === 5, 'ae: font generator FAQ 5 items');
+  ok((abm.match(/<details>/g) || []).length === 5, 'ae: bio maker FAQ 5 items');
+  ok(afg.includes('rel="canonical" href="' + SITE.baseUrl + '/aesthetic-font-generator/"'), 'ae: font generator canonical self');
+  ok(abm.includes('rel="canonical" href="' + SITE.baseUrl + '/aesthetic-bio-maker/"'), 'ae: bio maker canonical self');
+  const sm2 = readFileSync(join(DIST, 'sitemap.xml'), 'utf8');
+  ok((sm2.match(/\/aesthetic-font-generator\/></g) || []).length === 1 && (sm2.match(/\/aesthetic-bio-maker\/></g) || []).length === 1, 'ae: both aesthetic pages listed in the shipped sitemap exactly once');
 }
 
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} FAILURES`);
