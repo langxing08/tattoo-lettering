@@ -5,7 +5,9 @@
 // competitor-learning pages — /alternatives/tat-ink-ai, /alternatives/blackink-ai
 // and /tattoo-price-calculator — so they are discoverable too. Change
 // 增长·2026-12-28 adds /tattoo-text-generator — the new landing page for the
-// "tattoo text generator" keyword — so it is discoverable as well. URLs are
+// "tattoo text generator" keyword — so it is discoverable as well. Change
+// 增长·12-31 adds the two aesthetic Unicode tool pages — /aesthetic-font-generator
+// and /aesthetic-bio-maker — so they are discoverable too. URLs are
 // absolute and match the canonical paths declared in each page metadata (no
 // trailing slash). This file touches no analytics or event surface.
 const BASE_URL = "https://tattooletter.site";
@@ -25,6 +27,12 @@ const ROUTES: { path: string; priority: number }[] = [
   // generator landing page is discoverable at /sitemap.xml alongside the
   // existing routes.
   { path: "/tattoo-text-generator", priority: 0.9 },
+  // 增长·12-31 (chg_7d55da18ec724cafbe53): the two aesthetic Unicode tool pages
+  // join the sitemap — /aesthetic-font-generator and /aesthetic-bio-maker — so
+  // both are discoverable at /sitemap.xml. Generated absolute URLs match each
+  // page's canonical metadata (https://tattooletter.site/<path>).
+  { path: "/aesthetic-font-generator", priority: 0.8 },
+  { path: "/aesthetic-bio-maker", priority: 0.8 },
   { path: "/tattoo-font-generator-copy-and-paste", priority: 0.8 },
   { path: "/lettering-styles", priority: 0.8 },
   { path: "/tattoo-lettering-alphabet", priority: 0.8 },
