@@ -40,6 +40,11 @@ const ROUTES: { path: string; priority: number }[] = [
   { path: "/tattoo-price-calculator", priority: 0.7 },
   { path: "/alternatives/tat-ink-ai", priority: 0.7 },
   { path: "/alternatives/blackink-ai", priority: 0.7 },
+  // Change 竞品·inkstudio (task_6c9c5908cbf8415cb78f): the inkstudio.ai
+  // comparison joins its two companion alternative pages so all three are
+  // discoverable at /sitemap.xml. The URL matches the new page's canonical
+  // metadata (no trailing slash); every existing URL above is unchanged.
+  { path: "/alternatives/inkstudio-ai", priority: 0.7 },
   // 增长·12-20: /tattoo-size-chart/wrist added so the new wrist tattoo size
   // chart page is discoverable at /sitemap.xml alongside the existing routes.
   { path: "/tattoo-size-chart/wrist", priority: 0.7 },

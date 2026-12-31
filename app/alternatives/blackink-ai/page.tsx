@@ -61,8 +61,9 @@ const pageCss = `
 
 // Links beyond the content's own internalLinks list: the BlackInk content
 // already covers the generator homepage and the tattoo price calculator —
-// the companion tat.ink comparison and the font generator guide complete
-// the required cross-link set (互链 + 首页/字体页/价格计算器页).
+// the companion tat.ink comparison, the font generator guide and the
+// companion InkStudio AI comparison complete the required cross-link set
+// (互链 + 首页/字体页/价格计算器页).
 const EXTRA_LINKS = [
   {
     anchorText: "TattooLetter Generator vs tat.ink",
@@ -75,6 +76,12 @@ const EXTRA_LINKS = [
     href: "/tattoo-design-font-generator",
     context:
       "Dedicated guide page: how to choose between script, blackletter, serif and minimalist styles and judge readability at real tattoo size.",
+  },
+  {
+    anchorText: "TattooLetter Generator vs InkStudio AI",
+    href: "/alternatives/inkstudio-ai",
+    context:
+      "Companion comparison: the same side-by-side breakdown against inkstudio.ai for readers weighing AI-image tattoo tools against lettering generators.",
   },
 ];
 

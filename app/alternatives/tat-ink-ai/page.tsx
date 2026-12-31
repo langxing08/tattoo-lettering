@@ -59,14 +59,21 @@ const pageCss = `
 
 // Links beyond the content's own internalLinks list: the tat.ink content
 // already covers the generator homepage, the font generator guide and the
-// companion BlackInk page — the price calculator page completes the required
-// cross-link set (互链 + 首页/字体页/价格计算器页).
+// companion BlackInk page — the price calculator page and the companion
+// InkStudio AI comparison complete the required cross-link set
+// (互链 + 首页/字体页/价格计算器页).
 const EXTRA_LINKS = [
   {
     anchorText: "tattoo price calculator",
     href: "/tattoo-price-calculator",
     context:
       "Estimate what the same lettering would cost at a tattoo shop — the price baseline any tool should be judged against.",
+  },
+  {
+    anchorText: "TattooLetter Generator vs InkStudio AI",
+    href: "/alternatives/inkstudio-ai",
+    context:
+      "Companion comparison: the same side-by-side breakdown against inkstudio.ai, including its free quota, sign-up wall and export policy.",
   },
 ];
 
