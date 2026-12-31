@@ -1,4 +1,9 @@
-// Writing systems hub — FAQ + tool rework (change 增长·2026-12-19, task_2b45e9c0082a47d7b043),
+// Writing systems hub — FAQ page-specific rework (change 增长·2026-12-31,
+// strat-2026-12-31-060082e2): the FAQ items duplicated from the homepage were
+// replaced with three questions unique to this page — whether a rune conversion
+// is a translation, how to get Arabic text verified by a real reader, and what
+// an ambigram design actually is — and the FAQ moved above the tool so answers
+// come first. History: FAQ + tool rework (change 增长·2026-12-19, task_2b45e9c0082a47d7b043),
 // extending the 2026-12-16 rework around 'tattoo writing systems'. The FAQ is
 // now writing-system-specific end to end — nothing duplicated from the
 // homepage — covering what to confirm per script before the artist, how the
@@ -130,6 +135,18 @@ const OTHER_SYSTEMS = [
     bring: 'Verified Hangul syllable blocks — a wrong block is a wrong word, not a typo.',
     render: 'Your verified Hangul string in a Korean-capable font, blocks intact.',
   },
+  {
+    name: 'Morse code',
+    href: '/morse-code-tattoo-generator/',
+    bring: 'Your exact Latin-letter wording — names and short phrases work best.',
+    render: 'Your wording converted letter by letter into dots and dashes you can check on the page.',
+  },
+  {
+    name: 'Ambigram preview',
+    href: '/ambigram-tattoo-generator/',
+    bring: 'The two words the piece should read — one upright, one rotated 180°.',
+    render: 'A two-input rotating preview of both words in the ambigram font styles.',
+  },
 ];
 
 export default function Page() {
@@ -140,12 +157,83 @@ export default function Page() {
       <header className='ws-hero'>
         <h1>Tattoo Writing Systems</h1>
         <p>
-          Every script you might ink — hanzi, kanji, Greek letters, Arabic, runes
-          and more — compared in one hub. The rule never changes: bring text you
-          have already verified, and the generator renders exactly those
-          characters in a real tattoo font.
+          Eight writing systems render on this site — Chinese hanzi, Japanese
+          kanji, Korean Hangul, Greek, Arabic, runes, Morse code and an
+          ambigram preview — and the generator on this page renders any text
+          you have already verified in a real tattoo font.
+        </p>
+        <p>
+          Every script you might ink is compared in one hub. The rule never
+          changes: bring text you have already verified, and the tool renders
+          exactly those characters, letter for letter.
         </p>
       </header>
+
+      {/* FAQ above the tool (先答后工具): the three page-specific answers come
+          first, the generator sits below them. */}
+      <section id='writing-systems-faq' className='ws-article ws-faq' aria-label='Tattoo writing systems FAQ'>
+        <h2>Tattoo writing systems FAQ</h2>
+        <h3>Is a rune conversion a translation?</h3>
+        <p>
+          No — it is a letter-for-letter transcription, and the converter's
+          verified behavior proves it. Type a word into the tool and it
+          lowercases your input, matches two-letter sounds first — <em>th</em>{' '}
+          becomes the single rune ᚦ, not ᛏ followed by ᚺ — then maps every
+          remaining letter to its rune, while digits and punctuation pass
+          through unchanged, because no futhark ever had numerals. Nothing in
+          that chain consults meaning: runes spell the letters of the word you
+          bring; they do not turn a modern word into a Norse concept. The
+          mapping also has honest compromises you must check before inking — in
+          the Elder Futhark row, c, k and q all map to the same rune ᚲ, and x
+          has no historical rune of its own, so the converter substitutes the
+          stand-in sign ᛪ and <em>Max</em> comes out ᛗᚨᛪ. Read your result
+          letter by letter against the mapping table on the{' '}
+          <a href='/viking-tattoo-generator/'>viking rune tattoo generator</a>{' '}
+          page, in the exact futhark row you chose, and accept the
+          approximations while it is still a preview.
+        </p>
+        <h3>How do I find someone to verify my Arabic text?</h3>
+        <p>
+          Work outward in three rings. First, a native Arabic reader you
+          actually know — family, a friend, a colleague — checks the meaning
+          and the spelling of your name or phrase. Second, if the text is
+          religious, add a reader with formal training, such as an imam,
+          because religious phrasing carries weight a casual reader will not
+          flag. Third, if no reader is in reach, a professional translator will
+          verify a single word or short phrase — a one-time check against a
+          permanent tattoo. Ask whoever checks to confirm two things
+          specifically: what the text means, and that the letters connect —
+          Arabic letters change shape by position, and a string typed with gaps
+          prints as disconnected, unreadable forms. Only after a reader signs
+          off, paste the exact verified string into the{' '}
+          <a href='/arabic-tattoo-generator/'>Arabic tattoo generator</a>: it
+          renders your text right-to-left in an Arabic-capable font, exactly as
+          given — the tool renders, the person verifies. Try the verified word
+          نور (<em>light</em>) in it and the three letters appear joined in
+          their connected forms; type them spaced apart and you will see the
+          isolated forms — the preview shows precisely what you typed, which is
+          why the check happens first.
+        </p>
+        <h3>What is an ambigram design?</h3>
+        <p>
+          An ambigram is a single piece of lettering that reads meaningfully in
+          more than one orientation — most often a 180° rotation, where the
+          layout reads as one word upright and another word (or the same word)
+          upside down. It is a lettering craft, not a script: an ambigram only
+          exists when the letterforms of the two readings can be drawn to share
+          shapes, which is why ambigrams are designed, not typed. The{' '}
+          <a href='/ambigram-tattoo-generator/'>ambigram tattoo generator</a>{' '}
+          preview on this site works within that reality: you enter two words,
+          it renders both in the ambigram font styles, and its Rotate 180°
+          button flips the preview so you can read each orientation yourself
+          before committing. What it does not do is invent a rotational
+          ambigram from any pair of words — some pairs cannot share letterforms
+          at all — so treat the preview as the checking step: confirm the flip
+          reads the way you intended in the style you picked, then hand the
+          confirmed pair of words to your artist, who executes the actual
+          shared-form design.
+        </p>
+      </section>
 
       <FavoritesEntry />
 
@@ -153,8 +241,8 @@ export default function Page() {
         <TattooDesignGenerator />
         <p>
           Try any text you have already verified in the tool above, then read
-          on — every section and answer below explains the rules of the script
-          it covers.
+          on — every section below explains the rules of the script it covers,
+          and the FAQ above answers the three questions visitors ask most.
         </p>
       </section>
 
@@ -194,7 +282,8 @@ export default function Page() {
         <p>
           Latin, Cyrillic, Hebrew and Korean follow the same three-part logic —
           decide the exact wording, verify it with a native reader, avoid the
-          known pitfalls — condensed here with their entries:
+          known pitfalls — and Morse code and the ambigram preview complete the
+          row. All condensed here with their entries:
         </p>
         <div className='ws-table-wrap'>
           <table className='ws-table'>
@@ -221,57 +310,7 @@ export default function Page() {
           </table>
         </div>
 
-        <h2>Tattoo writing systems FAQ</h2>
-        <div className='ws-faq'>
-          <h3>Which writing system is the safest choice for a tattoo?</h3>
-          <p>
-            Whichever one you or a trusted native reader can verify. The script
-            itself is not the risk — unverified text is. A misspelled English
-            word and a wrong hanzi character fail for the same reason: nobody
-            checked before inking.
-          </p>
-          <h3>What should I confirm for each script before I take it to my artist?</h3>
-          <p>
-            One short list, per system. Chinese: simplified or traditional, and
-            what every character means alone and inside its pair. Japanese:
-            kanji for the concept or katakana for the name, plus the reading.
-            Greek: the final sigma, and whether the accents stay. Arabic: the
-            meaning, and that the letters connect right-to-left into properly
-            shaped words. Runes: which futhark row, and which of your letters
-            are approximations. Your artist inks exactly what you verified —
-            the check is the one part that cannot be delegated.
-          </p>
-          <h3>Do I need a native reader for every script?</h3>
-          <p>
-            For any script you cannot read fluently yourself, yes — that covers
-            Greek sigma forms, Cyrillic е/ё, Arabic letter connection, Hebrew
-            vowel points and kanji readings. One short check catches the
-            mistakes that would otherwise last forever on skin.
-          </p>
-          <h3>Which writing system should a name tattoo use?</h3>
-          <p>
-            The language of the name decides it. An English name stays in Latin
-            lettering — compare families on the{' '}
-            <a href='/lettering-styles/'>tattoo lettering styles</a> page. A
-            Chinese name renders in hanzi; a Japanese name is usually katakana,
-            while a single-word concept becomes a kanji tattoo; and a Korean
-            name belongs in a Korean Hangul tattoo, where each syllable block is
-            one beat of the name and a wrong block is a different word, not a
-            typo. Heritage words and coded pieces spell out letter by letter
-            through the <a href='/viking-tattoo-generator/'>rune page</a>{' '}
-            instead. When the language is not one you read, ask a reader of
-            that language — never a translation app.
-          </p>
-          <h3>What is free to try on this page, and where do paid exports start?</h3>
-          <p>
-            Typing, previewing, copying the lettering, and the transparent PNG
-            download are free, with no sign-up — that covers every system above.
-            The paid line starts at the print-ready exports: the true-size SVG
-            and the stencil outline your artist works from use prepaid credits,
-            so nothing on this page quotes an amount — the boundary is simply
-            free to preview, paid to print.
-          </p>
-        </div>
+
 
         <p>
           Still choosing a typeface rather than a script? Compare families on
