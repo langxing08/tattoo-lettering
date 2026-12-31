@@ -3639,6 +3639,99 @@ ${footer()}
   }));
 }
 
+// --- /alternatives/inkstudio-ai/ (ports app/alternatives/inkstudio-ai/page.tsx;
+//     change 竞品·inkstudio, chg_1505178111014c4fb360 — static-build port) ---
+// This route shipped only as a Next.js App Router page: its page code,
+// content.ts and app/sitemap.ts entry were all merged, but this pure-static
+// build had no output step for it, so production GET /alternatives/inkstudio-ai/
+// returned 404 (live-verified 2026-12-31) — the same root cause as the 12-18
+// competitor port and the /tattoo-text-generator 404. Markup is ported verbatim
+// from page.tsx: hero, side-by-side comparison table (inkstudio / ours columns),
+// deep-dive sections, FAQ and related links (content internalLinks + page.tsx
+// EXTRA_LINKS: font generator guide + price calculator), riding the same ALT_CSS
+// template and page() shell as the two companion alternatives. Analytics tags,
+// event endpoints and every other page's output are untouched; the sitemap gains
+// the matching URL below.
+{
+  const P = await loadPageContent(join('content', 'pages', 'alternatives-inkstudio-ai', 'content.ts'));
+  // page.tsx EXTRA_LINKS: the font generator guide and the price calculator
+  // complete the required cross-link set (互链 + 首页/字体页/价格计算器页).
+  const extraLinks = [
+    {
+      anchorText: 'tattoo design font generator',
+      href: '/tattoo-design-font-generator/',
+      context: 'Dedicated guide page: how to choose between script, blackletter, serif and minimalist styles and judge readability at real tattoo size.',
+    },
+    {
+      anchorText: 'tattoo price calculator',
+      href: '/tattoo-price-calculator/',
+      context: 'Estimate what the same lettering would cost at a tattoo shop — the price baseline any tool should be judged against.',
+    },
+  ];
+  const introParas = P.intro.paragraphs.map(t => `      <p>${esc(t)}</p>`).join('\n');
+  const colHead = P.comparisonTable.columns.map(c => `            <th scope="col">${esc(c)}</th>`).join('\n');
+  const tableRows = P.comparisonTable.rows.map(r =>
+    `            <tr><th scope="row">${esc(r.label)}</th><td>${esc(r.inkstudio)}</td><td>${esc(r.ours)}</td></tr>`).join('\n');
+  const deepSections = P.sections.map(sec =>
+    `        <section>\n          <h2>${esc(sec.heading)}</h2>\n${sec.paragraphs.map(t => `          <p>${esc(t)}</p>`).join('\n')}\n        </section>`).join('\n');
+  const faqItems = P.faqs.map(f =>
+    `        <div>\n          <h3>${esc(f.question)}</h3>\n          <p>${esc(f.answer)}</p>\n        </div>`).join('\n');
+  const relatedLinks = [...P.internalLinks, ...extraLinks].map(l =>
+    `        <li><a href="${esc(withSlash(l.href))}">${esc(l.anchorText)}</a><span>${esc(l.context)}</span></li>`).join('\n');
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['TattooLetter Generator vs InkStudio AI', null]])}
+<main class="alt-page">
+  <header class="alt-hero">
+    <h1>${esc(P.hero.heading)}</h1>
+    <p>${esc(P.hero.subheading)}</p>
+    <a class="alt-cta" href="${esc(withSlash(P.hero.cta.href))}">${esc(P.hero.cta.label)}</a>
+  </header>
+  <article class="alt-article">
+    <h2>${esc(P.intro.heading)}</h2>
+${introParas}
+    <h2>${esc(P.comparisonHeading)}</h2>
+    <h3>${esc(P.comparisonTable.heading)}</h3>
+    <p>${esc(P.comparisonTable.intro)}</p>
+    <div class="alt-tablewrap">
+      <table class="alt-table">
+        <thead>
+          <tr>
+${colHead}
+          </tr>
+        </thead>
+        <tbody>
+${tableRows}
+        </tbody>
+      </table>
+    </div>
+${deepSections}
+    <h2>${esc(P.faqHeading)}</h2>
+${faqItems}
+    <h2>Related pages and tools</h2>
+    <ul class="alt-links">
+${relatedLinks}
+    </ul>
+  </article>
+  <section class="alt-outro">
+    <h2>${esc(P.outro.heading)}</h2>
+    <p>${esc(P.outro.body)}</p>
+    <a class="alt-cta" href="${esc(withSlash(P.outro.ctaHref))}">${esc(P.outro.ctaLabel)}</a>
+  </section>
+  <footer class="alt-footer">
+    Part of tattooletter.site — free tattoo lettering tools and references. <a href="/">Back to home</a>.
+  </footer>
+</main>
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('alternatives/inkstudio-ai/index.html', page({
+    head: baseHead({ title: P.meta.title, meta: P.meta.description, path: '/alternatives/inkstudio-ai/' }) + '\n' + gtag() + '\n<style>' + ALT_CSS + '</style>',
+    body,
+  }));
+}
+
 // --- /tattoo-price-calculator/ (ports app/tattoo-price-calculator/page.tsx; the
 //     estimator ships inline below so the static artifact is fully interactive) ---
 {
@@ -4114,7 +4207,11 @@ ${footer()}
 // requiredArtifact check below turns any future regression into a loud build failure.
 // 增长·12-31 (chg_7d55da18ec724cafbe53): both aesthetic tool pages join the guard too
 // (dist/ae-core.js, afg.js and abm.js are emitted beside them by the block above).
-for (const requiredArtifact of ['alternatives/tat-ink-ai/index.html', 'alternatives/blackink-ai/index.html', 'tattoo-price-calculator/index.html', 'tattoo-text-generator/index.html', 'aesthetic-font-generator/index.html', 'aesthetic-bio-maker/index.html']) {
+// 竞品·inkstudio static-build port (chg_1505178111014c4fb360, task_04412ebd514b4fce8cf6):
+// /alternatives/inkstudio-ai/ joins the guard — page code, content.ts and the app/sitemap.ts
+// entry were merged while this build never emitted the route, so production GET 404'd
+// (live-verified 2026-12-31); same root cause and fix pattern as the /tattoo-text-generator 404.
+for (const requiredArtifact of ['alternatives/tat-ink-ai/index.html', 'alternatives/blackink-ai/index.html', 'alternatives/inkstudio-ai/index.html', 'tattoo-price-calculator/index.html', 'tattoo-text-generator/index.html', 'aesthetic-font-generator/index.html', 'aesthetic-bio-maker/index.html']) {
   if (!written.includes(requiredArtifact)) throw new Error('build: expected route artifact missing from dist: ' + requiredArtifact);
 }
 
@@ -4343,7 +4440,10 @@ write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${absUrl('/sitemap.xml'
 // 增长·12-31 (chg_7d55da18ec724cafbe53): +2 aesthetic tool pages =
 // /aesthetic-font-generator/ + /aesthetic-bio-maker/ — listed here (the live
 // sitemap.xml actually served) and in app/sitemap.ts so both stay in sync.
-const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/tattoo-design-generator/', '/tattoo-design-font-generator/', '/tattoo-text-generator/', '/aesthetic-font-generator/', '/aesthetic-bio-maker/', '/alternatives/tat-ink-ai/', '/alternatives/blackink-ai/', '/tattoo-price-calculator/', '/about/', '/contact/', '/privacy/', '/terms/'];
+// 竞品·inkstudio static-build port (chg_1505178111014c4fb360): +1
+// /alternatives/inkstudio-ai/ = 42 — the app/sitemap.ts entry already exists and
+// stays untouched; this is the live sitemap.xml actually served.
+const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/tattoo-design-generator/', '/tattoo-design-font-generator/', '/tattoo-text-generator/', '/aesthetic-font-generator/', '/aesthetic-bio-maker/', '/alternatives/tat-ink-ai/', '/alternatives/blackink-ai/', '/alternatives/inkstudio-ai/', '/tattoo-price-calculator/', '/about/', '/contact/', '/privacy/', '/terms/'];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   sitemapUrls.map(u => `  <url><loc>${absUrl(u)}</loc></url>`).join('\n') + '\n</urlset>\n');
 
