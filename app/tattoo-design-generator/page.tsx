@@ -146,6 +146,23 @@ export default function Page() {
           before anything is asked of you.
         </p>
 
+        <h2>More tools and guides for your name design</h2>
+        <p>
+          Once a style and wording feel right, these references take the design the rest of
+          the way:
+        </p>
+        <ul>
+          <li>
+            Undecided between families? The <a href="/tattoo-design-font-generator/">tattoo design font generator</a> guide compares every family on readability, size and placement fit.
+          </li>
+          <li>
+            Lettering in another script? The <a href="/writing-systems/">tattoo writing systems</a> hub covers when to use Chinese characters, Japanese kanji, Greek, Arabic and runes — and how to verify each before inking.
+          </li>
+          <li>
+            Sizing the placement? The <a href="/tattoo-size-chart/arm">arm tattoo size chart</a> lists forearm and upper-arm width ranges for single names and full wraps, the <a href="/tattoo-size-chart/wrist">wrist tattoo size</a> chart covers inner-wrist words and wrap-around bands, the <a href="/tattoo-size-chart/chest">chest tattoo size chart</a> frames collarbone script, and the <a href="/tattoo-size-chart/hand">hand tattoo size chart</a> gives safe lettering heights for the back of the hand and fingers.
+          </li>
+        </ul>
+
         <h2>FAQ</h2>
         <h3>How do I generate name tattoo fonts?</h3>
         <p>
