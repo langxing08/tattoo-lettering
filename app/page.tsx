@@ -217,6 +217,13 @@ export default function Page() {
           full profile bio from templates, fonts and symbols for Instagram,
           Discord, TikTok and Roblox.
         </p>
+        <p>
+          Curious how your wording reads in runes instead? The{" "}
+          <a href="/tattoo-translator/">tattoo translator</a> converts the same
+          name, date or phrase letter for letter into Elder and Younger Futhark
+          runes plus eight unicode lettering styles, with one-tap copy or a
+          .txt export — free, right in your browser.
+        </p>
         {/* Tools & resources: competitor comparisons + price calculator (竞品学习, 2026-12-18) */}
         <h2>Compare tools and budget your name tattoo</h2>
         <ul>
