@@ -9,6 +9,8 @@
 // 增长·12-31 adds the two aesthetic Unicode tool pages — /aesthetic-font-generator
 // and /aesthetic-bio-maker — so they are discoverable too. Change
 // 增长·2027-01-01 adds the tattoo stencil maker tool page — /tattoo-stencil-maker —
+// so it is discoverable as well. Change
+// 增长·2027-01-02 adds the name tattoo generator tool page — /name-tattoo-generator —
 // so it is discoverable as well. URLs are
 // absolute and match the canonical paths declared in each page metadata (no
 // trailing slash). This file touches no analytics or event surface.
@@ -60,6 +62,12 @@ const ROUTES: { path: string; priority: number }[] = [
   // alongside the existing routes. The URL matches the new page's canonical
   // path (no trailing slash); every existing URL above is unchanged.
   { path: "/tattoo-stencil-maker", priority: 0.9 },
+  // Change 增长 (task_3800bd11e49e46e0bf79): /name-tattoo-generator added so the
+  // new name tattoo generator tool page is discoverable at /sitemap.xml
+  // alongside the existing routes. The URL matches the new page's canonical
+  // path (no trailing slash, per this file's stated convention); every
+  // existing URL above is unchanged.
+  { path: "/name-tattoo-generator", priority: 0.9 },
 ];
 
 export default function sitemap(): SitemapEntry[] {

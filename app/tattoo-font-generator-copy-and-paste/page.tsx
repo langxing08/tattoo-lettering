@@ -270,7 +270,10 @@ export default function Page() {
           Working on a name tattoo rather than a bio? The{" "}
           <a href="/name-tattoo-fonts-generator/">name tattoo fonts generator</a>{" "}
           previews your exact name in dedicated name-tattoo fonts so you can
-          settle on a style before you commit.
+          settle on a style before you commit, and the{" "}
+          <a href="/name-tattoo-generator">name tattoo generator</a> runs the
+          full flow — name in, style picked, preview copied or exported — in
+          one browser tool.
         </p>
 
         <h2>Steps: choose, render, copy</h2>
