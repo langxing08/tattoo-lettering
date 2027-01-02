@@ -5718,6 +5718,554 @@ ${footer()}
   }));
 }
 
+// ===== 新内页排期 #4 (task_1bbb64c68b154a1da983) static-build port: /tattoo-designs-name-generator/ =====
+// This route currently ships only as an app/ Next.js page
+// (app/tattoo-designs-name-generator/page.tsx) — a structure this pure-static
+// build never renders — so without an output step here it would 404 in
+// production exactly like the earlier growth pages did (12-11 / 12-18 /
+// 2026-12-28 / inkstudio / name-tattoo ports above). Re-landed as a bespoke
+// build block using the same pattern: the page's authored content module
+// content/pages/tattoo-designs-name-generator/content.ts is loaded at build
+// time through the existing loadPageContent() loader, so every heading,
+// paragraph, checklist item, FAQ and link rendered into dist IS the approved
+// copy; the tool markup, scoped CSS and the vanilla TDNG runtime are ported
+// verbatim from page.tsx (same eight site-library woff2 fonts as the shared
+// preview board, lettering-style selector, live stage preview, image
+// copy-to-clipboard with wording fallback, per-style canvas PNG export and
+// font-embedded SVG export — everything in the browser, no payment or login).
+// baseHead carries the approved title/description with the site's
+// trailing-slash canonical (/tattoo-designs-name-generator/) and the standard
+// og:image artifact; the requiredArtifact guard and the sitemapUrls entry
+// below lock the route (app/sitemap.ts gains the matching URL in lockstep).
+// No existing page output, analytics tag or event interface changes.
+{
+  const P = await loadPageContent(join('content', 'pages', 'tattoo-designs-name-generator', 'content.ts'));
+  // The same library set the shared TattooDesignFontPreview board uses —
+  // existing src/fonts.js presets with their self-hosted /fonts woff2 files
+  // (verbatim from page.tsx TOOL_FONTS; no new font downloads).
+  const TDNG_FONTS = [
+    { id: 'Alex Brush', label: 'Alex Brush', category: 'Script', file: '/fonts/AlexBrush-400-normal.woff2', weight: 400 },
+    { id: 'Sacramento', label: 'Sacramento', category: 'Fine Cursive', file: '/fonts/Sacramento-400-normal.woff2', weight: 400 },
+    { id: 'UnifrakturCook', label: 'UnifrakturCook', category: 'Old English', file: '/fonts/UnifrakturCook-700-normal.woff2', weight: 700 },
+    { id: 'Pirata One', label: 'Pirata One', category: 'Old English', file: '/fonts/PirataOne-400-normal.woff2', weight: 400 },
+    { id: 'Cinzel', label: 'Cinzel', category: 'Classic Serif', file: '/fonts/Cinzel-700-normal.woff2', weight: 700 },
+    { id: 'Bungee', label: 'Bungee', category: 'Bold', file: '/fonts/Bungee-400-normal.woff2', weight: 400 },
+    { id: 'Special Elite', label: 'Special Elite', category: 'Typewriter', file: '/fonts/SpecialElite-400-normal.woff2', weight: 400 },
+    { id: 'Caveat', label: 'Caveat', category: 'Handwriting', file: '/fonts/Caveat-400-normal.woff2', weight: 400 },
+  ];
+  const TDNG_DEFAULT_NAME = 'Mia'; // lettercase examples in the guide (MIA / Mia / mia)
+  // Scoped page CSS, verbatim from page.tsx pageCss.
+  const TDNG_CSS = `
+.tdng-page{max-width:880px;margin:0 auto;padding:36px 20px 64px;color:#1c1a16;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65}
+.tdng-hero h1{font-size:40px;line-height:1.15;margin:0 0 12px}
+.tdng-hero p{font-size:18px;color:#4c463a;margin:0}
+.tdng-cta{display:inline-block;margin-top:18px;padding:14px 22px;border-radius:10px;background:#1c1a16;color:#f7f3e8;font-weight:700;font-size:17px;text-decoration:none}
+.tdng-cta:hover{opacity:.9}
+.tdng-article h2{font-size:26px;margin:36px 0 10px;line-height:1.25}
+.tdng-article h3{font-size:18px;margin:22px 0 6px;line-height:1.3}
+.tdng-article p{margin:0 0 14px}
+.tdng-article ul{margin:0 0 16px;padding-left:22px}
+.tdng-article li{margin:0 0 8px}
+.tdng-article a{color:#6d4a1f}
+.tdng-tool{margin:20px 0 8px;border:1px solid #d9d2c0;border-radius:12px;background:#fffdf6;padding:18px;scroll-margin-top:24px}
+.tdng-controls{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:760px){.tdng-controls{grid-template-columns:2fr 1fr 1fr}}
+.tdng-field{display:grid;gap:6px;align-content:start}
+.tdng-field>label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b6455}
+.tdng-input{width:100%;padding:10px 12px;border:1px solid #c9c2b0;border-radius:8px;font-size:16px;color:#1c1a16;background:#fff}
+.tdng-range{width:100%}
+.tdng-tool .tdng-status{font-size:13px;color:#6b6455;margin:12px 0 0}
+.tdng-stage{margin-top:14px;border:1px solid #e2dbc8;border-radius:10px;background:#f6efdd;padding:18px;display:grid;gap:12px;justify-items:start}
+.tdng-stage-meta{font-size:12px;color:#6b6455}
+.tdng-preview{color:#141414;overflow-wrap:anywhere;line-height:1.3;min-height:1.3em}
+.tdng-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tdng-copy{padding:10px 18px;border-radius:8px;border:1px solid #c9c2b0;background:#fff;color:#6d4a1f;font-size:15px;font-weight:600;cursor:pointer}
+.tdng-copy:hover{border-color:#6d4a1f}
+.tdng-download{padding:10px 18px;border-radius:8px;border:1px solid #6d4a1f;background:#6d4a1f;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.tdng-download:hover{opacity:.9}
+.tdng-tool .tdng-grid{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:640px){.tdng-tool .tdng-grid{grid-template-columns:1fr 1fr}}
+.tdng-tool .tdng-grid li{margin:0}
+.tdng-card{border:1px solid #e2dbc8;border-radius:10px;background:#fff;padding:14px;display:grid;gap:8px;align-content:start;cursor:pointer}
+.tdng-card.active{border-color:#6d4a1f;box-shadow:inset 0 0 0 1px #6d4a1f}
+.tdng-card-meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#6b6455}
+.tdng-card-meta em{font-style:normal;color:#8a8271}
+.tdng-sample{color:#141414;overflow-wrap:anywhere;line-height:1.3}
+.tdng-note{font-size:11px;color:#8a8271}
+.tdng-card-dl{justify-self:start;padding:8px 14px;border-radius:8px;border:1px solid #c9c2b0;background:#fff;color:#6d4a1f;font-size:13px;font-weight:600;cursor:pointer}
+.tdng-card-dl:hover{border-color:#6d4a1f}
+.tdng-tool .tdng-hint{font-size:13px;color:#6b6455;margin:12px 0 0}
+.tdng-footer{margin-top:52px;border-top:1px solid #d9d2c0;padding-top:16px;font-size:14px;color:#6b6455}
+.tdng-footer a{color:#6d4a1f}
+`;
+  // page.tsx <Paragraphs/> contract: stored paragraphs may carry blank-line separated blocks.
+  const tdngParas = t => t.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).map(b => `      <p>${esc(b)}</p>`).join('\n');
+  const tdngOptions = TDNG_FONTS.map(f => `          <option value="${esc(f.id)}">${esc(f.label)} — ${esc(f.category)}</option>`).join('\n');
+  const tdngCards = TDNG_FONTS.map((f, i) => `        <li class="${i === 0 ? 'tdng-card active' : 'tdng-card'}" data-font="${esc(f.id)}" data-weight="${f.weight}" data-file="${esc(f.file)}">
+          <span class="tdng-card-meta">
+            <strong>${esc(f.label)}</strong>
+            <em>${esc(f.category)}</em>
+          </span>
+          <span class="tdng-sample" style="font-family:'${esc(f.id)}', cursive;font-weight:${f.weight};font-size:34px">${esc(TDNG_DEFAULT_NAME)}</span>
+          <span class="tdng-note">Loading…</span>
+          <button type="button" class="tdng-card-dl">Download PNG</button>
+        </li>`).join('\n');
+  // Vanilla runtime, verbatim from page.tsx toolJs (plain concatenation, no
+  // template literals) — DEFAULT_TEXT interpolates the same single-source
+  // constant as the markup.
+  const TDNG_RUNTIME = `
+(function () {
+  "use strict";
+  var DEFAULT_TEXT = "${TDNG_DEFAULT_NAME}";
+  var tool = document.getElementById("name-design-preview");
+  var input = document.getElementById("tdng-text");
+  var stage = document.getElementById("tdng-preview");
+  if (!tool || !input || !stage || input.getAttribute("data-tdng-bound") === "1") return;
+  input.setAttribute("data-tdng-bound", "1");
+  var size = document.getElementById("tdng-size");
+  var sizeVal = document.getElementById("tdng-size-val");
+  var status = document.getElementById("tdng-status");
+  var stageFont = document.getElementById("tdng-stage-font");
+  var fontSelect = document.getElementById("tdng-font");
+  var copyBtn = document.getElementById("tdng-copy");
+  var pngBtn = document.getElementById("tdng-download-png");
+  var svgBtn = document.getElementById("tdng-download-svg");
+  var cards = tool.querySelectorAll(".tdng-card");
+  var ready = {};
+  var failed = {};
+  var settledCount = 0;
+  var selected = cards.length > 0 ? cards[0].getAttribute("data-font") : "";
+
+  function fontCard(id) {
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].getAttribute("data-font") === id) return cards[i];
+    }
+    return cards[0];
+  }
+
+  function currentText() {
+    var value = input.value.trim();
+    return value.length > 0 ? value : DEFAULT_TEXT;
+  }
+
+  function refreshStatus() {
+    if (!status) return;
+    var failedCount = 0;
+    for (var key in failed) {
+      if (failed[key]) failedCount++;
+    }
+    if (settledCount >= cards.length) {
+      status.textContent = failedCount === 0
+        ? "All " + cards.length + " lettering styles loaded from the site font library — type your name, pick a style, copy or export the design."
+        : (cards.length - failedCount) + " of " + cards.length + " styles loaded — the rest preview and export in a fallback font.";
+    } else {
+      status.textContent = "Loading lettering styles… (" + settledCount + "/" + cards.length + " settled)";
+    }
+  }
+
+  function render() {
+    var text = currentText();
+    var px = size ? parseInt(size.value, 10) || 48 : 48;
+    if (sizeVal) sizeVal.textContent = String(px);
+    var card = selected ? fontCard(selected) : cards[0];
+    var family = card ? card.getAttribute("data-font") : "";
+    var weight = card ? card.getAttribute("data-weight") || "400" : "400";
+    stage.textContent = text;
+    stage.style.fontSize = px + "px";
+    stage.style.fontFamily = '"' + family + '", cursive';
+    stage.style.fontWeight = weight;
+    if (stageFont && card) {
+      var em = card.querySelector("em");
+      stageFont.textContent = family + (em && em.textContent ? " — " + em.textContent : "");
+    }
+    for (var i = 0; i < cards.length; i++) {
+      var row = cards[i];
+      var sample = row.querySelector(".tdng-sample");
+      if (sample) {
+        sample.textContent = text;
+        sample.style.fontSize = Math.max(24, Math.round(px * 0.7)) + "px";
+      }
+      var active = row.getAttribute("data-font") === selected;
+      if (row.classList) {
+        row.classList.toggle("active", active);
+      } else {
+        row.className = active ? "tdng-card active" : "tdng-card";
+      }
+    }
+    if (fontSelect && fontSelect.value !== selected) fontSelect.value = selected;
+  }
+
+  function selectFont(id) {
+    if (!id) return;
+    selected = id;
+    render();
+  }
+
+  function loadFonts() {
+    if (typeof FontFace !== "function" || !document.fonts) {
+      settledCount = cards.length;
+      refreshStatus();
+      return;
+    }
+    for (var i = 0; i < cards.length; i++) {
+      (function (card) {
+        var id = card.getAttribute("data-font");
+        var file = card.getAttribute("data-file");
+        var weight = card.getAttribute("data-weight") || "400";
+        var note = card.querySelector(".tdng-note");
+        if (!file) {
+          settledCount++;
+          refreshStatus();
+          return;
+        }
+        var face = new FontFace(id, "url(" + file + ")", { weight: weight });
+        face.load().then(function (loaded) {
+          document.fonts.add(loaded);
+          ready[id] = true;
+          settledCount++;
+          if (note) note.textContent = "Loaded from the site font library";
+          refreshStatus();
+        }).catch(function () {
+          failed[id] = true;
+          settledCount++;
+          if (note) note.textContent = "Using fallback font — preview unavailable";
+          refreshStatus();
+        });
+      })(cards[i]);
+    }
+  }
+
+  function slugify(value) {
+    var slug = value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return slug || "name";
+  }
+
+  function triggerDownload(href, filename) {
+    var link = document.createElement("a");
+    link.href = href;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  function ensureFont(text, id, weight, px, done) {
+    var spec = weight + " " + px + 'px "' + id + '", cursive';
+    if (ready[id] || failed[id] || !document.fonts || !document.fonts.load) {
+      done();
+      return;
+    }
+    try {
+      document.fonts.load(spec, text).then(done, done);
+    } catch (err) {
+      done();
+    }
+  }
+
+  function buildCanvas(card, done) {
+    if (!card) return;
+    var id = card.getAttribute("data-font");
+    var weight = card.getAttribute("data-weight") || "400";
+    var text = currentText();
+    var px = 140;
+    var pad = Math.round(px * 0.6);
+    var canvas = document.createElement("canvas");
+    var ctx = canvas.getContext ? canvas.getContext("2d") : null;
+    if (!ctx) {
+      if (status) status.textContent = "This browser cannot render exports — the previews above still work.";
+      return;
+    }
+    var fontSpec = weight + " " + px + 'px "' + id + '", cursive';
+    ensureFont(text, id, weight, px, function () {
+      ctx.font = fontSpec;
+      var width = Math.ceil(ctx.measureText(text).width) + pad * 2;
+      var height = Math.ceil(px * 1.8);
+      var scale = width > 12000 ? 12000 / width : 1;
+      canvas.width = Math.ceil(width * scale);
+      canvas.height = Math.ceil(height * scale);
+      if (scale !== 1) ctx.scale(scale, scale);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = "#141414";
+      ctx.textBaseline = "middle";
+      ctx.font = fontSpec;
+      ctx.fillText(text, pad, height / 2);
+      done(canvas, "name-design-" + slugify(text).slice(0, 40) + "-" + slugify(id) + ".png");
+    });
+  }
+
+  function downloadPng(card) {
+    buildCanvas(card, function (canvas, filename) {
+      var finish = function (href) {
+        triggerDownload(href, filename);
+        if (status) status.textContent = "Downloaded " + filename + " — hand it to your artist as the wording, lettercase and style reference.";
+      };
+      if (typeof canvas.toBlob === "function" && typeof URL !== "undefined" && URL.createObjectURL) {
+        canvas.toBlob(function (blob) {
+          if (blob) {
+            var url = URL.createObjectURL(blob);
+            finish(url);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+          } else {
+            finish(canvas.toDataURL("image/png"));
+          }
+        }, "image/png");
+      } else {
+        finish(canvas.toDataURL("image/png"));
+      }
+    });
+  }
+
+  function embedFontCss(card, done) {
+    var id = card.getAttribute("data-font");
+    var weight = card.getAttribute("data-weight") || "400";
+    var file = card.getAttribute("data-file");
+    if (!file || typeof fetch !== "function") { done(""); return; }
+    fetch(file).then(function (res) {
+      return res.ok ? res.arrayBuffer() : null;
+    }).then(function (buf) {
+      if (!buf) { done(""); return; }
+      var bytes = new Uint8Array(buf);
+      var parts = [];
+      for (var i = 0; i < bytes.length; i += 8192) {
+        parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)));
+      }
+      var b64 = "";
+      try { b64 = btoa(parts.join("")); } catch (err) { b64 = ""; }
+      done(b64 ? "@font-face{font-family:'" + id + "';font-weight:" + weight + ";src:url(data:font/woff2;base64," + b64 + ") format('woff2');}" : "");
+    }).catch(function () { done(""); });
+  }
+
+  function downloadSvg(card) {
+    if (!card) return;
+    var id = card.getAttribute("data-font");
+    var weight = card.getAttribute("data-weight") || "400";
+    var text = currentText();
+    var px = 140;
+    embedFontCss(card, function (fontCss) {
+      var width = 600;
+      var height = 252;
+      var measure = document.createElement("canvas");
+      var ctx = measure.getContext ? measure.getContext("2d") : null;
+      if (ctx) {
+        ctx.font = weight + " " + px + 'px "' + id + '", cursive';
+        width = Math.ceil(ctx.measureText(text).width) + Math.round(px * 1.2);
+        height = Math.ceil(px * 1.8);
+      }
+      var esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">' +
+        (fontCss ? "<defs><style>" + fontCss + "</style></defs>" : "") +
+        '<rect width="' + width + '" height="' + height + '" fill="#ffffff"/>' +
+        '<text x="' + Math.round(px * 0.6) + '" y="' + Math.round(height / 2) + '" font-family="' + id + '" font-weight="' + weight + '" font-size="' + px + '" fill="#141414" dominant-baseline="middle">' + esc + '</text></svg>';
+      var filename = "name-design-" + slugify(text).slice(0, 40) + "-" + slugify(id) + ".svg";
+      try {
+        var blob = new Blob([svg], { type: "image/svg+xml" });
+        if (typeof URL !== "undefined" && URL.createObjectURL) {
+          var url = URL.createObjectURL(blob);
+          triggerDownload(url, filename);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+        } else {
+          triggerDownload("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg), filename);
+        }
+        if (status) status.textContent = "Downloaded " + filename + " — the style's font is embedded, so it renders anywhere.";
+      } catch (err) {
+        if (status) status.textContent = "SVG export failed in this browser — the PNG download still works.";
+      }
+    });
+  }
+
+  function execCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+
+  function copyTextFallback(text) {
+    var done = function (ok) {
+      if (status) status.textContent = ok
+        ? "Image copy is not available in this browser — copied the wording as text instead."
+        : "Copying was blocked by the browser — select the wording above and copy it manually.";
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(execCopy(text)); });
+    } else {
+      done(execCopy(text));
+    }
+  }
+
+  function copyDesign(card) {
+    if (!card) return;
+    var text = currentText();
+    if (typeof ClipboardItem === "function" && navigator.clipboard && navigator.clipboard.write) {
+      buildCanvas(card, function (canvas) {
+        try {
+          canvas.toBlob(function (blob) {
+            if (!blob) { copyTextFallback(text); return; }
+            try {
+              navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(function () {
+                if (status) status.textContent = "Copied the design as a PNG image — paste it anywhere.";
+              }, function () { copyTextFallback(text); });
+            } catch (err) {
+              copyTextFallback(text);
+            }
+          }, "image/png");
+        } catch (err) {
+          copyTextFallback(text);
+        }
+      });
+    } else {
+      copyTextFallback(text);
+    }
+  }
+
+  input.addEventListener("input", render);
+  if (size) size.addEventListener("input", render);
+  if (fontSelect) fontSelect.addEventListener("change", function () { selectFont(fontSelect.value); });
+  if (copyBtn) copyBtn.addEventListener("click", function () { copyDesign(selected ? fontCard(selected) : cards[0]); });
+  if (pngBtn) pngBtn.addEventListener("click", function () { downloadPng(selected ? fontCard(selected) : cards[0]); });
+  if (svgBtn) svgBtn.addEventListener("click", function () { downloadSvg(selected ? fontCard(selected) : cards[0]); });
+  for (var j = 0; j < cards.length; j++) {
+    (function (card) {
+      card.addEventListener("click", function (event) {
+        var target = event.target;
+        var dl = target && target.closest ? target.closest(".tdng-card-dl") : null;
+        if (dl && card.contains(dl)) {
+          downloadPng(card);
+          return;
+        }
+        selectFont(card.getAttribute("data-font"));
+      });
+    })(cards[j]);
+  }
+
+  loadFonts();
+  render();
+})();
+`;
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Tattoo Designs Name Generator', null]])}
+<main class="tdng-page">
+  <header class="tdng-hero">
+    <h1>${esc(P.hero.heading)}</h1>
+    <p>${esc(P.hero.subheading)}</p>
+    <a class="tdng-cta" href="${esc(withSlash(P.hero.cta.href))}">${esc(P.hero.cta.label)}</a>
+  </header>
+
+  <article class="tdng-article">
+    <h2>${esc(P.intro.heading)}</h2>
+${P.intro.paragraphs.map(t => tdngParas(t)).join('\n')}
+${P.sections.map(sec => `    <h2>${esc(sec.heading)}</h2>
+${sec.paragraphs.map(t => tdngParas(t)).join('\n')}`).join('\n')}
+
+    <h2>${esc(P.checklist.heading)}</h2>
+    <ul>
+${P.checklist.items.map(item => `      <li>${esc(item)}</li>`).join('\n')}
+    </ul>
+
+    <h2>${esc(P.embedPlaceholder.heading)}</h2>
+    <p>
+      Type your name below and the generator re-renders it across eight real lettering styles
+      from the site font library as you type. Pick a style, scale it to your placement, then
+      copy the design or export a clean PNG or SVG of the exact spelling and lettercase — the
+      reference your artist traces. For ink color, background and a longer style list, the
+      <a href="${esc(withSlash(P.embedPlaceholder.embedHref))}">tattoo design generator</a> is the full-page tool.
+    </p>
+
+    <div class="tdng-tool" id="name-design-preview" role="region" aria-label="Tattoo designs name generator">
+      <div class="tdng-controls">
+        <div class="tdng-field">
+          <label for="tdng-text">Type your name or word</label>
+          <input id="tdng-text" class="tdng-input" type="text" value="${esc(TDNG_DEFAULT_NAME)}" maxlength="30" autocomplete="off" spellcheck="false" placeholder="e.g. Mia, Alexander, Rose">
+        </div>
+        <div class="tdng-field">
+          <label for="tdng-size">
+            Preview size (<span id="tdng-size-val">48</span>px)
+          </label>
+          <input id="tdng-size" class="tdng-range" type="range" min="24" max="72" step="2" value="48">
+        </div>
+        <div class="tdng-field">
+          <label for="tdng-font">Lettering style</label>
+          <select id="tdng-font" class="tdng-input">
+${tdngOptions}
+          </select>
+        </div>
+      </div>
+
+      <p class="tdng-status" id="tdng-status" aria-live="polite">
+        Loading lettering styles… (0/${TDNG_FONTS.length} settled)
+      </p>
+
+      <div class="tdng-stage">
+        <span class="tdng-stage-meta" id="tdng-stage-font">
+          ${esc(TDNG_FONTS[0].label)} — ${esc(TDNG_FONTS[0].category)}
+        </span>
+        <div class="tdng-preview" id="tdng-preview" style="font-family:'${esc(TDNG_FONTS[0].id)}', cursive;font-weight:${TDNG_FONTS[0].weight};font-size:48px">${esc(TDNG_DEFAULT_NAME)}</div>
+        <div class="tdng-actions">
+          <button type="button" id="tdng-copy" class="tdng-copy">Copy design</button>
+          <button type="button" id="tdng-download-png" class="tdng-download">Download PNG</button>
+          <button type="button" id="tdng-download-svg" class="tdng-download">Download SVG</button>
+        </div>
+      </div>
+
+      <ul class="tdng-grid">
+${tdngCards}
+      </ul>
+
+      <p class="tdng-hint">
+        Everything runs in your browser — nothing you type is uploaded or stored. Copy puts the
+        finished design on your clipboard (the wording as text when image copy is blocked);
+        downloads save a clean high-resolution PNG on a plain white background or an SVG with
+        the font embedded — no watermark, no account, unlimited. Hand the file to your artist
+        as the wording, lettercase and style reference.
+      </p>
+    </div>
+
+    <h2>${esc(P.faqHeading)}</h2>
+${P.faqs.map(f => `    <div>
+      <h3>${esc(f.question)}</h3>
+      <p>${esc(f.answer)}</p>
+    </div>`).join('\n')}
+
+    <h2>${esc(P.outro.heading)}</h2>
+    <p>${esc(P.outro.body)}</p>
+    <a class="tdng-cta" href="${esc(withSlash(P.outro.ctaHref))}">${esc(P.outro.ctaLabel)}</a>
+
+    <h2>Keep exploring tattoo lettering</h2>
+    <ul>
+      <li>
+        Want the whole flow in one place? The
+        <a href="${esc(withSlash(P.embedPlaceholder.embedHref))}">tattoo design generator</a> renders
+        your exact wording with ink and background controls and exports a print-ready file.
+      </li>
+${P.internalLinks.map(l => `      <li>
+        <a href="${esc(withSlash(l.href))}">${esc(l.anchorText)}</a> — ${esc(l.context)}
+      </li>`).join('\n')}
+    </ul>
+  </article>
+
+  <footer class="tdng-footer">
+    Part of tattooletter.site — free tattoo lettering tools and references. <a href="/">Back to home</a>.
+  </footer>
+
+  <script>${TDNG_RUNTIME}</script>
+</main>
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('tattoo-designs-name-generator/index.html', page({
+    head: baseHead({ title: P.meta.title, meta: P.meta.description, path: '/tattoo-designs-name-generator/' }) + '\n' + gtag() + '\n<style>' + TDNG_CSS + '</style>',
+    body,
+  }));
+}
+
 // build guard (chg_de1c44fb998e4bf2bc50): the three 12-18 routes MUST land in
 // dist — their absence is exactly the production 404 this port fixes.
 // 增长·2026-12-28 static-build port (task_6cd456121be94cdebe63): /tattoo-text-generator/
@@ -5735,9 +6283,17 @@ ${footer()}
 // app/sitemap.ts entry were merged while this build never emitted the route, so
 // production GET 404'd; same root cause and fix pattern as the two sibling
 // name-tattoo routes above.
-for (const requiredArtifact of ['alternatives/tat-ink-ai/index.html', 'alternatives/blackink-ai/index.html', 'alternatives/inkstudio-ai/index.html', 'tattoo-price-calculator/index.html', 'tattoo-text-generator/index.html', 'aesthetic-font-generator/index.html', 'aesthetic-bio-maker/index.html', 'tattoo-stencil-maker/index.html', 'name-tattoo-fonts-generator/index.html', 'name-tattoo-generator/index.html']) {
+// 新内页排期 #4 (task_1bbb64c68b154a1da983): /tattoo-designs-name-generator/ joins the
+// guard — its Next.js page exists but this build previously had no output step for the
+// route, which is exactly how every earlier new page 404'd; the check below turns any
+// regression into a loud build failure and also verifies the page's ogImage artifact.
+for (const requiredArtifact of ['alternatives/tat-ink-ai/index.html', 'alternatives/blackink-ai/index.html', 'alternatives/inkstudio-ai/index.html', 'tattoo-price-calculator/index.html', 'tattoo-text-generator/index.html', 'aesthetic-font-generator/index.html', 'aesthetic-bio-maker/index.html', 'tattoo-stencil-maker/index.html', 'name-tattoo-fonts-generator/index.html', 'name-tattoo-generator/index.html', 'tattoo-designs-name-generator/index.html']) {
   if (!written.includes(requiredArtifact)) throw new Error('build: expected route artifact missing from dist: ' + requiredArtifact);
 }
+// ogImage requiredArtifact for the new page: baseHead references the shared
+// dist/og-image.png (copied from public/og-image.png above); it must ship with
+// the HTML or the page's OG card breaks.
+if (!existsSync(join(DIST, 'og-image.png'))) throw new Error('build: expected ogImage artifact missing from dist: og-image.png (required by /tattoo-designs-name-generator/)');
 
 // ===== legal & trust pages (真实独立路由, plain typography reuse) =====
 const prosePage = ({ path, title, h1, inner, noindex = false, extraHead = '', meta }) => {
@@ -5970,7 +6526,9 @@ write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${absUrl('/sitemap.xml'
 // 增长·name-tattoo 404-fix (chg_4c035a938a394cdfb3ba): +1 /name-tattoo-generator/ —
 // the app/sitemap.ts entry already exists and stays untouched; this is the live
 // sitemap.xml actually served.
-const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/tattoo-design-generator/', '/tattoo-design-font-generator/', '/tattoo-text-generator/', '/aesthetic-font-generator/', '/aesthetic-bio-maker/', '/alternatives/tat-ink-ai/', '/alternatives/blackink-ai/', '/alternatives/inkstudio-ai/', '/tattoo-price-calculator/', '/tattoo-stencil-maker/', '/name-tattoo-fonts-generator/', '/name-tattoo-generator/', '/about/', '/contact/', '/privacy/', '/terms/'];
+// 新内页排期 #4 (task_1bbb64c68b154a1da983): +1 /tattoo-designs-name-generator/ = 44 —
+// the app/sitemap.ts entry is added in lockstep; this is the live sitemap.xml served.
+const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/tattoo-design-generator/', '/tattoo-design-font-generator/', '/tattoo-text-generator/', '/aesthetic-font-generator/', '/aesthetic-bio-maker/', '/alternatives/tat-ink-ai/', '/alternatives/blackink-ai/', '/alternatives/inkstudio-ai/', '/tattoo-price-calculator/', '/tattoo-stencil-maker/', '/name-tattoo-fonts-generator/', '/name-tattoo-generator/', '/tattoo-designs-name-generator/', '/about/', '/contact/', '/privacy/', '/terms/'];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   sitemapUrls.map(u => `  <url><loc>${absUrl(u)}</loc></url>`).join('\n') + '\n</urlset>\n');
 
