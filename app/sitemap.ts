@@ -11,7 +11,9 @@
 // 增长·2027-01-01 adds the tattoo stencil maker tool page — /tattoo-stencil-maker —
 // so it is discoverable as well. Change
 // 增长·2027-01-02 adds the name tattoo generator tool page — /name-tattoo-generator —
-// so it is discoverable as well. URLs are
+// so it is discoverable as well. Change 新内页排期 #4
+// (task_1bbb64c68b154a1da983) adds the tattoo designs name generator tool
+// page — /tattoo-designs-name-generator/ — so it is discoverable too. URLs are
 // absolute and match the canonical paths declared in each page metadata (no
 // trailing slash). This file touches no analytics or event surface.
 const BASE_URL = "https://tattooletter.site";
@@ -68,6 +70,13 @@ const ROUTES: { path: string; priority: number }[] = [
   // path (no trailing slash, per this file's stated convention); every
   // existing URL above is unchanged.
   { path: "/name-tattoo-generator", priority: 0.9 },
+  // 新内页排期 #4 (task_1bbb64c68b154a1da983): the tattoo designs name generator
+  // joins the sitemap beside its adjacent tool pages so it is discoverable at
+  // /sitemap.xml. The URL carries the trailing slash to match the new page's
+  // canonical metadata (app/tattoo-designs-name-generator/page.tsx states
+  // canonical /tattoo-designs-name-generator/); every existing URL above is
+  // unchanged.
+  { path: "/tattoo-designs-name-generator/", priority: 0.9 },
 ];
 
 export default function sitemap(): SitemapEntry[] {
