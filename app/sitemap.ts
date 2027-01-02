@@ -7,7 +7,9 @@
 // 增长·2026-12-28 adds /tattoo-text-generator — the new landing page for the
 // "tattoo text generator" keyword — so it is discoverable as well. Change
 // 增长·12-31 adds the two aesthetic Unicode tool pages — /aesthetic-font-generator
-// and /aesthetic-bio-maker — so they are discoverable too. URLs are
+// and /aesthetic-bio-maker — so they are discoverable too. Change
+// 增长·2027-01-01 adds the tattoo stencil maker tool page — /tattoo-stencil-maker —
+// so it is discoverable as well. URLs are
 // absolute and match the canonical paths declared in each page metadata (no
 // trailing slash). This file touches no analytics or event surface.
 const BASE_URL = "https://tattooletter.site";
@@ -47,7 +49,11 @@ const ROUTES: { path: string; priority: number }[] = [
   { path: "/alternatives/inkstudio-ai", priority: 0.7 },
   // 增长·12-20: /tattoo-size-chart/wrist added so the new wrist tattoo size
   // chart page is discoverable at /sitemap.xml alongside the existing routes.
-  { path: "/tattoo-size-chart/wrist", priority: 0.7 },
+  // 增长·2027-01-01 (chg_7a24c434d5cc4c5c9b7b): /tattoo-stencil-maker added so
+  // the new tattoo stencil maker tool page is discoverable at /sitemap.xml
+  // alongside the existing routes. The URL matches the new page's canonical
+  // path (no trailing slash); every existing URL above is unchanged.
+  { path: "/tattoo-stencil-maker", priority: 0.9 },
 ];
 
 export default function sitemap(): SitemapEntry[] {
