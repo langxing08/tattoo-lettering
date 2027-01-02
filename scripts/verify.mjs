@@ -1515,5 +1515,17 @@ for (const p of PAGES) {
   ok((sm2.match(/\/aesthetic-font-generator\/></g) || []).length === 1 && (sm2.match(/\/aesthetic-bio-maker\/></g) || []).length === 1, 'ae: both aesthetic pages listed in the shipped sitemap exactly once');
 }
 
+// 36. name-tattoo-fonts-generator (task_eae7795ee4df4e3987a7) — 404-lesson必检项:
+// the new route must exist in dist AND be checked, not just exist as an app/
+// Next.js file (tattoo-text-generator lesson). Deliberately NOT added to PAGES:
+// this page keeps the app/ tool-page layout, so shell-level PAGES contracts
+// (nav.main / .fdisc / .notice / crumb) do not apply to it — here we assert only
+// static-artifact existence + non-empty content.
+{
+  const ntfPath = join(DIST, 'name-tattoo-fonts-generator', 'index.html');
+  ok(existsSync(ntfPath), 'ntfg: dist/name-tattoo-fonts-generator/index.html exists');
+  ok(existsSync(ntfPath) && readFileSync(ntfPath, 'utf8').trim().length > 0, 'ntfg: route artifact non-empty');
+}
+
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);
