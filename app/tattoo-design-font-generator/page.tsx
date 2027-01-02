@@ -115,6 +115,11 @@ export default function Page() {
             Open the <a href="/tattoo-design-generator/">tattoo design generator</a> to render your
             exact wording and export a print-ready file.
           </li>
+          <li>
+            Lettering a name? The{" "}
+            <a href="/name-tattoo-fonts-generator/">name tattoo fonts generator</a> previews your
+            name in dedicated name-tattoo fonts so you can shortlist a style first.
+          </li>
           <li>Browse more <a href="/lettering-styles/">lettering styles</a> with examples for every family.</li>
           <li>Want dense gothic caps for a name or motto? The <a href="/old-english-tattoo-lettering">old english tattoo lettering</a> guide shows which blackletter cuts stay readable at tattoo size.</li>
           <li>Pick characters from the <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a>.</li>

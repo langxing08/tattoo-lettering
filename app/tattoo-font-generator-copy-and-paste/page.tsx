@@ -267,6 +267,10 @@ export default function Page() {
           <a href="/aesthetic-bio-maker/">aesthetic bio maker</a> pairs bio
           templates with fancy fonts and divider symbols for Instagram,
           Discord, TikTok and Roblox, with a live preview and one-click copy.
+          Working on a name tattoo rather than a bio? The{" "}
+          <a href="/name-tattoo-fonts-generator/">name tattoo fonts generator</a>{" "}
+          previews your exact name in dedicated name-tattoo fonts so you can
+          settle on a style before you commit.
         </p>
 
         <h2>Steps: choose, render, copy</h2>
