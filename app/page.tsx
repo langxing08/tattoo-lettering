@@ -177,6 +177,10 @@ export default function Page() {
           Already have your wording picked? The{" "}
           <a href="/tattoo-design-generator/">tattoo design generator</a> renders it
           in real tattoo fonts and exports a print-ready file your artist can trace.
+          Shortlisting fonts for a name piece? The{" "}
+          <a href="/name-tattoo-fonts-generator/">name tattoo fonts generator</a>{" "}
+          previews your name in dedicated name-tattoo fonts so you can settle on a
+          style before you commit.
         </p>
         <p>
           Want to test a whole phrase as tattoo lettering before you commit? The{" "}
