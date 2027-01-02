@@ -179,6 +179,13 @@ export default function Page() {
           in real tattoo fonts and exports a print-ready file your artist can trace.
         </p>
         <p>
+          Designing a name tattoo on its own page? The{" "}
+          <a href="/name-tattoo-generator/">name tattoo generator</a> is a
+          dedicated name-first tool: type your name, preview it live in tattoo
+          fonts and styles, then copy the text or export a print-ready file for
+          your artist.
+        </p>
+        <p>
           Want to test a whole phrase as tattoo lettering before you commit? The{" "}
           <a href="/tattoo-text-generator">tattoo text generator</a> renders any
           name, date or motto in real tattoo fonts with worked examples for each
