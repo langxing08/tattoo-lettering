@@ -512,6 +512,11 @@ export default function Page() {
               <a href={link.href}>{link.anchorText}</a> — {link.context}
             </li>
           ))}
+          <li>
+            Short on wording ideas? The{" "}
+            <a href="/tattoo-designs-name-generator/">tattoo designs name generator</a>{" "}
+            suggests name designs by style you can preview here.
+          </li>
         </ul>
       </article>
 

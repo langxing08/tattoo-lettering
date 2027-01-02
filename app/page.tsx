@@ -195,6 +195,12 @@ export default function Page() {
           export for your artist — free, in your browser.
         </p>
         <p>
+          Stuck on what the name should even be? The{" "}
+          <a href="/tattoo-designs-name-generator/">tattoo designs name generator</a>{" "}
+          suggests design-ready name ideas by style — from cursive to Old
+          English — so you have a wording worth previewing in the tools above.
+        </p>
+        <p>
           Want to test a whole phrase as tattoo lettering before you commit? The{" "}
           <a href="/tattoo-text-generator">tattoo text generator</a> renders any
           name, date or motto in real tattoo fonts with worked examples for each
