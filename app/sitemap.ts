@@ -36,6 +36,12 @@ const ROUTES: { path: string; priority: number }[] = [
   { path: "/aesthetic-font-generator", priority: 0.8 },
   { path: "/aesthetic-bio-maker", priority: 0.8 },
   { path: "/tattoo-font-generator-copy-and-paste", priority: 0.8 },
+  // Change 增长·name-tattoo (task_f2be9bd434314d9e8c00): the name tattoo fonts
+  // generator joins the sitemap beside its adjacent tool pages so it is
+  // discoverable at /sitemap.xml. The URL matches the new page's canonical
+  // metadata (no trailing slash, per this file's stated convention);
+  // every existing entry above and below is unchanged.
+  { path: "/name-tattoo-fonts-generator", priority: 0.8 },
   { path: "/lettering-styles", priority: 0.8 },
   { path: "/tattoo-lettering-alphabet", priority: 0.8 },
   { path: "/fine-line-tattoo-lettering", priority: 0.8 },
