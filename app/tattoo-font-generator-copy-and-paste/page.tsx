@@ -268,6 +268,12 @@ export default function Page() {
           templates with fancy fonts and divider symbols for Instagram,
           Discord, TikTok and Roblox, with a live preview and one-click copy.
         </p>
+        <p>
+          Working on a name tattoo specifically? The{" "}
+          <a href="/name-tattoo-generator/">name tattoo generator</a> takes
+          your name straight to a live canvas — pick a font and style, preview
+          it on skin tone and export a print-ready PNG or SVG for your artist.
+        </p>
 
         <h2>Steps: choose, render, copy</h2>
         <ol>
