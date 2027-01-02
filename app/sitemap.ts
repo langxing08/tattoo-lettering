@@ -77,6 +77,13 @@ const ROUTES: { path: string; priority: number }[] = [
   // canonical /tattoo-designs-name-generator/); every existing URL above is
   // unchanged.
   { path: "/tattoo-designs-name-generator/", priority: 0.9 },
+  // Change 新内页 (task_81cc60f481f243ab81bd): the tattoo translator tool page
+  // joins the sitemap beside its adjacent tool pages so it is discoverable at
+  // /sitemap.xml. The URL matches the new page's canonical metadata
+  // (app/tattoo-translator/page.tsx states canonical /tattoo-translator — no
+  // trailing slash, per this file's stated convention); every existing URL
+  // above is unchanged.
+  { path: "/tattoo-translator", priority: 0.9 },
 ];
 
 export default function sitemap(): SitemapEntry[] {

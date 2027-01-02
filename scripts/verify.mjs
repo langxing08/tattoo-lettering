@@ -163,7 +163,12 @@ const validPaths = new Set(['/', '/cursive-tattoo-lettering/', '/calligraphy-tat
   // strat-2026-12-07-4bc23dc3: gothic font generator tool_variant
   '/gothic-font-generator/',
   // 增长·12-31: the two aesthetic tool pages join the link whitelist
-  '/aesthetic-font-generator/', '/aesthetic-bio-maker/']);
+  '/aesthetic-font-generator/', '/aesthetic-bio-maker/',
+  // 新内页 (task_81cc60f481f243ab81bd): the tattoo translator tool page joins
+  // the link whitelist — both URL shapes resolve to the same page (assets
+  // html_handling = auto-trailing-slash; the page's canonical is the no-slash
+  // form), so home/adjacent-tool inlinks validate in either shape.
+  '/tattoo-translator/', '/tattoo-translator']);
 for (const p of PAGES) {
   const html = readFileSync(join(DIST, p), 'utf8');
   let m, bad = [];
@@ -1525,6 +1530,35 @@ for (const p of PAGES) {
   const ntfPath = join(DIST, 'name-tattoo-fonts-generator', 'index.html');
   ok(existsSync(ntfPath), 'ntfg: dist/name-tattoo-fonts-generator/index.html exists');
   ok(existsSync(ntfPath) && readFileSync(ntfPath, 'utf8').trim().length > 0, 'ntfg: route artifact non-empty');
+}
+
+// 37. tattoo-translator (change 新内页：tattoo translator 工具页, task_81cc60f481f243ab81bd)
+// — 404-lesson必检项: the new route must exist in dist AND be checked, not just
+// exist as an app/ Next.js file (tattoo-text-generator lesson). Like
+// name-tattoo-fonts-generator (section 36), this page keeps the app/ tool-page
+// layout, so shell-level PAGES contracts (nav.main / .fdisc / .notice / crumb)
+// do not apply to it and it stays out of PAGES. Assert the static artifact
+// exists + non-empty and carries the head-keyword SEO fields plus the live-tool
+// SSR anchors — a missing build output now fails verify instead of 404-ing live.
+{
+  const ttPath = join(DIST, 'tattoo-translator', 'index.html');
+  ok(existsSync(ttPath), 'tt: dist/tattoo-translator/index.html exists');
+  if (existsSync(ttPath)) {
+    const tt = readFileSync(ttPath, 'utf8');
+    ok(tt.trim().length > 0, 'tt: route artifact non-empty');
+    ok(tt.includes('<h1>Tattoo Translator</h1>'), 'tt: H1 on head keyword');
+    ok(/<title>[^<]*Tattoo Translator/.test(tt), 'tt: title on head keyword');
+    const ttCanon = (tt.match(/rel="canonical" href="([^"]+)"/) || [,''])[1];
+    ok(ttCanon.endsWith('/tattoo-translator'), 'tt: canonical self (/tattoo-translator)');
+    ok(tt.includes('id="tt-input"') && tt.includes('id="tt-preview"'), 'tt: live tool input + preview SSR anchors');
+    ok(tt.includes('id="tt-download"'), 'tt: export .txt button present');
+    ok(tt.includes('window.__TT_DATA'), 'tt: serialized translator data embedded for the inline script');
+  }
+  // sitemap parity (source-level): the dist sitemap is the legacy 43-URL list
+  // and deliberately does not carry app/ routes, so generated-sitemap inclusion
+  // is guarded against app/sitemap.ts itself — the route declared exactly once.
+  const smSrc = readFileSync(join(ROOT, 'app', 'sitemap.ts'), 'utf8');
+  ok((smSrc.match(/path:\s*"\/tattoo-translator"/g) || []).length === 1, 'tt: app/sitemap.ts declares /tattoo-translator exactly once');
 }
 
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} FAILURES`);
