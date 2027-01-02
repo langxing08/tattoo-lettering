@@ -500,6 +500,12 @@ export default function Page() {
             Open the <a href={embedPlaceholder.embedHref}>tattoo design generator</a> to render
             your exact wording and export a print-ready file.
           </li>
+          <li>
+            Want the whole name-tattoo flow in one tool? The{" "}
+            <a href="/name-tattoo-generator">name tattoo generator</a> takes
+            your name from font and style selection to a live preview you can
+            copy or export.
+          </li>
           {internalLinks.map((link) => (
             <li key={link.href}>
               Comparing styles before you commit? The{" "}
