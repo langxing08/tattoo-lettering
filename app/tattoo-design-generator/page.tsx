@@ -153,6 +153,9 @@ export default function Page() {
         </p>
         <ul>
           <li>
+            Still choosing the wording itself? The <a href="/tattoo-designs-name-generator/">tattoo designs name generator</a> suggests name designs by style to bring back here and preview.
+          </li>
+          <li>
             Undecided between families? The <a href="/tattoo-design-font-generator/">tattoo design font generator</a> guide compares every family on readability, size and placement fit.
           </li>
           <li>

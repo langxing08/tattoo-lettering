@@ -471,6 +471,9 @@ export default function Page() {
         <a href='/tattoo-font-generator-copy-and-paste/'>copy-and-paste tattoo font generator</a>{' '}
         and the{' '}
         <a href='/name-tattoo-fonts-generator/'>name tattoo fonts generator</a>.
+        Need wording ideas first? The{" "}
+        <a href='/tattoo-designs-name-generator/'>tattoo designs name generator</a>{" "}
+        suggests name designs by style.
       </footer>
 
       <p id='ntg-toast' className='ntg-toast' role='status' aria-live='polite'></p>
