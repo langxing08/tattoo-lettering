@@ -4199,6 +4199,1088 @@ ${footer()}
   write(ABM_SLUG + '/abm.js', ABM_SCRIPT);
 }
 
+// ===== 增长·name-tattoo (task_aa030dc336ab4ee1b061) 404-fix: /name-tattoo-fonts-generator/ =====
+// This route shipped only as an app/ Next.js page (app/name-tattoo-fonts-generator/page.tsx)
+// — a structure this pure-static build never renders — so production GET
+// /name-tattoo-fonts-generator/ 404'd although the page code, its inbound link and the
+// app/sitemap.ts entry were merged. Re-landed here as a bespoke build block (12-18
+// alternatives port precedent): the page's authored content module
+// content/pages/name-tattoo-fonts-generator/content.ts is loaded at build time through the
+// existing loadPageContent() loader, so every heading, paragraph, checklist item, FAQ and
+// link rendered into dist IS the approved copy; the tool markup, scoped CSS and the
+// vanilla NTFG runtime are ported verbatim from page.tsx (same eight site-library woff2
+// fonts, lettering-style selector, live stage preview, per-font canvas PNG export).
+// baseHead carries the approved title/description with the site's trailing-slash
+// canonical (/name-tattoo-fonts-generator/). No existing page output changes; the
+// requiredArtifact guard and the sitemap entry lock the route.
+{
+  const P = await loadPageContent(join('content', 'pages', 'name-tattoo-fonts-generator', 'content.ts'));
+  const NTFG_FONTS = [
+    { id: 'Alex Brush', label: 'Alex Brush', category: 'Script', file: '/fonts/AlexBrush-400-normal.woff2', weight: 400 },
+    { id: 'Sacramento', label: 'Sacramento', category: 'Fine Cursive', file: '/fonts/Sacramento-400-normal.woff2', weight: 400 },
+    { id: 'UnifrakturCook', label: 'UnifrakturCook', category: 'Old English', file: '/fonts/UnifrakturCook-700-normal.woff2', weight: 700 },
+    { id: 'Pirata One', label: 'Pirata One', category: 'Old English', file: '/fonts/PirataOne-400-normal.woff2', weight: 400 },
+    { id: 'Cinzel', label: 'Cinzel', category: 'Classic Serif', file: '/fonts/Cinzel-700-normal.woff2', weight: 700 },
+    { id: 'Bungee', label: 'Bungee', category: 'Bold', file: '/fonts/Bungee-400-normal.woff2', weight: 400 },
+    { id: 'Special Elite', label: 'Special Elite', category: 'Typewriter', file: '/fonts/SpecialElite-400-normal.woff2', weight: 400 },
+    { id: 'Caveat', label: 'Caveat', category: 'Handwriting', file: '/fonts/Caveat-400-normal.woff2', weight: 400 },
+  ];
+  const NTFG_DEFAULT_NAME = 'Maria'; // keep in sync with EXAMPLE_TEXT on the copy-and-paste page
+  const NTFG_CSS = `
+.ntfg-page{max-width:880px;margin:0 auto;padding:36px 20px 64px;color:#1c1a16;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65}
+.ntfg-hero h1{font-size:40px;line-height:1.15;margin:0 0 12px}
+.ntfg-hero p{font-size:18px;color:#4c463a;margin:0}
+.ntfg-cta{display:inline-block;margin-top:18px;padding:14px 22px;border-radius:10px;background:#1c1a16;color:#f7f3e8;font-weight:700;font-size:17px;text-decoration:none}
+.ntfg-cta:hover{opacity:.9}
+.ntfg-article h2{font-size:26px;margin:36px 0 10px;line-height:1.25}
+.ntfg-article h3{font-size:18px;margin:22px 0 6px;line-height:1.3}
+.ntfg-article p{margin:0 0 14px}
+.ntfg-article ul{margin:0 0 16px;padding-left:22px}
+.ntfg-article li{margin:0 0 8px}
+.ntfg-article a{color:#6d4a1f}
+.ntfg-tool{margin:20px 0 8px;border:1px solid #d9d2c0;border-radius:12px;background:#fffdf6;padding:18px;scroll-margin-top:24px}
+.ntfg-controls{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:760px){.ntfg-controls{grid-template-columns:2fr 1fr 1fr}}
+.ntfg-field{display:grid;gap:6px;align-content:start}
+.ntfg-field>label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b6455}
+.ntfg-input{width:100%;padding:10px 12px;border:1px solid #c9c2b0;border-radius:8px;font-size:16px;color:#1c1a16;background:#fff}
+.ntfg-range{width:100%}
+.ntfg-tool .ntfg-status{font-size:13px;color:#6b6455;margin:12px 0 0}
+.ntfg-stage{margin-top:14px;border:1px solid #e2dbc8;border-radius:10px;background:#f6efdd;padding:18px;display:grid;gap:12px;justify-items:start}
+.ntfg-stage-meta{font-size:12px;color:#6b6455}
+.ntfg-preview{color:#141414;overflow-wrap:anywhere;line-height:1.3;min-height:1.3em}
+.ntfg-download{padding:10px 18px;border-radius:8px;border:1px solid #6d4a1f;background:#6d4a1f;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.ntfg-download:hover{opacity:.9}
+.ntfg-tool .ntfg-grid{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:640px){.ntfg-tool .ntfg-grid{grid-template-columns:1fr 1fr}}
+.ntfg-tool .ntfg-grid li{margin:0}
+.ntfg-card{border:1px solid #e2dbc8;border-radius:10px;background:#fff;padding:14px;display:grid;gap:8px;align-content:start;cursor:pointer}
+.ntfg-card.active{border-color:#6d4a1f;box-shadow:inset 0 0 0 1px #6d4a1f}
+.ntfg-card-meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#6b6455}
+.ntfg-card-meta em{font-style:normal;color:#8a8271}
+.ntfg-sample{color:#141414;overflow-wrap:anywhere;line-height:1.3}
+.ntfg-note{font-size:11px;color:#8a8271}
+.ntfg-card-dl{justify-self:start;padding:8px 14px;border-radius:8px;border:1px solid #c9c2b0;background:#fff;color:#6d4a1f;font-size:13px;font-weight:600;cursor:pointer}
+.ntfg-card-dl:hover{border-color:#6d4a1f}
+.ntfg-tool .ntfg-hint{font-size:13px;color:#6b6455;margin:12px 0 0}
+.ntfg-footer{margin-top:52px;border-top:1px solid #d9d2c0;padding-top:16px;font-size:14px;color:#6b6455}
+.ntfg-footer a{color:#6d4a1f}
+`;
+  // page.tsx <Paragraphs/> contract: stored paragraphs may carry blank-line separated blocks.
+  const ntfgParas = t => t.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).map(b => `      <p>${esc(b)}</p>`).join('\n');
+  const ntfgOptions = NTFG_FONTS.map(f => `          <option value="${esc(f.id)}">${esc(f.label)} — ${esc(f.category)}</option>`).join('\n');
+  const ntfgCards = NTFG_FONTS.map((f, i) => `        <li class="${i === 0 ? 'ntfg-card active' : 'ntfg-card'}" data-font="${esc(f.id)}" data-weight="${f.weight}" data-file="${esc(f.file)}">
+          <span class="ntfg-card-meta">
+            <strong>${esc(f.label)}</strong>
+            <em>${esc(f.category)}</em>
+          </span>
+          <span class="ntfg-sample" style="font-family:'${esc(f.id)}', cursive;font-weight:${f.weight};font-size:34px">${esc(NTFG_DEFAULT_NAME)}</span>
+          <span class="ntfg-note">Loading…</span>
+          <button type="button" class="ntfg-card-dl">Download PNG</button>
+        </li>`).join('\n');
+  // Vanilla runtime, verbatim from page.tsx toolJs (plain concatenation, no template
+  // literals) — DEFAULT_TEXT interpolates the same single-source constant as the markup.
+  const NTFG_RUNTIME = `
+(function () {
+  "use strict";
+  var DEFAULT_TEXT = "${NTFG_DEFAULT_NAME}";
+  var tool = document.getElementById("name-font-preview");
+  var input = document.getElementById("ntfg-text");
+  var stage = document.getElementById("ntfg-preview");
+  if (!tool || !input || !stage || input.getAttribute("data-ntfg-bound") === "1") return;
+  input.setAttribute("data-ntfg-bound", "1");
+  var size = document.getElementById("ntfg-size");
+  var sizeVal = document.getElementById("ntfg-size-val");
+  var status = document.getElementById("ntfg-status");
+  var stageFont = document.getElementById("ntfg-stage-font");
+  var fontSelect = document.getElementById("ntfg-font");
+  var stageDownload = document.getElementById("ntfg-download");
+  var cards = tool.querySelectorAll(".ntfg-card");
+  var ready = {};
+  var failed = {};
+  var settledCount = 0;
+  var selected = cards.length > 0 ? cards[0].getAttribute("data-font") : "";
+
+  function fontCard(id) {
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].getAttribute("data-font") === id) return cards[i];
+    }
+    return cards[0];
+  }
+
+  function currentText() {
+    var value = input.value.trim();
+    return value.length > 0 ? value : DEFAULT_TEXT;
+  }
+
+  function refreshStatus() {
+    if (!status) return;
+    var failedCount = 0;
+    for (var key in failed) {
+      if (failed[key]) failedCount++;
+    }
+    if (settledCount >= cards.length) {
+      status.textContent = failedCount === 0
+        ? "All " + cards.length + " tattoo fonts loaded from the site library — type your name, pick a style, download the PNG."
+        : (cards.length - failedCount) + " of " + cards.length + " fonts loaded — the rest preview and download in a fallback font.";
+    } else {
+      status.textContent = "Loading tattoo fonts… (" + settledCount + "/" + cards.length + " settled)";
+    }
+  }
+
+  function render() {
+    var text = currentText();
+    var px = size ? parseInt(size.value, 10) || 48 : 48;
+    if (sizeVal) sizeVal.textContent = String(px);
+    var card = selected ? fontCard(selected) : cards[0];
+    var family = card ? card.getAttribute("data-font") : "";
+    var weight = card ? card.getAttribute("data-weight") || "400" : "400";
+    stage.textContent = text;
+    stage.style.fontSize = px + "px";
+    stage.style.fontFamily = '"' + family + '", cursive';
+    stage.style.fontWeight = weight;
+    if (stageFont && card) {
+      var em = card.querySelector("em");
+      stageFont.textContent = family + (em && em.textContent ? " — " + em.textContent : "");
+    }
+    for (var i = 0; i < cards.length; i++) {
+      var row = cards[i];
+      var sample = row.querySelector(".ntfg-sample");
+      if (sample) {
+        sample.textContent = text;
+        sample.style.fontSize = Math.max(24, Math.round(px * 0.7)) + "px";
+      }
+      var active = row.getAttribute("data-font") === selected;
+      if (row.classList) {
+        row.classList.toggle("active", active);
+      } else {
+        row.className = active ? "ntfg-card active" : "ntfg-card";
+      }
+    }
+    if (fontSelect && fontSelect.value !== selected) fontSelect.value = selected;
+  }
+
+  function selectFont(id) {
+    if (!id) return;
+    selected = id;
+    render();
+  }
+
+  function loadFonts() {
+    if (typeof FontFace !== "function" || !document.fonts) {
+      settledCount = cards.length;
+      refreshStatus();
+      return;
+    }
+    for (var i = 0; i < cards.length; i++) {
+      (function (card) {
+        var id = card.getAttribute("data-font");
+        var file = card.getAttribute("data-file");
+        var weight = card.getAttribute("data-weight") || "400";
+        var note = card.querySelector(".ntfg-note");
+        if (!file) {
+          settledCount++;
+          refreshStatus();
+          return;
+        }
+        var face = new FontFace(id, "url(" + file + ")", { weight: weight });
+        face.load().then(function (loaded) {
+          document.fonts.add(loaded);
+          ready[id] = true;
+          settledCount++;
+          if (note) note.textContent = "Loaded from the site font library";
+          refreshStatus();
+        }).catch(function () {
+          failed[id] = true;
+          settledCount++;
+          if (note) note.textContent = "Using fallback font — preview unavailable";
+          refreshStatus();
+        });
+      })(cards[i]);
+    }
+  }
+
+  function slugify(value) {
+    var slug = value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return slug || "name";
+  }
+
+  function triggerDownload(href, filename) {
+    var link = document.createElement("a");
+    link.href = href;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  function downloadPng(card) {
+    if (!card) return;
+    var id = card.getAttribute("data-font");
+    var weight = card.getAttribute("data-weight") || "400";
+    var text = currentText();
+    var filename = "name-tattoo-" + slugify(text).slice(0, 40) + "-" + slugify(id) + ".png";
+    var px = 140;
+    var pad = Math.round(px * 0.6);
+    var canvas = document.createElement("canvas");
+    var ctx = canvas.getContext ? canvas.getContext("2d") : null;
+    if (!ctx) {
+      if (status) status.textContent = "This browser cannot export PNG — the previews above still work.";
+      return;
+    }
+    var fontSpec = weight + " " + px + 'px "' + id + '", cursive';
+    var done = function (href) {
+      triggerDownload(href, filename);
+      if (status) status.textContent = "Downloaded " + filename + " — hand it to your artist as the wording, lettercase and style reference.";
+    };
+    var draw = function () {
+      ctx.font = fontSpec;
+      var width = Math.ceil(ctx.measureText(text).width) + pad * 2;
+      var height = Math.ceil(px * 1.8);
+      var scale = width > 12000 ? 12000 / width : 1;
+      canvas.width = Math.ceil(width * scale);
+      canvas.height = Math.ceil(height * scale);
+      if (scale !== 1) ctx.scale(scale, scale);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = "#141414";
+      ctx.textBaseline = "middle";
+      ctx.font = fontSpec;
+      ctx.fillText(text, pad, height / 2);
+      if (typeof canvas.toBlob === "function") {
+        canvas.toBlob(function (blob) {
+          if (blob && typeof URL !== "undefined" && URL.createObjectURL) {
+            var url = URL.createObjectURL(blob);
+            done(url);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+          } else {
+            done(canvas.toDataURL("image/png"));
+          }
+        }, "image/png");
+      } else {
+        done(canvas.toDataURL("image/png"));
+      }
+    };
+    if (ready[id] || failed[id] || !document.fonts || !document.fonts.load) {
+      draw();
+      return;
+    }
+    try {
+      document.fonts.load(fontSpec, text).then(draw, draw);
+    } catch (error) {
+      draw();
+    }
+  }
+
+  input.addEventListener("input", render);
+  if (size) size.addEventListener("input", render);
+  if (fontSelect) fontSelect.addEventListener("change", function () { selectFont(fontSelect.value); });
+  if (stageDownload) stageDownload.addEventListener("click", function () {
+    downloadPng(selected ? fontCard(selected) : cards[0]);
+  });
+  for (var i = 0; i < cards.length; i++) {
+    (function (card) {
+      card.addEventListener("click", function (event) {
+        var target = event.target;
+        var dl = target && target.closest ? target.closest(".ntfg-card-dl") : null;
+        if (dl && card.contains(dl)) {
+          downloadPng(card);
+          return;
+        }
+        selectFont(card.getAttribute("data-font"));
+      });
+    })(cards[i]);
+  }
+
+  loadFonts();
+  render();
+})();
+`;
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Name Tattoo Fonts Generator', null]])}
+<main class="ntfg-page">
+  <header class="ntfg-hero">
+    <h1>${esc(P.hero.heading)}</h1>
+    <p>${esc(P.hero.subheading)}</p>
+    <a class="ntfg-cta" href="${esc(withSlash(P.hero.cta.href))}">${esc(P.hero.cta.label)}</a>
+  </header>
+
+  <article class="ntfg-article">
+    <h2>${esc(P.intro.heading)}</h2>
+${P.intro.paragraphs.map(t => ntfgParas(t)).join('\n')}
+${P.sections.map(sec => `    <h2>${esc(sec.heading)}</h2>
+${sec.paragraphs.map(t => ntfgParas(t)).join('\n')}`).join('\n')}
+
+    <h2>${esc(P.checklist.heading)}</h2>
+    <ul>
+${P.checklist.items.map(item => `      <li>${esc(item)}</li>`).join('\n')}
+    </ul>
+
+    <h2>${esc(P.embedPlaceholder.heading)}</h2>
+    <p>
+      Type any name below and the generator re-renders it across eight real lettering styles
+      from the site font library as you type. Pick a style, scale it to your placement, and
+      download a clean PNG of the exact spelling and lettercase — the reference your artist
+      traces. For ink color, background and SVG export on top of this, the
+      <a href="${esc(withSlash(P.embedPlaceholder.embedHref))}">tattoo design generator</a> is the full-page tool.
+    </p>
+
+    <div class="ntfg-tool" id="name-font-preview" role="region" aria-label="Name tattoo fonts generator">
+      <div class="ntfg-controls">
+        <div class="ntfg-field">
+          <label for="ntfg-text">Type your name</label>
+          <input id="ntfg-text" class="ntfg-input" type="text" value="${esc(NTFG_DEFAULT_NAME)}" maxlength="30" autocomplete="off" spellcheck="false" placeholder="e.g. Mia, Alexander, Rose">
+        </div>
+        <div class="ntfg-field">
+          <label for="ntfg-size">
+            Preview size (<span id="ntfg-size-val">48</span>px)
+          </label>
+          <input id="ntfg-size" class="ntfg-range" type="range" min="24" max="72" step="2" value="48">
+        </div>
+        <div class="ntfg-field">
+          <label for="ntfg-font">Lettering style</label>
+          <select id="ntfg-font" class="ntfg-input">
+${ntfgOptions}
+          </select>
+        </div>
+      </div>
+
+      <p class="ntfg-status" id="ntfg-status" aria-live="polite">
+        Loading tattoo fonts… (0/${NTFG_FONTS.length} settled)
+      </p>
+
+      <div class="ntfg-stage">
+        <span class="ntfg-stage-meta" id="ntfg-stage-font">
+          ${esc(NTFG_FONTS[0].label)} — ${esc(NTFG_FONTS[0].category)}
+        </span>
+        <div class="ntfg-preview" id="ntfg-preview" style="font-family:'${esc(NTFG_FONTS[0].id)}', cursive;font-weight:${NTFG_FONTS[0].weight};font-size:48px">${esc(NTFG_DEFAULT_NAME)}</div>
+        <button type="button" id="ntfg-download" class="ntfg-download">Download PNG</button>
+      </div>
+
+      <ul class="ntfg-grid">
+${ntfgCards}
+      </ul>
+
+      <p class="ntfg-hint">
+        Everything runs in your browser — nothing you type is uploaded or stored. Downloads
+        export a high-resolution PNG of the wording exactly as shown, on a plain white
+        background; hand that file to your artist as the wording, lettercase and style
+        reference.
+      </p>
+    </div>
+
+    <h2>${esc(P.faqHeading)}</h2>
+${P.faqs.map(f => `    <div>
+      <h3>${esc(f.question)}</h3>
+      <p>${esc(f.answer)}</p>
+    </div>`).join('\n')}
+
+    <h2>${esc(P.outro.heading)}</h2>
+    <p>${esc(P.outro.body)}</p>
+    <a class="ntfg-cta" href="${esc(withSlash(P.outro.ctaHref))}">${esc(P.outro.ctaLabel)}</a>
+
+    <h2>Keep exploring tattoo lettering</h2>
+    <ul>
+      <li>
+        Open the <a href="${esc(withSlash(P.embedPlaceholder.embedHref))}">tattoo design generator</a> to render
+        your exact wording and export a print-ready file.
+      </li>
+      <li>
+        Want the whole name-tattoo flow in one tool? The
+        <a href="/name-tattoo-generator">name tattoo generator</a> takes
+        your name from font and style selection to a live preview you can
+        copy or export.
+      </li>
+${P.internalLinks.map(l => `      <li>
+        Comparing styles before you commit? The
+        <a href="${esc(withSlash(l.href))}">${esc(l.anchorText)}</a> — ${esc(l.context)}
+      </li>`).join('\n')}
+    </ul>
+  </article>
+
+  <footer class="ntfg-footer">
+    Part of tattooletter.site — free tattoo lettering tools and references. <a href="/">Back to home</a>.
+  </footer>
+
+  <script>${NTFG_RUNTIME}</script>
+</main>
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('name-tattoo-fonts-generator/index.html', page({
+    head: baseHead({ title: P.meta.title, meta: P.meta.description, path: '/name-tattoo-fonts-generator/' }) + '\n' + gtag() + '\n<style>' + NTFG_CSS + '</style>',
+    body,
+  }));
+}
+
+// ===== 增长·2027-01-01 (chg_7a24c434d5cc4c5c9b7b) 404-fix: /tattoo-stencil-maker/ =====
+// This route shipped only as an app/ Next.js page (app/tattoo-stencil-maker/page.tsx) —
+// a structure this pure-static build never renders — so although the page code, its
+// inbound links and the app/sitemap.ts entry were all merged, production GET
+// /tattoo-stencil-maker/ returned 404. Same root cause as the 12-11 / 12-18 /
+// 增长·2026-12-28 ports (see /tattoo-text-generator above); re-landed here as a bespoke
+// build block with markup, scoped CSS and the TSM_RUNTIME canvas runtime ported verbatim
+// from that page.tsx (the page is self-contained — no content.ts dependency). The
+// runtime stays free of angle brackets and ampersands by design, so the inline
+// <script type="module"> remains byte-safe. SEO rides the standard page() shell —
+// baseHead carries the page's approved title/description with the site's trailing-slash
+// canonical (/tattoo-stencil-maker/); the requiredArtifact guard and the sitemap entry
+// lock the route. No existing page output changes.
+{
+  const TSM_CSS = `
+.tsm-page{max-width:880px;margin:0 auto;padding:36px 20px 64px;color:#1c1a16;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65}
+.tsm-hero h1{font-size:40px;line-height:1.15;margin:0 0 12px}
+.tsm-hero p{font-size:18px;color:#4c463a;margin:0}
+.tsm-hero-cta{margin:18px 0 0}
+.tsm-button{display:inline-block;background:#6d4a1f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-size:16px}
+.tsm-button:hover{background:#583a17}
+.tsm-tool{margin:26px 0 8px;border:1px solid #d9d2c0;border-radius:12px;background:#fffdf6;padding:18px 16px;scroll-margin-top:24px}
+.tsm-tool-title{font-size:20px;font-weight:700;margin:0 0 2px}
+.tsm-tool label{display:block;font-size:14px;color:#4c463a;margin:12px 0 6px}
+.tsm-tool a{color:#6d4a1f}
+.tsm-input{width:100%;max-width:460px;box-sizing:border-box;padding:10px 12px;border:1px solid #b9ae94;border-radius:8px;font-size:18px;background:#fff;color:#1c1a16}
+.tsm-select{padding:8px 10px;border:1px solid #b9ae94;border-radius:8px;font-size:15px;background:#fff;color:#1c1a16}
+.tsm-range{width:100%;max-width:220px;vertical-align:middle}
+.tsm-val{font-size:13px;color:#6b6455;margin-left:8px}
+.tsm-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 22px}
+.tsm-tool .tsm-check{display:flex;align-items:center;gap:8px;font-size:15px;color:#1c1a16;margin:14px 0 0}
+.tsm-tool .tsm-check input{width:16px;height:16px}
+.tsm-preview{margin:18px 0 0}
+.tsm-canvas{max-width:100%;height:auto;display:block;border:1px solid #d9d2c0;border-radius:10px;background:#fff}
+.tsm-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0}
+.tsm-btn{background:#6d4a1f;color:#fff;border:0;border-radius:6px;padding:10px 16px;font-size:15px;cursor:pointer}
+.tsm-btn:hover{background:#583a17}
+.tsm-btn.copied{background:#3e6b32}
+.tsm-hint{font-size:13px;color:#6b6455;margin:12px 0 0}
+.tsm-article h2{font-size:26px;margin:36px 0 10px;line-height:1.25}
+.tsm-article h3{font-size:18px;margin:22px 0 6px;line-height:1.3}
+.tsm-article p{margin:0 0 14px}
+.tsm-article ul,.tsm-article ol{margin:0 0 16px;padding-left:22px}
+.tsm-article li{margin:0 0 8px}
+.tsm-article a{color:#6d4a1f}
+.tsm-faq h3{font-size:18px;margin:22px 0 6px}
+.tsm-faq p{margin:0 0 12px}
+.tsm-footer{margin-top:52px;border-top:1px solid #d9d2c0;padding-top:16px;font-size:14px;color:#6b6455}
+.tsm-footer a{color:#6d4a1f}
+`;
+  // Verbatim from page.tsx TSM_RUNTIME — keep it free of angle brackets and ampersands
+  // (the SVG export builds its XML specials from char codes at run time).
+  const TSM_RUNTIME = `
+// Tattoo stencil maker live tool — self-contained browser runtime (no network,
+// no storage, nothing uploaded). Written with no angle bracket or ampersand
+// character anywhere in this source: the XML specials needed for the SVG
+// export are built from char codes at run time, so the emitted page stays
+// byte-stable whether or not the build HTML-escapes script children — same
+// convention as the aesthetic font generator runtime.
+var TSM_DEFAULT = 'Stay True';
+var TSM_MAXLEN = 30;
+var TSM_LT = String.fromCharCode(60);
+var TSM_GT = String.fromCharCode(62);
+var TSM_AMP = String.fromCharCode(38);
+var TSM_DQ = String.fromCharCode(34);
+var TSM_SQ = String.fromCharCode(39);
+
+var input = document.getElementById('tsm-text');
+var styleEl = document.getElementById('tsm-style');
+var sizeEl = document.getElementById('tsm-size');
+var thickEl = document.getElementById('tsm-thickness');
+var threshEl = document.getElementById('tsm-threshold');
+var mirrorEl = document.getElementById('tsm-mirror');
+var transpEl = document.getElementById('tsm-transparent');
+var canvasEl = document.getElementById('tsm-canvas');
+var sizeVal = document.getElementById('tsm-size-val');
+var thickVal = document.getElementById('tsm-thickness-val');
+var threshVal = document.getElementById('tsm-threshold-val');
+var tsmMeasure = null;
+
+function tsmMeasCtx() {
+  if (tsmMeasure) return tsmMeasure;
+  tsmMeasure = document.createElement('canvas').getContext('2d');
+  return tsmMeasure;
+}
+
+function tsmFont(style, sizePx) {
+  var px = Math.round(sizePx) + 'px ';
+  if (style === 'serif') return '700 ' + px + 'Georgia, serif';
+  if (style === 'type') return '700 ' + px + TSM_DQ + 'Courier New' + TSM_DQ + ', monospace';
+  if (style === 'display') return '400 ' + px + 'Impact, sans-serif';
+  return '900 ' + px + 'Arial, sans-serif';
+}
+
+function tsmMetrics(o) {
+  var meas = tsmMeasCtx();
+  meas.font = tsmFont(o.style, o.size);
+  var m = meas.measureText(o.text);
+  var asc = o.size * 0.8;
+  var desc = o.size * 0.25;
+  if (m.actualBoundingBoxAscent) {
+    asc = m.actualBoundingBoxAscent;
+    desc = m.actualBoundingBoxDescent;
+  }
+  return { width: Math.ceil(m.width), ascent: Math.ceil(asc), descent: Math.ceil(desc) };
+}
+
+function tsmPaint(canvas, o) {
+  var s = o.scale;
+  var m = tsmMetrics(o);
+  var pad = 24 + o.thickness;
+  var w = Math.ceil((m.width + pad * 2) * s);
+  var h = Math.ceil((m.ascent + m.descent + pad * 2) * s);
+  canvas.width = w;
+  canvas.height = h;
+  var ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  if (o.mirror) {
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.font = tsmFont(o.style, o.size * s);
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#000000';
+  ctx.strokeStyle = '#000000';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = o.thickness * s;
+  var x = pad * s;
+  var y = pad * s + m.ascent * s;
+  ctx.fillText(o.text, x, y);
+  if (o.thickness !== 0) {
+    ctx.strokeText(o.text, x, y);
+  }
+  ctx.restore();
+  tsmThreshold(canvas, o.threshold, o.transparent);
+}
+
+// Real image thresholding pass: every pixel darker than t becomes pure ink
+// black, every lighter pixel becomes paper white (or fully transparent), so
+// the exported file is a crisp two-tone stencil, never a gray screenshot.
+function tsmThreshold(canvas, t, transparent) {
+  var ctx = canvas.getContext('2d');
+  var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  var d = img.data;
+  for (var i = 0; i !== d.length; i += 4) {
+    var lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    if (Math.sign(t - lum) === 1) {
+      d[i] = 0;
+      d[i + 1] = 0;
+      d[i + 2] = 0;
+      d[i + 3] = 255;
+    } else if (transparent) {
+      d[i] = 0;
+      d[i + 1] = 0;
+      d[i + 2] = 0;
+      d[i + 3] = 0;
+    } else {
+      d[i] = 255;
+      d[i + 1] = 255;
+      d[i + 2] = 255;
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function tsmNum(el, fallback) {
+  if (!el) return fallback;
+  var n = Number(el.value);
+  if (n !== n) return fallback;
+  return n;
+}
+
+function tsmOptions(scale) {
+  var text = input ? input.value : '';
+  if (text === '') text = TSM_DEFAULT;
+  text = text.slice(0, TSM_MAXLEN);
+  return {
+    text: text,
+    style: styleEl ? styleEl.value : 'sans',
+    size: tsmNum(sizeEl, 120),
+    thickness: tsmNum(thickEl, 2),
+    threshold: tsmNum(threshEl, 128),
+    mirror: mirrorEl ? mirrorEl.checked : false,
+    transparent: transpEl ? transpEl.checked : false,
+    scale: scale
+  };
+}
+
+function tsmReadouts(o) {
+  if (sizeVal) sizeVal.textContent = Math.round(o.size) + ' px';
+  if (thickVal) thickVal.textContent = Math.round(o.thickness) + ' px';
+  if (threshVal) threshVal.textContent = Math.round(o.threshold) + '';
+}
+
+function tsmRefresh() {
+  if (!canvasEl) return;
+  var o = tsmOptions(1);
+  tsmPaint(canvasEl, o);
+  tsmReadouts(o);
+}
+
+function tsmXmlEsc(s) {
+  var out = String(s);
+  out = out.split(TSM_AMP).join(TSM_AMP + 'amp;');
+  out = out.split(TSM_LT).join(TSM_AMP + 'lt;');
+  out = out.split(TSM_GT).join(TSM_AMP + 'gt;');
+  return out;
+}
+
+// Editable vector-text SVG with the same geometry, mirror transform and
+// thickness as the canvas preview.
+function tsmSvg(o) {
+  var m = tsmMetrics(o);
+  var pad = 24 + o.thickness;
+  var w = m.width + pad * 2;
+  var h = m.ascent + m.descent + pad * 2;
+  var x = pad;
+  var y = pad + m.ascent;
+  var fam = 'Arial, sans-serif';
+  var weight = '900';
+  if (o.style === 'serif') {
+    fam = 'Georgia, serif';
+    weight = '700';
+  }
+  if (o.style === 'type') {
+    fam = TSM_SQ + 'Courier New' + TSM_SQ + ', monospace';
+    weight = '700';
+  }
+  if (o.style === 'display') {
+    fam = 'Impact, sans-serif';
+    weight = '400';
+  }
+  var D = TSM_DQ;
+  var stroke = '';
+  if (o.thickness !== 0) {
+    stroke = ' stroke=' + D + '#000000' + D + ' stroke-width=' + D + o.thickness + D + ' stroke-linejoin=' + D + 'round' + D;
+  }
+  var tf = '';
+  if (o.mirror) {
+    tf = ' transform=' + D + 'matrix(-1 0 0 1 ' + w + ' 0)' + D;
+  }
+  var s = TSM_LT + 'svg xmlns=' + D + 'http://www.w3.org/2000/svg' + D + ' width=' + D + w + D + ' height=' + D + h + D + ' viewBox=' + D + '0 0 ' + w + ' ' + h + D + TSM_GT;
+  if (!o.transparent) {
+    s += TSM_LT + 'rect x=' + D + '0' + D + ' y=' + D + '0' + D + ' width=' + D + w + D + ' height=' + D + h + D + ' fill=' + D + '#ffffff' + D + ' /' + TSM_GT;
+  }
+  s += TSM_LT + 'text x=' + D + x + D + ' y=' + D + y + D + ' font-family=' + D + fam + D + ' font-weight=' + D + weight + D + ' font-size=' + D + Math.round(o.size) + D + ' fill=' + D + '#000000' + D + stroke + tf + TSM_GT;
+  s += tsmXmlEsc(o.text);
+  s += TSM_LT + '/text' + TSM_GT;
+  s += TSM_LT + '/svg' + TSM_GT;
+  return s;
+}
+
+function tsmDownload(blob, name) {
+  var a = document.createElement('a');
+  var url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+}
+
+function tsmFlash(btn, label) {
+  var original = btn.getAttribute('data-label') || btn.textContent;
+  btn.setAttribute('data-label', original);
+  btn.textContent = label;
+  btn.className = 'tsm-btn copied';
+  setTimeout(function () {
+    btn.textContent = original;
+    btn.className = 'tsm-btn';
+  }, 1400);
+}
+
+function tsmLegacyCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  var good = false;
+  try { good = document.execCommand('copy'); } catch (err) { good = false; }
+  document.body.removeChild(ta);
+  return good;
+}
+
+function tsmExportPng(btn) {
+  var c = document.createElement('canvas');
+  tsmPaint(c, tsmOptions(2));
+  if (!c.toBlob) return;
+  c.toBlob(function (blob) {
+    if (blob) {
+      tsmDownload(blob, 'tattoo-stencil.png');
+      tsmFlash(btn, 'PNG saved ✓');
+    }
+  }, 'image/png');
+}
+
+function tsmExportSvg(btn) {
+  var svg = tsmSvg(tsmOptions(1));
+  var blob = new Blob([svg], { type: 'image/svg+xml' });
+  tsmDownload(blob, 'tattoo-stencil.svg');
+  tsmFlash(btn, 'SVG saved ✓');
+}
+
+function tsmCopyImage(btn) {
+  var opts = tsmOptions(1);
+  function useText() {
+    tsmLegacyCopy(opts.text);
+    tsmFlash(btn, 'Text copied ✓');
+  }
+  var clip = navigator.clipboard;
+  var Item = null;
+  if (window.ClipboardItem) Item = window.ClipboardItem;
+  if (clip) {
+    if (Item) {
+      var c = document.createElement('canvas');
+      tsmPaint(c, tsmOptions(2));
+      if (c.toBlob) {
+        c.toBlob(function (blob) {
+          if (!blob) {
+            useText();
+            return;
+          }
+          var bag = {};
+          bag['image/png'] = blob;
+          try {
+            clip.write([new Item(bag)]).then(function () {
+              tsmFlash(btn, 'Image copied ✓');
+            }, function () { useText(); });
+          } catch (err) {
+            useText();
+          }
+        }, 'image/png');
+      } else {
+        useText();
+      }
+    } else {
+      useText();
+    }
+  } else {
+    useText();
+  }
+}
+
+function tsmListen(el) {
+  if (!el) return;
+  el.addEventListener('input', tsmRefresh);
+  el.addEventListener('change', tsmRefresh);
+}
+tsmListen(input);
+tsmListen(styleEl);
+tsmListen(sizeEl);
+tsmListen(thickEl);
+tsmListen(threshEl);
+tsmListen(mirrorEl);
+tsmListen(transpEl);
+
+var pngBtn = document.getElementById('tsm-png');
+var svgBtn = document.getElementById('tsm-svg');
+var copyBtn = document.getElementById('tsm-copy');
+if (pngBtn) pngBtn.addEventListener('click', function () { tsmExportPng(pngBtn); });
+if (svgBtn) svgBtn.addEventListener('click', function () { tsmExportSvg(svgBtn); });
+if (copyBtn) copyBtn.addEventListener('click', function () { tsmCopyImage(copyBtn); });
+
+tsmRefresh();
+`;
+  const body = `
+${header()}
+${crumbR17([['Home', '/'], ['Tattoo Stencil Maker', null]])}
+<main class="tsm-page">
+  <header class="tsm-hero">
+    <h1>Tattoo Stencil Maker</h1>
+    <p>
+      Type a name, a date or a short phrase and this tattoo stencil maker turns it into a
+      crisp black-and-white stencil preview you can actually hand to your artist. Tune the
+      stroke thickness, ink threshold, letter style and size, flip the design for transfer
+      paper with one toggle, then copy it or export a print-ready PNG or SVG — all in your
+      browser, free, with no sign-up and nothing uploaded.
+    </p>
+    <p class="tsm-hero-cta">
+      <a class="tsm-button" href="#stencil-tool">Make your stencil</a>
+    </p>
+  </header>
+
+  <section id="stencil-tool" class="tsm-tool" aria-label="Tattoo stencil maker tool">
+    <p class="tsm-tool-title">Make your stencil — right here</p>
+    <label for="tsm-text">
+      Your text — a name, word, date or short phrase (up to 30 characters, single line)
+    </label>
+    <input id="tsm-text" name="tsm-text" type="text" class="tsm-input" value="Stay True" maxlength="30" autocomplete="off" spellcheck="false">
+    <div class="tsm-controls">
+      <div class="tsm-field">
+        <label for="tsm-style">Letter style</label>
+        <select id="tsm-style" class="tsm-select">
+          <option value="sans">Block sans (bold)</option>
+          <option value="serif">Classic serif</option>
+          <option value="type">Typewriter</option>
+          <option value="display">Display caps (Impact)</option>
+        </select>
+      </div>
+      <div class="tsm-field">
+        <label for="tsm-size">
+          Text size <span class="tsm-val" id="tsm-size-val">120 px</span>
+        </label>
+        <input type="range" id="tsm-size" class="tsm-range" min="48" max="240" step="2" value="120">
+      </div>
+      <div class="tsm-field">
+        <label for="tsm-thickness">
+          Stroke thickness <span class="tsm-val" id="tsm-thickness-val">2 px</span>
+        </label>
+        <input type="range" id="tsm-thickness" class="tsm-range" min="0" max="10" step="1" value="2">
+      </div>
+      <div class="tsm-field">
+        <label for="tsm-threshold">
+          Ink threshold <span class="tsm-val" id="tsm-threshold-val">128</span>
+        </label>
+        <input type="range" id="tsm-threshold" class="tsm-range" min="40" max="220" step="2" value="128">
+      </div>
+    </div>
+    <label class="tsm-check" for="tsm-mirror">
+      <input type="checkbox" id="tsm-mirror"> Mirror the design (for transfer paper)
+    </label>
+    <label class="tsm-check" for="tsm-transparent">
+      <input type="checkbox" id="tsm-transparent"> Transparent background (no white box in the PNG or SVG)
+    </label>
+    <div class="tsm-preview">
+      <canvas id="tsm-canvas" width="720" height="240" role="img" aria-label="Tattoo stencil preview, redrawn live from your text">
+        Your browser shows the live stencil preview here.
+      </canvas>
+    </div>
+    <div class="tsm-actions">
+      <button type="button" id="tsm-png" class="tsm-btn">Download PNG</button>
+      <button type="button" id="tsm-svg" class="tsm-btn">Download SVG</button>
+      <button type="button" id="tsm-copy" class="tsm-btn">Copy image</button>
+    </div>
+    <p class="tsm-hint">
+      The preview redraws on every keystroke and slider move, and nothing you type leaves
+      this page. The PNG downloads at double resolution for crisp shop printing; the SVG
+      keeps your wording as editable vector text. Designing the lettering in real tattoo
+      fonts too? The
+      <a href="/tattoo-design-generator/">tattoo design generator</a> previews your wording
+      in dozens of script and blackletter faces with ink-color and background controls.
+    </p>
+    <script type="module">${TSM_RUNTIME}</script>
+  </section>
+
+  <article class="tsm-article">
+    <h2>How this tattoo stencil generator works</h2>
+    <p>
+      A tattoo stencil is the black-and-white print your artist transfers onto skin before
+      the needle starts, so the wording you approve here is the wording that lands there.
+      This page is a text-first tattoo stencil generator: it renders your exact wording as
+      clean, high-contrast linework in the format shop printers and transfer paper expect —
+      no design software, no account, nothing uploaded. The whole flow is five steps and
+      takes about a minute:
+    </p>
+    <ol>
+      <li>
+        <strong>Type your wording</strong> — a first name (“Emma”), a date (“06.14.2019”), a
+        short phrase, or a word in another script you have already verified.
+      </li>
+      <li>
+        <strong>Pick a letter style</strong> — block sans for bold statement pieces, classic
+        serif for timeless capitals, typewriter for small minimal placements, display caps
+        for loud one-word marks.
+      </li>
+      <li>
+        <strong>Tune thickness and threshold</strong> until every stroke is solid and the
+        counters — the enclosed spaces inside letters like “o” and “e” — are open and clean.
+      </li>
+      <li>
+        <strong>Set the text size</strong> so the stencil matches the real placement instead
+        of a guess.
+      </li>
+      <li>
+        <strong>Mirror it, then copy or export</strong> — the PNG and SVG download straight
+        from this page, ready to print at 1:1.
+      </li>
+    </ol>
+
+    <h2>What the stencil controls actually do</h2>
+    <p>
+      The sliders on this tattoo stencil maker are not decoration — each one maps to a
+      decision a shop makes when it prepares a stencil:
+    </p>
+    <ul>
+      <li>
+        <strong>Stroke thickness</strong> adds outline weight around every glyph. A little
+        keeps thin serif and typewriter strokes from breaking up on paper; too much closes
+        the counters, so watch letters like “e”, “a” and “o” as you raise it.
+      </li>
+      <li>
+        <strong>Ink threshold</strong> decides how dark a mark must be before it counts as
+        ink. Lower values keep only the solid core of each stroke — a lighter, single-needle
+        look. Higher values fatten every anti-aliased edge into a heavy block. The middle of
+        the range is right for most lettering.
+      </li>
+      <li>
+        <strong>Text size</strong> sets the stencil in pixels, and the PNG export renders at
+        double resolution, so a forearm-sized design still prints crisp on shop paper.
+      </li>
+      <li>
+        <strong>Mirror</strong> flips the whole design horizontally. Transfer paper applies
+        the design reversed onto skin, so anything printed for direct transfer must be
+        mirrored first — the toggle does it without leaving the page.
+      </li>
+    </ul>
+    <p>
+      The transparent-background toggle removes the white box from the exported PNG and SVG,
+      which makes the file easier to drop over photos or existing design drafts.
+    </p>
+
+    <h2>Mirror first: using the stencil at the shop</h2>
+    <p>
+      Print the mirrored PNG at 100% scale (never “fit to page”) at the size you previewed,
+      then hand it over together with the SVG. Your artist prints it on thermal or
+      dot-matrix transfer paper, applies the reversed print to shaved, cleaned skin, and
+      peels — the wording that comes off is exactly the wording you typed here. For
+      hand-traced pieces, the same print works under stencil paper with a fine pen.
+    </p>
+
+    <h2>A text stencil generator or an AI tattoo stencil generator?</h2>
+    <p>
+      An <strong>AI tattoo stencil generator</strong> invents artwork: it takes a photo or a
+      written prompt and renders designs an algorithm dreamed up — useful when you want
+      imagery and are happy to iterate through drafts, credits and queues. This page is a
+      <strong>text stencil generator</strong> instead: it draws your exact wording with
+      deterministic output, meaning the same text and settings always produce the same
+      stencil. There is no account, no watermark, no credit budget and no server, because
+      every pixel is computed in your own browser.
+    </p>
+    <p>
+      For name tattoos, dates and lettering, exact wording is the entire point — a
+      deterministic stencil maker is usually the faster, cleaner tool. Reach for an
+      AI generator only when you want invented artwork around the lettering, and weigh the
+      credit costs and watermark policies before you upload anything.
+    </p>
+
+    <h2>Wording that survives the transfer</h2>
+    <ul>
+      <li>
+        <strong>Names and dates</strong> hold detail best at medium sizes; the classic serif
+        and typewriter styles here keep digits crisp even when the design is small.
+      </li>
+      <li>
+        <strong>Long phrases</strong> need width — preview at your real placement size, and
+        remember hairline work blurs first on fingers and the inner wrist.
+      </li>
+      <li>
+        <strong>Flowing script fonts</strong> live on the font side of the site: build the
+        design in the
+        <a href="/tattoo-design-generator/">tattoo design generator</a> first, then bring
+        the wording back here to cut the print-ready stencil.
+      </li>
+      <li>
+        <strong>Another writing system</strong> should be verified before it is inked — once
+        the wording is confirmed, stencil it here exactly as verified.
+      </li>
+    </ul>
+
+    <h2>More tattoo lettering tools on this site</h2>
+    <ul>
+      <li>
+        Want a design that reads two ways? The
+        <a href="/ambigram-tattoo-generator">ambigram tattoo generator</a> turns one layout
+        into two names — one upright, one upside down — and the result stencils like any
+        other lettering.
+      </li>
+      <li>
+        Lettering in Arabic script? The
+        <a href="/arabic-tattoo-generator">arabic tattoo generator</a> renders verified
+        right-to-left calligraphy so the wording you confirmed is exactly what goes on skin.
+      </li>
+      <li>
+        Browse every style family with examples in the
+        <a href="/lettering-styles/">lettering styles</a> guide, or pick characters one by
+        one from the <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a>.
+      </li>
+      <li>
+        Sizing the placement? The
+        <a href="/tattoo-size-chart/arm">arm tattoo size chart</a> lists forearm and
+        upper-arm width ranges for single names and full wraps.
+      </li>
+    </ul>
+
+    <h2>Tattoo stencil maker FAQ</h2>
+    <div class="tsm-faq">
+      <h3>Is this tattoo stencil maker free?</h3>
+      <p>
+        Yes — every control, export and copy is free and unlimited. The tool runs entirely
+        in your browser: nothing you type is uploaded, stored or sent anywhere, and there is
+        no sign-up and no watermark on the exported files.
+      </p>
+      <h3>Do I have to mirror my stencil?</h3>
+      <p>
+        For direct transfer printing, yes — transfer paper applies the design reversed onto
+        skin, so the print must be mirrored beforehand or the wording lands backwards. Tick
+        Mirror before you export. If you are handing a digital file to an artist who prints
+        the stencil themselves, send it un-mirrored and say so — they will flip it at print
+        time.
+      </p>
+      <h3>What does the ink threshold slider change?</h3>
+      <p>
+        It sets the cut-off between ink and paper. Low values keep only the darkest core of
+        each stroke, which suits delicate small lettering; high values fatten every edge
+        into a solid block, which suits bold statement pieces. Start in the middle and
+        adjust while watching the counters of “o”, “e” and “a” — if they close up, step the
+        threshold back down or reduce the thickness.
+      </p>
+      <h3>Can I make a name or date stencil?</h3>
+      <p>
+        That is the core use. Type the name or the date, pick the classic serif or
+        typewriter style — both keep numerals crisp — set the size to your real placement,
+        tick Mirror, and export. To compare letter shapes first, browse the
+        <a href="/tattoo-lettering-alphabet/">tattoo lettering alphabet</a> letter by
+        letter.
+      </p>
+      <h3>Do I need an AI tattoo stencil generator for lettering?</h3>
+      <p>
+        Usually not. AI generators shine at inventing imagery, but lettering has to be
+        exact — and a design that invents strokes adds risk to the one part of the tattoo
+        that must be precise. This text stencil generator renders precisely what you typed,
+        deterministically and free, which is why most wording-first tattoos start here.
+      </p>
+      <h3>What file should I bring to my artist?</h3>
+      <p>
+        Both exports. The double-resolution PNG is the print-ready visual reference, and the
+        SVG stays editable vector text, so shop software can resize or restyle it without
+        blurring. Add a note with the exact placement size — the
+        <a href="/tattoo-size-chart/arm">arm tattoo size chart</a> and the rest of the size
+        charts give the common width ranges.
+      </p>
+      <h3>Will the finished tattoo look exactly like the preview?</h3>
+      <p>
+        The stencil is the map and skin is the terrain: expect your artist to adjust curve
+        and line weight to the placement. The preview is faithful for every letterform
+        decision — style, weight, size, legibility — and healing always adds a little
+        softness on top.
+      </p>
+    </div>
+  </article>
+
+  <footer class="tsm-footer">
+    Part of tattooletter.site — free tattoo lettering tools and references. <a href="/">Back to home</a>.
+  </footer>
+</main>
+${footer()}
+<script src="/tool.js" defer></script>
+<script src="/r17.js" defer></script>
+`;
+  write('tattoo-stencil-maker/index.html', page({
+    head: baseHead({
+      title: 'Tattoo Stencil Maker — Free Tattoo Stencil Generator for Names and Text',
+      meta: 'Free tattoo stencil maker: type a name, word or date and preview it as a crisp black-and-white tattoo stencil with adjustable thickness, threshold, size and a transfer-paper mirror. Copy the image or export a print-ready PNG or SVG — everything runs in your browser, no sign-up, no watermark.',
+      path: '/tattoo-stencil-maker/',
+    }) + '\n' + gtag() + '\n<style>' + TSM_CSS + '</style>',
+    body,
+  }));
+}
+
 // build guard (chg_de1c44fb998e4bf2bc50): the three 12-18 routes MUST land in
 // dist — their absence is exactly the production 404 this port fixes.
 // 增长·2026-12-28 static-build port (task_6cd456121be94cdebe63): /tattoo-text-generator/
@@ -4211,7 +5293,7 @@ ${footer()}
 // /alternatives/inkstudio-ai/ joins the guard — page code, content.ts and the app/sitemap.ts
 // entry were merged while this build never emitted the route, so production GET 404'd
 // (live-verified 2026-12-31); same root cause and fix pattern as the /tattoo-text-generator 404.
-for (const requiredArtifact of ['alternatives/tat-ink-ai/index.html', 'alternatives/blackink-ai/index.html', 'alternatives/inkstudio-ai/index.html', 'tattoo-price-calculator/index.html', 'tattoo-text-generator/index.html', 'aesthetic-font-generator/index.html', 'aesthetic-bio-maker/index.html']) {
+for (const requiredArtifact of ['alternatives/tat-ink-ai/index.html', 'alternatives/blackink-ai/index.html', 'alternatives/inkstudio-ai/index.html', 'tattoo-price-calculator/index.html', 'tattoo-text-generator/index.html', 'aesthetic-font-generator/index.html', 'aesthetic-bio-maker/index.html', 'tattoo-stencil-maker/index.html', 'name-tattoo-fonts-generator/index.html']) {
   if (!written.includes(requiredArtifact)) throw new Error('build: expected route artifact missing from dist: ' + requiredArtifact);
 }
 
@@ -4443,7 +5525,7 @@ write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${absUrl('/sitemap.xml'
 // 竞品·inkstudio static-build port (chg_1505178111014c4fb360): +1
 // /alternatives/inkstudio-ai/ = 42 — the app/sitemap.ts entry already exists and
 // stays untouched; this is the live sitemap.xml actually served.
-const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/tattoo-design-generator/', '/tattoo-design-font-generator/', '/tattoo-text-generator/', '/aesthetic-font-generator/', '/aesthetic-bio-maker/', '/alternatives/tat-ink-ai/', '/alternatives/blackink-ai/', '/alternatives/inkstudio-ai/', '/tattoo-price-calculator/', '/about/', '/contact/', '/privacy/', '/terms/'];
+const sitemapUrls = ['/', ...C.STYLES.map(s => '/' + s.slug + '/'), ...CULTURE.map(p => '/' + p.slug + '/'), '/rune-tattoo-meanings/', '/celtic-tattoo-meanings/', '/tattoo-font-generator-copy-and-paste/', '/lettering-styles/', '/writing-systems/', '/tattoo-size-chart/', ...R162.PLACEMENTS.map(p => '/tattoo-size-chart/' + p.slug + '/'), '/random-tattoo-placement-generator/', '/tattoo-design-generator/', '/tattoo-design-font-generator/', '/tattoo-text-generator/', '/aesthetic-font-generator/', '/aesthetic-bio-maker/', '/alternatives/tat-ink-ai/', '/alternatives/blackink-ai/', '/alternatives/inkstudio-ai/', '/tattoo-price-calculator/', '/tattoo-stencil-maker/', '/name-tattoo-fonts-generator/', '/about/', '/contact/', '/privacy/', '/terms/'];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   sitemapUrls.map(u => `  <url><loc>${absUrl(u)}</loc></url>`).join('\n') + '\n</urlset>\n');
 
