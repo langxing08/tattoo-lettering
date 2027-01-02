@@ -320,6 +320,12 @@ export default function Page() {
             Budget the piece before you book with the{" "}
             <a href="/tattoo-price-calculator">tattoo price calculator</a>.
           </li>
+          <li>
+            Curious how the same wording reads in runes? The{" "}
+            <a href="/tattoo-translator/">tattoo translator</a> renders it
+            letter for letter in Elder and Younger Futhark plus the eight
+            copyable unicode lettering styles.
+          </li>
         </ul>
       </article>
 

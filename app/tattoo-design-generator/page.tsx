@@ -164,6 +164,9 @@ export default function Page() {
           <li>
             Sizing the placement? The <a href="/tattoo-size-chart/arm">arm tattoo size chart</a> lists forearm and upper-arm width ranges for single names and full wraps, the <a href="/tattoo-size-chart/wrist">wrist tattoo size</a> chart covers inner-wrist words and wrap-around bands, the <a href="/tattoo-size-chart/chest">chest tattoo size chart</a> frames collarbone script, and the <a href="/tattoo-size-chart/hand">hand tattoo size chart</a> gives safe lettering heights for the back of the hand and fingers.
           </li>
+          <li>
+            Want the wording in runes or plain unicode styles first? The <a href="/tattoo-translator/">tattoo translator</a> converts your name, date or phrase letter for letter into Elder and Younger Futhark runes plus eight copyable lettering styles.
+          </li>
         </ul>
 
         <h2>FAQ</h2>

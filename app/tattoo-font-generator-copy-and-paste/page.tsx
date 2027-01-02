@@ -273,7 +273,10 @@ export default function Page() {
           settle on a style before you commit, and the{" "}
           <a href="/name-tattoo-generator">name tattoo generator</a> runs the
           full flow — name in, style picked, preview copied or exported — in
-          one browser tool.
+          one browser tool. And for the runic take on the same wording, the{" "}
+          <a href="/tattoo-translator/">tattoo translator</a> translates your
+          text into Elder and Younger Futhark runes — alongside these same
+          eight unicode styles — with one-tap copy or a .txt export.
         </p>
 
         <h2>Steps: choose, render, copy</h2>
