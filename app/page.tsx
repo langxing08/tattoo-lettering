@@ -183,6 +183,12 @@ export default function Page() {
           style before you commit.
         </p>
         <p>
+          Want a clean line drawing your artist can trace straight onto skin? The{" "}
+          <a href="/tattoo-stencil-maker">tattoo stencil maker</a> turns any name,
+          word or phrase into a free stencil-style preview with adjustable settings,
+          then exports or copies it for your appointment.
+        </p>
+        <p>
           Want to test a whole phrase as tattoo lettering before you commit? The{" "}
           <a href="/tattoo-text-generator">tattoo text generator</a> renders any
           name, date or motto in real tattoo fonts with worked examples for each
